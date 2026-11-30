@@ -1,0 +1,40 @@
+{
+  "name": "finn",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 3000",
+    "generate-routes": "vite build",
+    "build": "vite build",
+    "start": "node .output/server/index.mjs",
+    "preview": "vite preview",
+    "deploy": "pnpm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@cloudflare/vite-plugin": "^1.26.0",
+    "@solidjs/web": "^2.0.4",
+    "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/solid-router": "2.0.0-rc.12",
+    "@tanstack/solid-router-devtools": "2.0.0-rc.9",
+    "@tanstack/solid-start": "2.0.0-rc.12",
+    "@ui-sdk/core": "0.1.0-beta.19",
+    "@ui-sdk/solid": "0.1.0-beta.19",
+    "solid-js": "^2.0.4",
+    "tailwindcss": "^4.1.18"
+  },
+  "devDependencies": {
+    "@tanstack/devtools-vite": "0.8.7",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "vite-plugin-solid": "3.0.0-next.27",
+    "wrangler": "^4.70.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "lightningcss",
+      "sharp",
+      "workerd"
+    ]
+  }
+}

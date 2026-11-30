@@ -1,0 +1,107 @@
+# Finn
+
+A personal finance tracker for people in Indonesia. It records where a **User**'s money lives, how it moves, and what is owed.
+
+## Language
+
+### People and access
+
+**User**:
+A person who signs in to Finn. Each **User**'s data is fully private to them.
+_Avoid_: Account, member, customer
+
+**Personal key**:
+A secret a **User** creates so an agent or script can act as them without signing in.
+_Avoid_: API key, token
+
+### Money
+
+**Account**:
+A place where a **User**'s money lives, such as a BCA account, a GoPay balance or cash. Each **Account** has one fixed currency. A **Debt** is never an **Account**.
+_Avoid_: Source, source of wealth, wallet, pocket
+
+**Archived account**:
+An **Account** that is hidden from pickers but keeps its **Transactions** and **Balance**.
+
+**Account preset**:
+A ready-made Indonesian bank, e-wallet or cash option that a **User** picks when adding an **Account**, instead of entering a custom name and icon.
+
+**Starting balance**:
+The amount an **Account** held when the **User** started tracking it.
+
+**Balance**:
+An **Account**'s **Starting balance** plus the effect of all its **Transactions**. It is always derived and never set directly.
+
+**Adjustment**:
+A **Transaction** that corrects an **Account**'s **Balance** to match reality.
+_Avoid_: Correction, override
+
+### Movement
+
+**Transaction**:
+A single movement of cash on a date: an **Expense**, an **Income**, a **Transfer** or an **Adjustment**. Only cash flow is a **Transaction**; taking on a **Debt** is not.
+_Avoid_: Entry, record
+
+**Expense**:
+A **Transaction** that takes money out of one **Account**.
+
+**Income**:
+A **Transaction** that brings money into one **Account**.
+_Avoid_: Incoming
+
+**Transfer**:
+A **Transaction** that moves money from one **Account** to another **Account** that belongs to the same **User**. It changes neither income nor spending.
+
+**Category**:
+A label that groups **Expenses** or **Incomes**. Every **Category** is either an expense **Category** or an income **Category**, never both.
+
+**System category**:
+A **Category** that Finn provides to every **User**. It cannot be edited or deleted, only hidden.
+
+### Schedules
+
+**Subscription**:
+A schedule that creates an **Expense** automatically on each due date. Its price is a base price plus tax.
+
+**Salary**:
+A schedule that creates an **Income** automatically on each payday. Its amount is take-home pay, so it has no tax.
+
+**Payday**:
+A date on which a **Salary** pays out. **Debt** installments are grouped by the **Payday** that funds them.
+
+### Obligations
+
+**Debt**:
+Money a **User** owes to a **Lender**, repaid either once or over a tenor of installments. A **Debt** is not an **Account**, and taking one on is not a **Transaction**.
+_Avoid_: Loan (as the general term), liability
+
+**Installment**:
+One scheduled repayment of a **Debt**, with a due date and an amount. A **Debt** repaid once has a single **Installment**.
+
+**Overdue**:
+The state of an unpaid **Installment** whose due date has passed.
+
+**Remaining debt**:
+What a **User** still owes on a **Debt**: the total owed (principal, interest and fees) minus the **Installments** already paid.
+_Avoid_: Outstanding, balance (for a **Debt**)
+
+**Net worth**:
+The total **Balance** of a **User**'s **Accounts** minus the total **Remaining debt** of their **Debts**.
+
+**Lender**:
+The party a **Debt** is owed to: a preset such as Kredivo or a bank, or a custom one.
+
+**Lender preset**:
+A known Indonesian **Lender** with default rate, fee and tenor values. A **User** can change those values when creating a **Debt**.
+_Avoid_: Institution
+
+### Time
+
+**Period**:
+The span of days that Finn treats as one month. It starts on the **User**'s chosen start day and is named after the month it ends in.
+_Avoid_: Billing cycle, month (when the start day isn't 1)
+
+### Currency
+
+**Exchange rate**:
+A rate shared by all **Users** that converts between IDR and USD, the only two currencies Finn supports. Finn refreshes it daily from a live source.
