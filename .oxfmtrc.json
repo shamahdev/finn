@@ -1,5 +1,11 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "singleQuote": true,
-  "ignorePatterns": ["src/routeTree.gen.ts", "pnpm-lock.yaml", ".agents/**"]
+  "ignorePatterns": [
+    "src/routeTree.gen.ts",
+    "pnpm-lock.yaml",
+    ".agents/**",
+    "worker-configuration.d.ts",
+    "drizzle/meta/**"
+  ]
 }

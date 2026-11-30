@@ -27,6 +27,17 @@ const reactOnlyRules = [
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
-  ignorePatterns: [...cloudflare.ignorePatterns, 'src/routeTree.gen.ts'],
+  ignorePatterns: [
+    ...cloudflare.ignorePatterns,
+    'src/routeTree.gen.ts',
+    'worker-configuration.d.ts',
+  ],
   rules: Object.fromEntries(reactOnlyRules.map((rule) => [rule, 'off'])),
+  overrides: [
+    {
+      // TanStack Router redirects by throwing the object `redirect()` returns.
+      files: ['src/routes/**'],
+      rules: { 'typescript/only-throw-error': 'off' },
+    },
+  ],
 });

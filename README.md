@@ -1,128 +1,50 @@
-Welcome to your new TanStack Start app!
+# Finn
 
-# Getting Started
+A personal finance tracker for people in Indonesia. `GLOSSARY.md` defines the domain terms, and `docs/adr/` records the decisions behind the stack.
 
-To run this application:
+## Stack
+
+One Cloudflare Worker runs a TanStack Start app built with Solid 2 and ui-sdk (ADR 0004). Data lives in Neon Postgres, reached through Hyperdrive. Drizzle owns the schema and migrations. Better Auth handles sign-up and sign-in, with a 6-digit email code sent through Resend. Effect 4 runs on the server only.
+
+## Code layout
+
+```
+src/
+  domain/<module>/          entities, value objects and errors as Effect Schema
+  application/<module>/     use cases as Effect functions; repository ports as Context services
+  infrastructure/           Drizzle schema and repositories, Better Auth, Resend
+  presentation/<screen>/    ViewModels (plain Solid primitives) and server functions
+  routes/                   Views: route components built with ui-sdk
+drizzle/                    generated SQL migrations
+```
+
+A use case depends only on its ports. Tests provide in-memory Layers for them (see `src/application/user/set-up-new-user.test.ts`). The Worker provides the Drizzle Layers from `src/infrastructure/repositories/drizzle.ts`.
+
+## Local setup
+
+1. Run `pnpm install`. It also installs the lefthook pre-commit hook.
+2. Copy `.env.example` to `.env`. Drizzle Kit and the local Hyperdrive binding read the Neon connection string from it.
+3. Copy `.dev.vars.example` to `.dev.vars` and fill in the Worker secrets. Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`.
+4. Run `pnpm db:migrate`, then `pnpm dev`. `BETTER_AUTH_URL` must match the port the dev server prints.
+
+## Scripts
+
+| Script                                             | What it does                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                                         | Starts the app on port 3000                                   |
+| `pnpm test`                                        | Runs the Vitest suite                                         |
+| `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | Checks that also run in the pre-commit hook                   |
+| `pnpm db:generate`                                 | Writes a migration after a change to the Drizzle schema       |
+| `pnpm db:migrate`                                  | Applies pending migrations to the database in `.env`          |
+| `pnpm cf-typegen`                                  | Regenerates `worker-configuration.d.ts` from `wrangler.jsonc` |
+| `pnpm deploy`                                      | Builds and deploys the Worker                                 |
+
+## Deploying
+
+The Worker reads `HYPERDRIVE` and `EMAIL_FROM` from `wrangler.jsonc`. Set the secrets once per environment:
 
 ```bash
-pnpm install
-pnpm dev
+pnpm wrangler secret put BETTER_AUTH_SECRET
+pnpm wrangler secret put BETTER_AUTH_URL
+pnpm wrangler secret put RESEND_API_KEY
 ```
-
-# Building For Production
-
-To build this application for production:
-
-```bash
-pnpm build
-```
-
-## Styling
-
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
-
-### Removing Tailwind CSS
-
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
-
-## Deploy to Cloudflare Workers
-
-This project uses the Cloudflare Vite plugin (configured in `vite.config.ts`) and `wrangler.jsonc`:
-
-1. Install Wrangler: `npm install -g wrangler`
-2. Authenticate: `wrangler login`
-3. Deploy: `npx wrangler deploy`
-
-For production env vars, run `wrangler secret put MY_VAR` for each secret listed in `.env.example`. Public (non-secret) vars go in `wrangler.jsonc` under `vars`.
-
-KV, D1, R2, and Durable Object bindings are configured in `wrangler.jsonc` — see https://developers.cloudflare.com/workers/wrangler/configuration/.
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/solid-router`.
-
-```tsx
-import { Link } from '@tanstack/solid-router';
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/solid/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes.
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/solid/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/solid-start';
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString();
-});
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/solid-router';
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people');
-    return response.json();
-  },
-  component: PeopleComponent,
-});
-
-function PeopleComponent() {
-  const data = Route.useLoaderData();
-  return (
-    <ul>
-      <For each={data().results}>{(person) => <li>{person.name}</li>}</For>
-    </ul>
-  );
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/solid/guide/data-loading#loader-parameters).
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
