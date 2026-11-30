@@ -2,6 +2,7 @@ import { Effect, Layer, Option } from 'effect';
 
 import { AccountRepository } from '../../application/account/account-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
+import { DebtRepository } from '../../application/debt/debt-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
 import { SalaryRepository } from '../../application/salary/salary-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
@@ -11,6 +12,8 @@ import { AccountId } from '../../domain/account/account';
 import type { Account, NewAccount } from '../../domain/account/account';
 import { CategoryId } from '../../domain/category/category';
 import type { Category, NewCategory } from '../../domain/category/category';
+import { DebtId, InstallmentId } from '../../domain/debt/debt';
+import type { DebtWithInstallments } from '../../domain/debt/debt';
 import type { ExchangeRate } from '../../domain/exchange-rate/exchange-rate';
 import { SalaryId } from '../../domain/salary/salary';
 import type { Salary } from '../../domain/salary/salary';
@@ -41,6 +44,7 @@ export const makeInMemoryRepositories = () => {
   const transactions: Array<Transaction> = [];
   const subscriptions: Array<Subscription> = [];
   const salaries: Array<Salary> = [];
+  const debts: Array<DebtWithInstallments> = [];
   let nextId = 1;
 
   const insertCategory = (added: NewCategory): Category => {
@@ -104,7 +108,18 @@ export const makeInMemoryRepositories = () => {
           return !posted;
         }),
       update: (updated) => Effect.sync(() => replace(transactions, updated)),
-      remove: (removed) => Effect.sync(() => removeFrom(transactions, removed)),
+      remove: (removed) =>
+        Effect.sync(() => {
+          removeFrom(transactions, removed);
+          debts.forEach((debt, index) => {
+            debts[index] = {
+              ...debt,
+              installments: debt.installments.map((i) =>
+                i.paidBy === removed.id ? { ...i, paidBy: null } : i,
+              ),
+            };
+          });
+        }),
       find: (userId, id) =>
         Effect.sync(() =>
           Option.fromNullishOr(transactions.find((t) => t.userId === userId && t.id === id)),
@@ -214,6 +229,44 @@ export const makeInMemoryRepositories = () => {
           ),
         ),
     }),
+    Layer.succeed(DebtRepository, {
+      add: (added, installments) =>
+        Effect.sync(() => {
+          const id = DebtId.make(`debt-${nextId++}`);
+          const created = {
+            ...added,
+            id,
+            installments: installments.map((i) => ({
+              ...i,
+              id: InstallmentId.make(`installment-${nextId++}`),
+              debtId: id,
+            })),
+          };
+          debts.push(created);
+          return created;
+        }),
+      remove: (removed) => Effect.sync(() => removeFrom(debts, removed)),
+      find: (userId, id) =>
+        Effect.sync(() =>
+          Option.fromNullishOr(debts.find((d) => d.userId === userId && d.id === id)),
+        ),
+      findByInstallment: (userId, id) =>
+        Effect.sync(() =>
+          Option.fromNullishOr(
+            debts.find((d) => d.userId === userId && d.installments.some((i) => i.id === id)),
+          ),
+        ),
+      listFor: (userId) => Effect.sync(() => debts.filter((d) => d.userId === userId)),
+      markPaid: (id, by) =>
+        Effect.sync(() => {
+          debts.forEach((debt, index) => {
+            debts[index] = {
+              ...debt,
+              installments: debt.installments.map((i) => (i.id === id ? { ...i, paidBy: by } : i)),
+            };
+          });
+        }),
+    }),
     Layer.succeed(ExchangeRateRepository, {
       save: (rate) =>
         Effect.sync(() => {
@@ -244,6 +297,7 @@ export const makeInMemoryRepositories = () => {
     transactions,
     subscriptions,
     salaries,
+    debts,
     insertTransaction,
     layer,
   };
