@@ -16,7 +16,7 @@ const CurrencyInput = Schema.Struct({ currency: Currency });
 const StartDayInput = Schema.Struct({ periodStartDay: PeriodStartDay });
 
 export const getSettings = createServerFn({ method: 'GET' }).handler(async () => {
-  const userId = await requireUserId();
+  const userId = await requireUserId('read');
   const { settings, rate } = await runQuery(
     Effect.all({ settings: getUserSettings(userId), rate: latestExchangeRate() }),
   );

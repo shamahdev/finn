@@ -30,7 +30,7 @@ const IdInput = Schema.Struct({ id: AccountId });
 const RemoveInput = Schema.Struct({ id: AccountId, deleteTransactions: Schema.Boolean });
 
 export const getAccountsPage = createServerFn({ method: 'GET' }).handler(async () => {
-  const userId = await requireUserId();
+  const userId = await requireUserId('read');
   const { accounts, settings } = await runQuery(
     Effect.all({ accounts: listAccounts(userId), settings: getUserSettings(userId) }),
   );

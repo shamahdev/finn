@@ -1,3 +1,4 @@
+import { apiKey } from '@better-auth/api-key';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins/email-otp';
@@ -49,6 +50,14 @@ export const createAuth = () => {
         overrideDefaultEmailVerification: true,
         sendVerificationOTP: ({ email, otp }) =>
           sendVerificationCode({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM }, email, otp),
+      }),
+      // Personal keys. They never stand in for a session, so a key cannot reach
+      // the key or auth endpoints; server functions check them in requireUserId.
+      apiKey({
+        defaultPrefix: 'finn_',
+        enableSessionForAPIKeys: false,
+        keyExpiration: { defaultExpiresIn: null, minExpiresIn: 1, maxExpiresIn: 365 },
+        rateLimit: { enabled: true, timeWindow: 60 * 1000, maxRequests: 120 },
       }),
       tanstackStartCookies(),
     ],

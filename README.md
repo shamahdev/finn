@@ -39,6 +39,10 @@ A use case depends only on its ports. Tests provide in-memory Layers for them (s
 | `pnpm cf-typegen`                                  | Regenerates `worker-configuration.d.ts` from `wrangler.jsonc` |
 | `pnpm deploy`                                      | Builds and deploys the Worker                                 |
 
+## Personal keys
+
+A User creates a Personal key in Settings. Server functions accept it instead of a session, in an `x-api-key` header (or `Authorization: Bearer finn_...`). A read-only key works for GET server functions only; a read-write key works for all of them. Solid's server-function handler rejects a POST without same-origin proof, so a script that writes also sends `Origin: <Finn's URL>`. Keys are managed only from a signed-in session, and Finn stores only their hash.
+
 ## Deploying
 
 The Worker reads `HYPERDRIVE` and `EMAIL_FROM` from `wrangler.jsonc`. The Hyperdrive config must have query caching turned off (`wrangler hyperdrive update <id> --caching-disabled`). With caching on, Better Auth reads a cached empty result for a User created seconds earlier, and email verification fails with "User not found". Set the secrets once per environment:

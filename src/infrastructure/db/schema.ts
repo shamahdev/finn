@@ -86,6 +86,38 @@ export const verification = pgTable(
   (table) => [index().on(table.identifier)],
 );
 
+// Better Auth's API-key plugin. A row is a Personal key; `key` holds only its hash.
+export const apikey = pgTable(
+  'apikey',
+  {
+    id: text().primaryKey(),
+    configId: text().notNull().default('default'),
+    name: text(),
+    start: text(),
+    referenceId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    prefix: text(),
+    key: text().notNull(),
+    refillInterval: integer(),
+    refillAmount: integer(),
+    lastRefillAt: timestamp({ withTimezone: true }),
+    enabled: boolean().default(true),
+    rateLimitEnabled: boolean().default(true),
+    rateLimitTimeWindow: integer(),
+    rateLimitMax: integer(),
+    requestCount: integer().default(0),
+    remaining: integer(),
+    lastRequest: timestamp({ withTimezone: true }),
+    expiresAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull(),
+    updatedAt: timestamp({ withTimezone: true }).notNull(),
+    permissions: text(),
+    metadata: text(),
+  },
+  (table) => [index().on(table.referenceId), index().on(table.key), index().on(table.configId)],
+);
+
 export const categoryKind = pgEnum('category_kind', ['expense', 'income']);
 
 export const category = pgTable(
@@ -309,6 +341,7 @@ export const schema = {
   session,
   authAccount,
   verification,
+  apikey,
   category,
   userSettings,
   account,
