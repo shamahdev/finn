@@ -3,13 +3,17 @@
   "name": "finn",
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/solid-start/server-entry",
+  "main": "src/server.ts",
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
       "id": "3c93f2799c73486d98d5439818f44d0f",
     },
   ],
+  // Midnight in Jakarta (UTC+7).
+  "triggers": {
+    "crons": ["0 17 * * *"],
+  },
   "vars": {
     "EMAIL_FROM": "Finn <noreply@finn.shamah.dev>",
   },
