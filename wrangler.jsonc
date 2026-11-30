@@ -10,6 +10,15 @@
       "id": "3c93f2799c73486d98d5439818f44d0f",
     },
   ],
+  // One MCP session per Durable Object (ADR 0003, ADR 0004).
+  "durable_objects": {
+    "bindings": [{ "name": "MCP_OBJECT", "class_name": "FinnMcp" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FinnMcp"] }],
+  // register, verify_email and login: 10 calls a minute per IP and tool.
+  "ratelimits": [
+    { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+  ],
   // Midnight in Jakarta (UTC+7).
   "triggers": {
     "crons": ["0 17 * * *"],

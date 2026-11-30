@@ -13,7 +13,9 @@ import { schema } from '../db/schema';
 import { sendVerificationCode } from '../email/resend';
 import { DrizzleRepositories } from '../repositories/drizzle';
 
-export const createAuth = () => {
+// `cookies: false` for callers outside a TanStack Start request, such as the
+// MCP Durable Object, where there is no response to set cookies on.
+export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
   const db = createDb(env.HYPERDRIVE.connectionString);
 
   return betterAuth({
@@ -59,7 +61,7 @@ export const createAuth = () => {
         keyExpiration: { defaultExpiresIn: null, minExpiresIn: 1, maxExpiresIn: 365 },
         rateLimit: { enabled: true, timeWindow: 60 * 1000, maxRequests: 120 },
       }),
-      tanstackStartCookies(),
+      ...(cookies ? [tanstackStartCookies()] : []),
     ],
   });
 };

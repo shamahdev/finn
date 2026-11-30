@@ -4,5 +4,6 @@ allowBuilds:
   sharp: true
   workerd: true
   lefthook: true
+  core-js-pure: false
 packages:
   - .
