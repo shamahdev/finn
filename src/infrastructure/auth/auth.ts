@@ -1,0 +1,56 @@
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { emailOTP } from 'better-auth/plugins/email-otp';
+import { tanstackStartCookies } from 'better-auth/tanstack-start/solid';
+import { env } from 'cloudflare:workers';
+import { Effect } from 'effect';
+
+import { setUpNewUser } from '../../application/user/set-up-new-user';
+import { UserId } from '../../domain/user/user';
+import { createDb } from '../db/database';
+import { schema } from '../db/schema';
+import { sendVerificationCode } from '../email/resend';
+import { DrizzleRepositories } from '../repositories/drizzle';
+
+export const createAuth = () => {
+  const db = createDb(env.HYPERDRIVE.connectionString);
+
+  return betterAuth({
+    baseURL: env.BETTER_AUTH_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    database: drizzleAdapter(db, { provider: 'pg', schema }),
+    account: { modelName: 'authAccount' },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          after: (user) =>
+            db.transaction((tx) =>
+              Effect.runPromise(
+                setUpNewUser(UserId.make(user.id)).pipe(Effect.provide(DrizzleRepositories(tx))),
+              ),
+            ),
+        },
+      },
+    },
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        overrideDefaultEmailVerification: true,
+        sendVerificationOTP: ({ email, otp }) =>
+          sendVerificationCode({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM }, email, otp),
+      }),
+      tanstackStartCookies(),
+    ],
+  });
+};
