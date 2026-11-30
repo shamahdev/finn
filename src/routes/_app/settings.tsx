@@ -7,9 +7,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ui-sdk/solid/select';
-import { For } from 'solid-js';
+import { For, Show } from 'solid-js';
 
-import { currencies } from '../../domain/money/amounts';
+import { currencies, formatMoney } from '../../domain/money/amounts';
 import { FormMessage } from '../../presentation/components/form-message';
 import { getSettings } from '../../presentation/settings/settings.functions';
 import { createSettingsViewModel } from '../../presentation/settings/settings.view-model';
@@ -50,6 +50,26 @@ function Settings() {
         <FieldDescription>New Accounts start in this currency.</FieldDescription>
       </Field>
       <FormMessage error={vm.error()} notice={vm.notice()} />
+      <section class="flex flex-col gap-1" aria-labelledby="rate-heading">
+        <h2 id="rate-heading" class="text-lg font-semibold">
+          Exchange rate
+        </h2>
+        <Show
+          when={settings().exchangeRate}
+          fallback={<p>Finn has no IDR/USD rate yet. It refreshes once a day.</p>}
+        >
+          {(rate) => (
+            <p>
+              US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}, published{' '}
+              {new Date(`${rate().date}T00:00:00Z`).toLocaleDateString('en-GB', {
+                dateStyle: 'medium',
+                timeZone: 'UTC',
+              })}{' '}
+              by Frankfurter. Finn refreshes it once a day.
+            </p>
+          )}
+        </Show>
+      </section>
     </div>
   );
 }

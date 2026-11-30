@@ -3,6 +3,7 @@ import { Effect, Layer, Option, Schema } from 'effect';
 
 import { AccountRepository } from '../../application/account/account-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
+import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
 import { AccountIcon, AccountId, AccountPresetId } from '../../domain/account/account';
 import type { Account } from '../../domain/account/account';
@@ -10,7 +11,7 @@ import { CategoryId } from '../../domain/category/category';
 import { UserId } from '../../domain/user/user';
 import { defaultUserSettings } from '../../domain/user-settings/user-settings';
 import { Database } from '../db/database';
-import { account, category, userSettings } from '../db/schema';
+import { account, category, exchangeRate, userSettings } from '../db/schema';
 
 const toCategory = (row: typeof category.$inferSelect) => ({
   id: CategoryId.make(row.id),
@@ -152,9 +153,30 @@ export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
   }),
 );
 
+export const DrizzleExchangeRateRepository = Layer.effect(ExchangeRateRepository)(
+  Effect.gen(function* () {
+    const db = yield* Database;
+    return {
+      save: (rate) =>
+        Effect.promise(() => db.insert(exchangeRate).values(rate).onConflictDoNothing()).pipe(
+          Effect.asVoid,
+        ),
+      latest: () =>
+        Effect.promise(() =>
+          db.select().from(exchangeRate).orderBy(desc(exchangeRate.date)).limit(1),
+        ).pipe(
+          Effect.map(([row]) =>
+            Option.map(Option.fromNullishOr(row), ({ date, idrPerUsd }) => ({ date, idrPerUsd })),
+          ),
+        ),
+    };
+  }),
+);
+
 export const DrizzleRepositories = (db: typeof Database.Service) =>
   Layer.mergeAll(
     DrizzleCategoryRepository,
     DrizzleUserSettingsRepository,
     DrizzleAccountRepository,
+    DrizzleExchangeRateRepository,
   ).pipe(Layer.provide(Layer.succeed(Database, db)));

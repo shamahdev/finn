@@ -2,10 +2,12 @@ import { Effect, Layer, Option } from 'effect';
 
 import { AccountRepository } from '../../application/account/account-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
+import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
 import { AccountId } from '../../domain/account/account';
 import type { Account, NewAccount } from '../../domain/account/account';
 import { CategoryId } from '../../domain/category/category';
+import type { ExchangeRate } from '../../domain/exchange-rate/exchange-rate';
 import type { Category, NewCategory } from '../../domain/category/category';
 import type { UserId } from '../../domain/user/user';
 import { defaultUserSettings } from '../../domain/user-settings/user-settings';
@@ -28,6 +30,7 @@ export const makeInMemoryRepositories = () => {
   const transactionCategories: Array<CategoryId> = [];
   const settings = new Map<string, UserSettings>();
   const accounts: Array<Account> = [];
+  const exchangeRates: Array<ExchangeRate> = [];
   // The Account and amount of each Transaction, until Transactions have their own store.
   const accountTransactions: Array<{ accountId: AccountId; amount: number }> = [];
   let nextId = 1;
@@ -93,7 +96,27 @@ export const makeInMemoryRepositories = () => {
           accountTransactions.splice(0, accountTransactions.length, ...kept);
         }),
     }),
+    Layer.succeed(ExchangeRateRepository, {
+      save: (rate) =>
+        Effect.sync(() => {
+          if (!exchangeRates.some((r) => r.date === rate.date)) {
+            exchangeRates.push(rate);
+          }
+        }),
+      latest: () =>
+        Effect.sync(() =>
+          Option.fromNullishOr([...exchangeRates].sort((a, b) => b.date.localeCompare(a.date))[0]),
+        ),
+    }),
   );
 
-  return { categories, transactionCategories, settings, accounts, accountTransactions, layer };
+  return {
+    categories,
+    transactionCategories,
+    settings,
+    accounts,
+    accountTransactions,
+    exchangeRates,
+    layer,
+  };
 };

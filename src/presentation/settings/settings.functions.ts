@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/solid-start';
-import { Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 
+import { latestExchangeRate } from '../../application/exchange-rate/exchange-rates';
 import {
   getUserSettings,
   setDefaultCurrency,
@@ -13,8 +14,14 @@ const CurrencyInput = Schema.Struct({ currency: Currency });
 
 export const getSettings = createServerFn({ method: 'GET' }).handler(async () => {
   const userId = await requireUserId();
-  const { currency, periodStartDay } = await runQuery(getUserSettings(userId));
-  return { currency, periodStartDay };
+  const { settings, rate } = await runQuery(
+    Effect.all({ settings: getUserSettings(userId), rate: latestExchangeRate() }),
+  );
+  return {
+    currency: settings.currency,
+    periodStartDay: settings.periodStartDay,
+    exchangeRate: Option.getOrNull(rate),
+  };
 });
 
 export const updateDefaultCurrency = createServerFn({ method: 'POST' })

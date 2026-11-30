@@ -3,6 +3,8 @@ import {
   bigint,
   boolean,
   check,
+  date,
+  doublePrecision,
   index,
   pgEnum,
   pgTable,
@@ -133,6 +135,13 @@ export const account = pgTable(
   (table) => [index().on(table.userId)],
 );
 
+// Shared by all Users. One row per date that Frankfurter published.
+export const exchangeRate = pgTable('exchange_rate', {
+  date: date({ mode: 'string' }).primaryKey(),
+  idrPerUsd: doublePrecision().notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
 export const schema = {
   user,
   session,
@@ -141,4 +150,5 @@ export const schema = {
   category,
   userSettings,
   account,
+  exchangeRate,
 };
