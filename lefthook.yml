@@ -1,0 +1,10 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: typecheck
+      run: pnpm typecheck
+    - name: oxlint
+      glob: '*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}'
+      run: pnpm oxlint {staged_files}
+    - name: oxfmt
+      run: pnpm oxfmt --check --no-error-on-unmatched-pattern {staged_files}

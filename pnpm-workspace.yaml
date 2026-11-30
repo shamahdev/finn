@@ -3,5 +3,6 @@ allowBuilds:
   lightningcss: true
   sharp: true
   workerd: true
+  lefthook: true
 packages:
   - .

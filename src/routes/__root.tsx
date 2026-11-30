@@ -1,23 +1,18 @@
-import {
-  HeadContent,
-  Outlet,
-  Scripts,
-  createRootRouteWithContext,
-} from '@tanstack/solid-router'
+import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/solid-router';
 
-import { TanStackRouterDevtools } from '@tanstack/solid-router-devtools'
+import { TanStackRouterDevtools } from '@tanstack/solid-router-devtools';
 
-import { HydrationScript } from '@solidjs/web'
-import { Loading } from 'solid-js'
+import { HydrationScript } from '@solidjs/web';
+import { Loading } from 'solid-js';
 
-import styleCss from '../styles.css?url'
+import styleCss from '../styles.css?url';
 
 export const Route = createRootRouteWithContext()({
   head: () => ({
     links: [{ rel: 'stylesheet', href: styleCss }],
   }),
   shellComponent: RootComponent,
-})
+});
 
 function RootComponent() {
   return (
@@ -34,5 +29,5 @@ function RootComponent() {
         <Scripts />
       </body>
     </html>
-  )
+  );
 }

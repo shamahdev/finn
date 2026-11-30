@@ -27,3 +27,7 @@ All prose (docs, ADRs, `GLOSSARY.md`, issues, PR bodies, UI copy) follows [acade
 - No hype or empty intensifiers. Name the specific thing instead of saying "comprehensive" or "powerful".
 - One idea per sentence. Split sentences past about 30 words.
 - Back each claim with a number, example or reference, and keep verbs no stronger than the evidence.
+
+## Checks
+
+A lefthook pre-commit hook runs `pnpm typecheck`, `oxlint` and `oxfmt --check` on staged files. Run `pnpm format` and `pnpm lint:fix` to fix what it reports. Lint rules come from `@cloudflare/oxlint-config`, with its React-only rules turned off for Solid in `oxlint.config.ts`.
