@@ -102,7 +102,7 @@ function Accounts() {
           Add account
         </Button>
       </div>
-      <FormMessage error={vm.editing() || vm.removing() ? '' : vm.error()} />
+      <FormMessage error={vm.editing() || vm.removing() || vm.adjusting() ? '' : vm.error()} />
 
       <Show
         when={vm.active().length > 0}
@@ -112,6 +112,9 @@ function Accounts() {
           <For each={vm.active()}>
             {(account) => (
               <AccountRow account={account}>
+                <Button disabled={vm.pending()} onClick={() => vm.openAdjust(account)}>
+                  Adjust balance
+                </Button>
                 <Button disabled={vm.pending()} onClick={() => vm.openEdit(account)}>
                   Edit
                 </Button>
@@ -299,6 +302,60 @@ function Accounts() {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={vm.adjusting() !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            vm.closeAdjust();
+          }
+        }}
+      >
+        <DialogBackdrop />
+        <DialogContent>
+          <Show when={vm.adjusting()} keyed>
+            {(account) => (
+              <form
+                class="flex flex-col gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void vm.adjust(event.currentTarget);
+                }}
+              >
+                <DialogTitle>Adjust {account.name}</DialogTitle>
+                <DialogDescription>
+                  Enter the Balance your bank or wallet shows. Finn records the difference as an
+                  Adjustment, which Period totals leave out.
+                </DialogDescription>
+                <Field>
+                  <FieldLabel>Balance now</FieldLabel>
+                  <MoneyInput
+                    name="balance"
+                    required
+                    currency={account.currency}
+                    defaultMinorUnits={account.balance}
+                  />
+                </Field>
+                <Field name="date">
+                  <FieldLabel>Date</FieldLabel>
+                  <Input type="date" required defaultValue={vm.today()} />
+                </Field>
+                <Field name="note">
+                  <FieldLabel>Note</FieldLabel>
+                  <Input maxlength={200} />
+                </Field>
+                <FormMessage error={vm.error()} />
+                <div class="flex justify-end gap-2">
+                  <DialogClose>Cancel</DialogClose>
+                  <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+                    Save
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Show>
         </DialogContent>
       </Dialog>
 

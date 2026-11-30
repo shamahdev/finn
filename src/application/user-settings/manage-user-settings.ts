@@ -17,3 +17,13 @@ export const setDefaultCurrency = Effect.fn('setDefaultCurrency')(function* (
   const current = yield* settings.get(userId);
   yield* settings.save({ ...current, currency });
 });
+
+// Periods are derived from this day, so changing it regroups past Transactions.
+export const setPeriodStartDay = Effect.fn('setPeriodStartDay')(function* (
+  userId: UserId,
+  periodStartDay: number,
+) {
+  const settings = yield* UserSettingsRepository;
+  const current = yield* settings.get(userId);
+  yield* settings.save({ ...current, periodStartDay });
+});

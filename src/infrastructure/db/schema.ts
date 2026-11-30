@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
   bigint,
   boolean,
@@ -142,6 +143,54 @@ export const exchangeRate = pgTable('exchange_rate', {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+export const transactionKind = pgEnum('transaction_kind', [
+  'expense',
+  'income',
+  'transfer',
+  'adjustment',
+]);
+
+// One row per Transaction (GLOSSARY). `amount` leaves or enters `account_id`;
+// a Transfer also puts `to_amount` into `to_account_id`. An Adjustment's
+// amount is signed. A Transfer fee is an Expense whose `transfer_id` points at
+// its Transfer.
+export const transaction = pgTable(
+  'transaction',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    kind: transactionKind().notNull(),
+    date: date({ mode: 'string' }).notNull(),
+    note: text().notNull().default(''),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id, { onDelete: 'cascade' }),
+    amount: bigint({ mode: 'number' }).notNull(),
+    categoryId: uuid().references(() => category.id, { onDelete: 'cascade' }),
+    transferId: uuid().references((): AnyPgColumn => transaction.id, { onDelete: 'cascade' }),
+    toAccountId: uuid().references(() => account.id, { onDelete: 'cascade' }),
+    toAmount: bigint({ mode: 'number' }),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.userId, table.date),
+    index().on(table.accountId),
+    index().on(table.toAccountId),
+    index().on(table.categoryId),
+    index().on(table.transferId),
+    check(
+      'transaction_kind_columns',
+      sql`case ${table.kind}
+        when 'transfer' then ${table.toAccountId} is not null and ${table.toAmount} is not null and ${table.categoryId} is null
+        when 'adjustment' then ${table.categoryId} is null and ${table.toAccountId} is null
+        else ${table.categoryId} is not null and ${table.toAccountId} is null
+      end`,
+    ),
+  ],
+);
+
 export const schema = {
   user,
   session,
@@ -151,4 +200,5 @@ export const schema = {
   userSettings,
   account,
   exchangeRate,
+  transaction,
 };

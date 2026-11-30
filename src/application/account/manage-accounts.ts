@@ -11,13 +11,18 @@ import type {
 } from '../../domain/account/account';
 import type { Currency } from '../../domain/money/money';
 import type { UserId } from '../../domain/user/user';
+import { findSystemCategory } from '../category/manage-categories';
+import { TransactionRepository } from '../transaction/transaction-repository';
 import { AccountRepository } from './account-repository';
 
 export type AccountLook =
   | { readonly preset: AccountPresetId }
   | { readonly name: string; readonly icon: AccountIcon; readonly color: AccountColor };
 
-const findOwned = Effect.fn('findOwnedAccount')(function* (userId: UserId, id: AccountId) {
+export const findOwnedAccount = Effect.fn('findOwnedAccount')(function* (
+  userId: UserId,
+  id: AccountId,
+) {
   const accounts = yield* AccountRepository;
   const found = yield* accounts.find(userId, id);
   return yield* Option.match(found, {
@@ -33,8 +38,9 @@ const lookOf = (look: AccountLook) =>
 
 export const listAccounts = Effect.fn('listAccounts')(function* (userId: UserId) {
   const accounts = yield* AccountRepository;
+  const transactions = yield* TransactionRepository;
   const all = yield* accounts.listFor(userId);
-  const totals = yield* accounts.transactionTotals(userId);
+  const totals = yield* transactions.totalsByAccount(userId);
   return all.map((account): AccountWithBalance => ({
     ...account,
     balance: account.startingBalance + (totals.get(account.id) ?? 0),
@@ -64,7 +70,7 @@ export const editAccount = Effect.fn('editAccount')(function* (
   input: { readonly look: AccountLook; readonly startingBalance: number },
 ) {
   const accounts = yield* AccountRepository;
-  const account = yield* findOwned(userId, id);
+  const account = yield* findOwnedAccount(userId, id);
   yield* accounts.update({
     ...account,
     ...lookOf(input.look),
@@ -77,22 +83,57 @@ export const restoreAccount = Effect.fn('restoreAccount')(function* (
   id: AccountId,
 ) {
   const accounts = yield* AccountRepository;
-  const account = yield* findOwned(userId, id);
+  const account = yield* findOwnedAccount(userId, id);
   yield* accounts.update({ ...account, archived: false });
 });
 
 // Without its Transactions deleted, a removed Account becomes an Archived account.
+// With them deleted, each Transfer with another Account stays on that Account
+// as an Expense or Income, so no other Balance changes.
 export const removeAccount = Effect.fn('removeAccount')(function* (
   userId: UserId,
   id: AccountId,
   deleteTransactions: boolean,
 ) {
   const accounts = yield* AccountRepository;
-  const account = yield* findOwned(userId, id);
+  const transactions = yield* TransactionRepository;
+  const account = yield* findOwnedAccount(userId, id);
   if (!deleteTransactions) {
     yield* accounts.update({ ...account, archived: true });
     return;
   }
-  yield* accounts.removeTransactions(account);
+
+  const uncategorized = yield* findSystemCategory(userId, 'Uncategorized', 'expense');
+  const otherIncome = yield* findSystemCategory(userId, 'Other', 'income');
+  for (const transaction of yield* transactions.listForAccount(account.id)) {
+    if (transaction.kind !== 'transfer') {
+      yield* transactions.remove(transaction);
+      continue;
+    }
+    const sentFromRemoved = transaction.accountId === account.id;
+    if (!sentFromRemoved) {
+      const fee = yield* transactions.feeOf(transaction);
+      if (Option.isSome(fee) && fee.value.kind === 'expense') {
+        yield* transactions.update({ ...fee.value, transferId: null });
+      }
+    }
+    yield* transactions.update(
+      sentFromRemoved
+        ? {
+            ...transaction,
+            kind: 'income',
+            accountId: transaction.toAccountId,
+            amount: transaction.toAmount,
+            categoryId: otherIncome.id,
+            transferId: null,
+          }
+        : {
+            ...transaction,
+            kind: 'expense',
+            categoryId: uncategorized.id,
+            transferId: null,
+          },
+    );
+  }
   yield* accounts.remove(account);
 });

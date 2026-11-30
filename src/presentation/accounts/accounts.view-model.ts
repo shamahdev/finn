@@ -8,6 +8,7 @@ import {
   isAccountPresetId,
 } from '../../domain/account/account-presets';
 import type { Currency } from '../../domain/money/amounts';
+import { todayIn } from '../../domain/period/period';
 import { createFormAction } from '../components/create-form-action';
 import { readMinorUnits } from '../components/money-input';
 import {
@@ -17,6 +18,7 @@ import {
   updateAccount,
 } from './accounts.functions';
 import type { getAccountsPage } from './accounts.functions';
+import { adjustAccountBalance } from '../transactions/transactions.functions';
 
 type AccountsPage = Awaited<ReturnType<typeof getAccountsPage>>;
 export type AccountView = AccountsPage['accounts'][number];
@@ -35,11 +37,14 @@ const readLook = (data: FormData, mode: LookMode) => {
   throw new Error(`The form has no valid ${mode} Account look.`);
 };
 
+const today = () => todayIn('Asia/Jakarta');
+
 export function createAccountsViewModel(page: Accessor<AccountsPage>) {
   const router = useRouter();
   const action = createFormAction();
   const [editing, setEditing] = createSignal<AccountView | 'new' | null>(null);
   const [removing, setRemoving] = createSignal<AccountView | null>(null);
+  const [adjusting, setAdjusting] = createSignal<AccountView | null>(null);
   const [lookMode, setLookMode] = createSignal<LookMode>('preset');
   const [currency, setCurrency] = createSignal<Currency>('IDR');
 
@@ -47,6 +52,7 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     if (result.ok) {
       setEditing(null);
       setRemoving(null);
+      setAdjusting(null);
       await router.invalidate();
     }
   };
@@ -106,6 +112,29 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     );
   };
 
+  const openAdjust = (account: AccountView) => setAdjusting(account);
+  const closeAdjust = () => setAdjusting(null);
+
+  const adjust = (form: HTMLFormElement) => {
+    const account = adjusting();
+    if (!account) {
+      return;
+    }
+    const data = new FormData(form);
+    return action.run(
+      () =>
+        adjustAccountBalance({
+          data: {
+            accountId: account.id,
+            balance: readMinorUnits(data, 'balance', account.currency),
+            date: String(data.get('date')),
+            note: String(data.get('note') ?? '').trim(),
+          },
+        }),
+      refresh,
+    );
+  };
+
   const restore = (account: AccountView) =>
     action.run(() => unarchiveAccount({ data: { id: account.id } }), refresh);
 
@@ -129,5 +158,10 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     closeRemove,
     remove,
     restore,
+    adjusting,
+    openAdjust,
+    closeAdjust,
+    adjust,
+    today,
   };
 }

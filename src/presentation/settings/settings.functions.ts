@@ -5,12 +5,15 @@ import { latestExchangeRate } from '../../application/exchange-rate/exchange-rat
 import {
   getUserSettings,
   setDefaultCurrency,
+  setPeriodStartDay,
 } from '../../application/user-settings/manage-user-settings';
 import { Currency } from '../../domain/money/money';
+import { PeriodStartDay } from '../../domain/user-settings/user-settings';
 import { requireUserId } from '../server/current-user';
 import { runQuery, runUseCase } from '../server/run-use-case';
 
 const CurrencyInput = Schema.Struct({ currency: Currency });
+const StartDayInput = Schema.Struct({ periodStartDay: PeriodStartDay });
 
 export const getSettings = createServerFn({ method: 'GET' }).handler(async () => {
   const userId = await requireUserId();
@@ -31,4 +34,13 @@ export const updateDefaultCurrency = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     return runUseCase(setDefaultCurrency(userId, data.currency));
+  });
+
+export const updatePeriodStartDay = createServerFn({ method: 'POST' })
+  .validator((input: typeof StartDayInput.Encoded) =>
+    Schema.decodeUnknownSync(StartDayInput)(input),
+  )
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return runUseCase(setPeriodStartDay(userId, data.periodStartDay));
   });

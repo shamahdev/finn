@@ -8,6 +8,7 @@ import {
 } from '../../domain/category/category';
 import type { CategoryId, CategoryKind } from '../../domain/category/category';
 import type { UserId } from '../../domain/user/user';
+import { TransactionRepository } from '../transaction/transaction-repository';
 import { CategoryRepository } from './category-repository';
 
 const findOwned = Effect.fn('findOwnedCategory')(function* (userId: UserId, id: CategoryId) {
@@ -66,8 +67,9 @@ export const deleteCategory = Effect.fn('deleteCategory')(function* (
   replacementId: Option.Option<CategoryId>,
 ) {
   const categories = yield* CategoryRepository;
+  const transactions = yield* TransactionRepository;
   const category = yield* findCustom(userId, id);
-  const transactionCount = yield* categories.countTransactions(category);
+  const transactionCount = yield* transactions.countInCategory(category.id);
 
   if (transactionCount > 0) {
     if (Option.isNone(replacementId)) {
@@ -79,8 +81,20 @@ export const deleteCategory = Effect.fn('deleteCategory')(function* (
     if (replacement.id === category.id || replacement.kind !== category.kind) {
       return yield* Effect.fail(new InvalidReplacement());
     }
-    yield* categories.moveTransactions(category, replacement);
+    yield* transactions.moveToCategory(category.id, replacement.id);
   }
 
   yield* categories.remove(category);
+});
+
+export const findSystemCategory = Effect.fn('findSystemCategory')(function* (
+  userId: UserId,
+  name: string,
+  kind: CategoryKind,
+) {
+  const categories = yield* CategoryRepository;
+  const found = (yield* categories.listFor(userId)).find(
+    (c) => c.system && c.kind === kind && c.name === name,
+  );
+  return yield* found ? Effect.succeed(found) : Effect.fail(new CategoryNotFound());
 });

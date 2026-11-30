@@ -13,13 +13,16 @@ import type { Currency } from '../../domain/money/amounts';
 export function MoneyInput(props: {
   name: string;
   currency: Currency;
-  defaultMinorUnits?: number;
+  defaultMinorUnits?: number | undefined;
   required?: boolean;
+  min?: number;
+  onMinorUnitsChange?: (minor: number | null) => void;
 }) {
   return (
     <NumberInput
       name={props.name}
       required={props.required}
+      min={props.min}
       locale={moneyLocale}
       format={moneyFormat(props.currency)}
       step={minorUnitStep(props.currency)}
@@ -27,6 +30,9 @@ export function MoneyInput(props: {
         props.defaultMinorUnits === undefined
           ? undefined
           : toMajorUnits(props.defaultMinorUnits, props.currency)
+      }
+      onValueChange={(value) =>
+        props.onMinorUnitsChange?.(value === null ? null : toMinorUnits(value, props.currency))
       }
     >
       <NumberInputGroup class="w-full">

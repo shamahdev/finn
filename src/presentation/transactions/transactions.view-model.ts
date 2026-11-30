@@ -1,0 +1,232 @@
+import { useNavigate, useRouter } from '@tanstack/solid-router';
+import { createMemo, createSignal } from 'solid-js';
+import type { Accessor } from 'solid-js';
+
+import { convertAmount } from '../../domain/money/amounts';
+import type { Currency } from '../../domain/money/amounts';
+import { periodLabel, shiftPeriod } from '../../domain/period/period';
+import { createFormAction } from '../components/create-form-action';
+import { readMinorUnits } from '../components/money-input';
+import { createTransaction, removeTransaction, updateTransaction } from './transactions.functions';
+import type { getTransactionsPage } from './transactions.functions';
+
+type Page = Awaited<ReturnType<typeof getTransactionsPage>>;
+export type TransactionView = Page['view']['transactions'][number];
+export type RecordKind = 'expense' | 'income' | 'transfer';
+type AccountView = Page['accounts'][number];
+type CategoryView = Page['categories'][number];
+
+const firstUsable = (accounts: ReadonlyArray<AccountView>, except?: string) =>
+  accounts.find((a) => !a.archived && a.id !== except)?.id ?? null;
+
+export function createTransactionsViewModel(page: Accessor<Page>) {
+  const router = useRouter();
+  const navigate = useNavigate();
+  const action = createFormAction();
+  const [editing, setEditing] = createSignal<TransactionView | 'new' | null>(null);
+  const [deleting, setDeleting] = createSignal<TransactionView | null>(null);
+  const [kind, setKind] = createSignal<RecordKind>('expense');
+  const [accountId, setAccountId] = createSignal<string | null>(null);
+  const [toAccountId, setToAccountId] = createSignal<string | null>(null);
+  const [amount, setAmount] = createSignal<number | null>(null);
+
+  const accountsById = createMemo(
+    () => new Map<string, AccountView>(page().accounts.map((a) => [a.id, a])),
+  );
+  const categoriesById = createMemo(
+    () => new Map<string, CategoryView>(page().categories.map((c) => [c.id, c])),
+  );
+  const accountNamed = (id: string) => accountsById().get(id);
+  const categoryNamed = (id: string) => categoriesById().get(id);
+
+  const period = () => page().view.period;
+  const label = () => periodLabel(period());
+  const goToPeriod = (by: number) =>
+    navigate({
+      to: '/transactions',
+      search: { period: shiftPeriod(period(), by, page().view.periodStartDay).key },
+    });
+
+  const totals = (kindOf: 'expense' | 'income') =>
+    page()
+      .view.totals.filter((t) => t.kind === kindOf)
+      .map((t) => ({ ...t, name: categoryNamed(t.categoryId)?.name ?? 'Deleted Category' }));
+
+  const editedTransaction = () => {
+    const edited = editing();
+    return edited === 'new' ? null : edited;
+  };
+
+  // Pickers hide archived Accounts and hidden Categories, but keep the ones the
+  // edited Transaction already uses.
+  const accountChoices = () => {
+    const edited = editedTransaction();
+    const keep = new Set(
+      edited ? [edited.accountId, edited.kind === 'transfer' ? edited.toAccountId : ''] : [],
+    );
+    return page().accounts.filter((a) => !a.archived || keep.has(a.id));
+  };
+
+  const categoryChoices = () => {
+    const edited = editedTransaction();
+    const keep = edited && 'categoryId' in edited ? edited.categoryId : '';
+    return page().categories.filter((c) => c.kind === kind() && (!c.hidden || c.id === keep));
+  };
+
+  const currencyOf = (id: string | null): Currency =>
+    (id ? accountNamed(id)?.currency : undefined) ?? 'IDR';
+  const crossCurrency = () =>
+    kind() === 'transfer' && currencyOf(accountId()) !== currencyOf(toAccountId());
+
+  // The received amount the form starts with: the edited value, or the sent
+  // amount at the latest Exchange rate.
+  const suggestedToAmount = () => {
+    const edited = editedTransaction();
+    if (edited?.kind === 'transfer' && edited.toAccountId === toAccountId()) {
+      return edited.toAmount;
+    }
+    const rate = page().rate;
+    const sent = amount();
+    return rate && sent !== null
+      ? convertAmount(sent, currencyOf(accountId()), currencyOf(toAccountId()), rate)
+      : undefined;
+  };
+
+  const receivedDefault = createMemo(() => ({
+    currency: currencyOf(toAccountId()),
+    amount: suggestedToAmount(),
+  }));
+
+  const feeOf = (transfer: TransactionView) =>
+    page().view.transactions.find((t) => t.kind === 'expense' && t.transferId === transfer.id)
+      ?.amount ?? 0;
+
+  const openNew = () => {
+    const first = firstUsable(page().accounts);
+    setKind('expense');
+    setAccountId(first);
+    setToAccountId(firstUsable(page().accounts, first ?? undefined));
+    setAmount(null);
+    setEditing('new');
+  };
+
+  const openEdit = (transaction: TransactionView) => {
+    if (transaction.kind === 'adjustment') {
+      setKind('expense');
+    } else {
+      setKind(transaction.kind);
+    }
+    setAccountId(transaction.accountId);
+    setToAccountId(transaction.kind === 'transfer' ? transaction.toAccountId : null);
+    setAmount(transaction.amount);
+    setEditing(transaction);
+  };
+
+  const closeEdit = () => setEditing(null);
+
+  const refresh = async (result: { ok: boolean }) => {
+    if (result.ok) {
+      setEditing(null);
+      setDeleting(null);
+      await router.invalidate();
+    }
+  };
+
+  const save = (form: HTMLFormElement) => {
+    const data = new FormData(form);
+    const edited = editedTransaction();
+    const from = accountId() ?? '';
+    const common = { date: String(data.get('date')), note: String(data.get('note') ?? '').trim() };
+    const amountIn = (currency: Currency) => readMinorUnits(data, 'amount', currency);
+
+    if (edited?.kind === 'adjustment') {
+      return action.run(
+        () =>
+          updateTransaction({
+            data: {
+              id: edited.id,
+              input: {
+                ...common,
+                kind: 'adjustment',
+                amount: amountIn(currencyOf(edited.accountId)),
+              },
+            },
+          }),
+        refresh,
+      );
+    }
+
+    const currentKind = kind();
+    const input =
+      currentKind === 'transfer'
+        ? {
+            ...common,
+            kind: currentKind,
+            accountId: from,
+            toAccountId: toAccountId() ?? '',
+            amount: amountIn(currencyOf(from)),
+            toAmount: crossCurrency()
+              ? readMinorUnits(data, 'toAmount', currencyOf(toAccountId()))
+              : undefined,
+            fee: readMinorUnits(data, 'fee', currencyOf(from)),
+          }
+        : {
+            ...common,
+            kind: currentKind,
+            accountId: from,
+            categoryId: String(data.get('categoryId')),
+            amount: amountIn(currencyOf(from)),
+          };
+    return action.run(
+      () =>
+        edited
+          ? updateTransaction({ data: { id: edited.id, input } })
+          : createTransaction({ data: input }),
+      refresh,
+    );
+  };
+
+  const openDelete = (transaction: TransactionView) => setDeleting(transaction);
+  const closeDelete = () => setDeleting(null);
+  const confirmDelete = () => {
+    const transaction = deleting();
+    if (!transaction) {
+      return;
+    }
+    return action.run(() => removeTransaction({ data: { id: transaction.id } }), refresh);
+  };
+
+  return {
+    pending: action.pending,
+    error: action.error,
+    period,
+    label,
+    goToPeriod,
+    totals,
+    accountNamed,
+    categoryNamed,
+    accountChoices,
+    categoryChoices,
+    currencyOf,
+    crossCurrency,
+    receivedDefault,
+    feeOf,
+    editing,
+    editedTransaction,
+    kind,
+    setKind,
+    accountId,
+    setAccountId,
+    toAccountId,
+    setToAccountId,
+    setAmount,
+    openNew,
+    openEdit,
+    closeEdit,
+    save,
+    deleting,
+    openDelete,
+    closeDelete,
+    confirmDelete,
+  };
+}

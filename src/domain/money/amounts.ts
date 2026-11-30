@@ -24,3 +24,17 @@ export const moneyLocale = 'id-ID';
 
 export const formatMoney = (minor: number, currency: Currency) =>
   new Intl.NumberFormat(moneyLocale, moneyFormat(currency)).format(toMajorUnits(minor, currency));
+
+// Converts an amount in minor units, rounding to the target's minor unit (ADR 0005).
+export const convertAmount = (
+  minor: number,
+  from: Currency,
+  to: Currency,
+  rate: { readonly idrPerUsd: number },
+): number => {
+  if (from === to) {
+    return minor;
+  }
+  const major = toMajorUnits(minor, from);
+  return toMinorUnits(from === 'USD' ? major * rate.idrPerUsd : major / rate.idrPerUsd, to);
+};

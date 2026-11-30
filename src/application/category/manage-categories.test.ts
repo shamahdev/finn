@@ -4,6 +4,8 @@ import { Effect, Option } from 'effect';
 import type { Category } from '../../domain/category/category';
 import { UserId } from '../../domain/user/user';
 import { makeInMemoryRepositories } from '../../infrastructure/repositories/in-memory';
+import { addAccount } from '../account/manage-accounts';
+import { recordTransaction } from '../transaction/manage-transactions';
 import { setUpNewUser } from '../user/set-up-new-user';
 import {
   addCategory,
@@ -15,6 +17,26 @@ import {
 
 const userId = UserId.make('user-1');
 const otherUserId = UserId.make('user-2');
+
+const spend = (categoryId: Category['id']) =>
+  Effect.gen(function* () {
+    const cash = yield* addAccount(userId, {
+      look: { preset: 'cash' },
+      currency: 'IDR',
+      startingBalance: 0,
+    });
+    yield* recordTransaction(userId, {
+      kind: 'expense',
+      accountId: cash.id,
+      categoryId,
+      amount: 10_000,
+      date: '2026-11-30',
+      note: '',
+    });
+  });
+
+const categoryIdsOf = (transactions: ReadonlyArray<{ kind: string; categoryId?: string }>) =>
+  transactions.map((t) => t.categoryId);
 
 const named = (categories: ReadonlyArray<Category>, name: string) => {
   const found = categories.find((c) => c.name === name);
@@ -74,14 +96,20 @@ describe('Categories', () => {
       yield* setUpNewUser(userId);
       const pets = yield* addCategory(userId, { name: 'Pets', kind: 'expense' });
       const shopping = named(repositories.categories, 'Shopping');
-      repositories.transactionCategories.push(pets.id, pets.id, shopping.id);
+      yield* spend(pets.id);
+      yield* spend(pets.id);
+      yield* spend(shopping.id);
 
       const refused = yield* Effect.flip(deleteCategory(userId, pets.id, Option.none()));
       expect(refused).toMatchObject({ _tag: 'ReplacementRequired', transactionCount: 2 });
 
       yield* deleteCategory(userId, pets.id, Option.some(shopping.id));
 
-      expect(repositories.transactionCategories).toEqual([shopping.id, shopping.id, shopping.id]);
+      expect(categoryIdsOf(repositories.transactions)).toEqual([
+        shopping.id,
+        shopping.id,
+        shopping.id,
+      ]);
       expect(repositories.categories.some((c) => c.id === pets.id)).toBe(false);
     }).pipe(Effect.provide(repositories.layer));
   });
@@ -92,7 +120,7 @@ describe('Categories', () => {
       yield* setUpNewUser(userId);
       const pets = yield* addCategory(userId, { name: 'Pets', kind: 'expense' });
       const theirs = yield* addCategory(otherUserId, { name: 'Theirs', kind: 'expense' });
-      repositories.transactionCategories.push(pets.id);
+      yield* spend(pets.id);
 
       for (const replacement of [named(repositories.categories, 'Bonus'), pets, theirs]) {
         const refused = yield* Effect.flip(
@@ -100,7 +128,7 @@ describe('Categories', () => {
         );
         expect(refused._tag).toBe('InvalidReplacement');
       }
-      expect(repositories.transactionCategories).toEqual([pets.id]);
+      expect(categoryIdsOf(repositories.transactions)).toEqual([pets.id]);
     }).pipe(Effect.provide(repositories.layer));
   });
 
