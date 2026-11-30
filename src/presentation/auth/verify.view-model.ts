@@ -3,7 +3,7 @@ import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
 import { resendCode, verifyEmail } from './auth.functions';
-import { createFormAction } from './create-form-action';
+import { createFormAction } from '../components/create-form-action';
 
 export function createVerifyViewModel(email: Accessor<string>) {
   const navigate = useNavigate();

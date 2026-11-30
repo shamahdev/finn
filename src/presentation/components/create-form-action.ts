@@ -1,15 +1,15 @@
 import { createSignal } from 'solid-js';
 
-import type { AuthResult } from './auth.functions';
+type Outcome = { ok: true } | { ok: false; message: string };
 
 // Runs one server call at a time and keeps its error message for the View.
 export function createFormAction() {
   const [pending, setPending] = createSignal(false);
   const [error, setError] = createSignal('');
 
-  const run = async (
-    call: () => Promise<AuthResult>,
-    onDone: (result: AuthResult) => void | Promise<void>,
+  const run = async <R extends Outcome>(
+    call: () => Promise<R>,
+    onDone: (result: R) => void | Promise<void>,
   ) => {
     if (pending()) {
       return;

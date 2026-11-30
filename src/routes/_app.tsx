@@ -1,4 +1,5 @@
-import { Outlet, createFileRoute, redirect } from '@tanstack/solid-router';
+import { Link, Outlet, createFileRoute, redirect } from '@tanstack/solid-router';
+import { For } from 'solid-js';
 
 import { getSessionUser } from '../presentation/auth/auth.functions';
 
@@ -13,5 +14,34 @@ export const Route = createFileRoute('/_app')({
     }
     return { user };
   },
-  component: Outlet,
+  component: AppLayout,
 });
+
+const links = [
+  { to: '/', label: 'Home' },
+  { to: '/categories', label: 'Categories' },
+] as const;
+
+function AppLayout() {
+  return (
+    <div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
+      <nav aria-label="Main" class="flex items-center gap-4">
+        <span class="text-lg font-semibold">Finn</span>
+        <For each={links}>
+          {(link) => (
+            <Link
+              to={link.to}
+              activeOptions={{ exact: true }}
+              class="text-sm underline-offset-4 hover:underline data-[status=active]:font-semibold"
+            >
+              {link.label}
+            </Link>
+          )}
+        </For>
+      </nav>
+      <main>
+        <Outlet />
+      </main>
+    </div>
+  );
+}

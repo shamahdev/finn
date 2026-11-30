@@ -1,0 +1,86 @@
+import { Effect, Option } from 'effect';
+
+import {
+  CategoryNotFound,
+  InvalidReplacement,
+  ReplacementRequired,
+  SystemCategoryLocked,
+} from '../../domain/category/category';
+import type { CategoryId, CategoryKind } from '../../domain/category/category';
+import type { UserId } from '../../domain/user/user';
+import { CategoryRepository } from './category-repository';
+
+const findOwned = Effect.fn('findOwnedCategory')(function* (userId: UserId, id: CategoryId) {
+  const categories = yield* CategoryRepository;
+  const found = yield* categories.find(userId, id);
+  return yield* Option.match(found, {
+    onNone: () => Effect.fail(new CategoryNotFound()),
+    onSome: Effect.succeed,
+  });
+});
+
+const findCustom = Effect.fn('findCustomCategory')(function* (userId: UserId, id: CategoryId) {
+  const category = yield* findOwned(userId, id);
+  if (category.system) {
+    return yield* Effect.fail(new SystemCategoryLocked());
+  }
+  return category;
+});
+
+export const listCategories = Effect.fn('listCategories')(function* (userId: UserId) {
+  const categories = yield* CategoryRepository;
+  return yield* categories.listFor(userId);
+});
+
+export const addCategory = Effect.fn('addCategory')(function* (
+  userId: UserId,
+  input: { readonly name: string; readonly kind: CategoryKind },
+) {
+  const categories = yield* CategoryRepository;
+  return yield* categories.add({ userId, name: input.name, kind: input.kind, system: false });
+});
+
+export const renameCategory = Effect.fn('renameCategory')(function* (
+  userId: UserId,
+  id: CategoryId,
+  name: string,
+) {
+  const categories = yield* CategoryRepository;
+  const category = yield* findCustom(userId, id);
+  yield* categories.update({ ...category, name });
+});
+
+export const setCategoryHidden = Effect.fn('setCategoryHidden')(function* (
+  userId: UserId,
+  id: CategoryId,
+  hidden: boolean,
+) {
+  const categories = yield* CategoryRepository;
+  const category = yield* findOwned(userId, id);
+  yield* categories.update({ ...category, hidden });
+});
+
+export const deleteCategory = Effect.fn('deleteCategory')(function* (
+  userId: UserId,
+  id: CategoryId,
+  replacementId: Option.Option<CategoryId>,
+) {
+  const categories = yield* CategoryRepository;
+  const category = yield* findCustom(userId, id);
+  const transactionCount = yield* categories.countTransactions(category);
+
+  if (transactionCount > 0) {
+    if (Option.isNone(replacementId)) {
+      return yield* Effect.fail(new ReplacementRequired({ transactionCount }));
+    }
+    const replacement = yield* findOwned(userId, replacementId.value).pipe(
+      Effect.catchTag('CategoryNotFound', () => Effect.fail(new InvalidReplacement())),
+    );
+    if (replacement.id === category.id || replacement.kind !== category.kind) {
+      return yield* Effect.fail(new InvalidReplacement());
+    }
+    yield* categories.moveTransactions(category, replacement);
+  }
+
+  yield* categories.remove(category);
+});
