@@ -43,6 +43,13 @@
       "when": 1796040224978,
       "tag": "0005_salaries",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796040963233,
+      "tag": "0006_debts",
+      "breakpoints": true
     }
   ]
 }

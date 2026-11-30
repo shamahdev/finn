@@ -23,6 +23,7 @@ const links = [
   { to: '/accounts', label: 'Accounts' },
   { to: '/subscriptions', label: 'Subscriptions' },
   { to: '/salaries', label: 'Salaries' },
+  { to: '/debts', label: 'Debts' },
   { to: '/categories', label: 'Categories' },
   { to: '/settings', label: 'Settings' },
 ] as const;

@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
+import { Route as AppDebtsRouteImport } from './routes/_app/debts'
 import { Route as AppSalariesRouteImport } from './routes/_app/salaries'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
@@ -43,6 +44,11 @@ const AppAccountsRoute = AppAccountsRouteImport.update({
 const AppCategoriesRoute = AppCategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDebtsRoute = AppDebtsRouteImport.update({
+  id: '/debts',
+  path: '/debts',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSalariesRoute = AppSalariesRouteImport.update({
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/accounts': typeof AppAccountsRoute
   '/categories': typeof AppCategoriesRoute
+  '/debts': typeof AppDebtsRoute
   '/salaries': typeof AppSalariesRoute
   '/settings': typeof AppSettingsRoute
   '/subscriptions': typeof AppSubscriptionsRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/accounts': typeof AppAccountsRoute
   '/categories': typeof AppCategoriesRoute
+  '/debts': typeof AppDebtsRoute
   '/salaries': typeof AppSalariesRoute
   '/settings': typeof AppSettingsRoute
   '/subscriptions': typeof AppSubscriptionsRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_app/accounts': typeof AppAccountsRoute
   '/_app/categories': typeof AppCategoriesRoute
+  '/_app/debts': typeof AppDebtsRoute
   '/_app/salaries': typeof AppSalariesRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accounts'
     | '/categories'
+    | '/debts'
     | '/salaries'
     | '/settings'
     | '/subscriptions'
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accounts'
     | '/categories'
+    | '/debts'
     | '/salaries'
     | '/settings'
     | '/subscriptions'
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_app/accounts'
     | '/_app/categories'
+    | '/_app/debts'
     | '/_app/salaries'
     | '/_app/settings'
     | '/_app/subscriptions'
@@ -201,6 +213,13 @@ declare module '@tanstack/solid-router' {
       path: '/categories'
       fullPath: '/categories'
       preLoaderRoute: typeof AppCategoriesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/debts': {
+      id: '/_app/debts'
+      path: '/debts'
+      fullPath: '/debts'
+      preLoaderRoute: typeof AppDebtsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/salaries': {
@@ -258,6 +277,7 @@ declare module '@tanstack/solid-router' {
 interface AppRouteChildren {
   AppAccountsRoute: typeof AppAccountsRoute
   AppCategoriesRoute: typeof AppCategoriesRoute
+  AppDebtsRoute: typeof AppDebtsRoute
   AppSalariesRoute: typeof AppSalariesRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
@@ -268,6 +288,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAccountsRoute: AppAccountsRoute,
   AppCategoriesRoute: AppCategoriesRoute,
+  AppDebtsRoute: AppDebtsRoute,
   AppSalariesRoute: AppSalariesRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,

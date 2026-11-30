@@ -1,16 +1,24 @@
-import { and, asc, desc, eq, gt, gte, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { Effect, Layer, Option, Schema } from 'effect';
 
 import { AccountRepository } from '../../application/account/account-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
+import { DebtRepository } from '../../application/debt/debt-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
 import { SalaryRepository } from '../../application/salary/salary-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
-import { AccountIcon, AccountId, AccountPresetId } from '../../domain/account/account';
+import {
+  AccountColor,
+  AccountIcon,
+  AccountId,
+  AccountPresetId,
+} from '../../domain/account/account';
 import type { Account } from '../../domain/account/account';
 import { CategoryId } from '../../domain/category/category';
+import { DebtId, InstallmentId } from '../../domain/debt/debt';
+import type { DebtWithInstallments, Installment, Lender } from '../../domain/debt/debt';
 import { SalaryId } from '../../domain/salary/salary';
 import type { NewSalary, Salary } from '../../domain/salary/salary';
 import { SubscriptionId } from '../../domain/subscription/subscription';
@@ -23,7 +31,9 @@ import { Database } from '../db/database';
 import {
   account,
   category,
+  debt,
   exchangeRate,
+  installment,
   salary,
   subscription,
   transaction,
@@ -487,6 +497,94 @@ export const DrizzleSalaryRepository = Layer.effect(SalaryRepository)(
   }),
 );
 
+const toInstallment = (row: typeof installment.$inferSelect): Installment => ({
+  id: InstallmentId.make(row.id),
+  debtId: DebtId.make(row.debtId),
+  number: row.number,
+  dueDate: row.dueDate,
+  amount: row.amount,
+  paidBy: row.paidBy === null ? null : TransactionId.make(row.paidBy),
+});
+
+const toLender = (value: (typeof debt.$inferSelect)['lender']): Lender =>
+  'preset' in value
+    ? { preset: value.preset }
+    : {
+        name: value.name,
+        icon: Schema.is(AccountIcon)(value.icon) ? value.icon : 'wallet',
+        color: Schema.is(AccountColor)(value.color) ? value.color : '#475569',
+      };
+
+export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const withInstallments = (rows: ReadonlyArray<typeof debt.$inferSelect>) =>
+      Effect.promise(async () => {
+        const ids = rows.map((row) => row.id);
+        const installments =
+          ids.length === 0
+            ? []
+            : await db
+                .select()
+                .from(installment)
+                .where(inArray(installment.debtId, ids))
+                .orderBy(asc(installment.number));
+        return rows.map((row): DebtWithInstallments => ({
+          id: DebtId.make(row.id),
+          userId: UserId.make(row.userId),
+          lender: toLender(row.lender),
+          name: row.name,
+          currency: row.currency,
+          principal: row.principal,
+          monthlyRateBasisPoints: row.monthlyRateBasisPoints,
+          adminFee: row.adminFee,
+          monthlyFee: row.monthlyFee,
+          tenor: row.tenor,
+          dueDay: row.dueDay,
+          start: row.start,
+          disbursedTo: row.disbursedTo === null ? null : AccountId.make(row.disbursedTo),
+          installments: installments.filter((i) => i.debtId === row.id).map(toInstallment),
+        }));
+      });
+    const select = (where: ReturnType<typeof and>) =>
+      Effect.promise(() => db.select().from(debt).where(where).orderBy(asc(debt.start))).pipe(
+        Effect.flatMap(withInstallments),
+      );
+    return {
+      add: (added, installments) =>
+        Effect.promise(async () => {
+          const [row] = await db.insert(debt).values(added).returning();
+          await db.insert(installment).values(installments.map((i) => ({ ...i, debtId: row.id })));
+          return row;
+        }).pipe(
+          Effect.flatMap((row) => withInstallments([row])),
+          Effect.map(([created]) => created),
+        ),
+      remove: (removed) =>
+        Effect.promise(() => db.delete(debt).where(eq(debt.id, removed.id))).pipe(Effect.asVoid),
+      find: (userId, id) =>
+        select(and(eq(debt.userId, userId), eq(debt.id, id))).pipe(
+          Effect.map((rows) => Option.fromNullishOr(rows[0])),
+        ),
+      findByInstallment: (userId, id) =>
+        select(
+          and(
+            eq(debt.userId, userId),
+            inArray(
+              debt.id,
+              db.select({ id: installment.debtId }).from(installment).where(eq(installment.id, id)),
+            ),
+          ),
+        ).pipe(Effect.map((rows) => Option.fromNullishOr(rows[0]))),
+      listFor: (userId) => select(eq(debt.userId, userId)),
+      markPaid: (id, by) =>
+        Effect.promise(() =>
+          db.update(installment).set({ paidBy: by }).where(eq(installment.id, id)),
+        ).pipe(Effect.asVoid),
+    };
+  }),
+);
+
 export const DrizzleRepositories = (db: typeof Database.Service) =>
   Layer.mergeAll(
     DrizzleCategoryRepository,
@@ -496,4 +594,5 @@ export const DrizzleRepositories = (db: typeof Database.Service) =>
     DrizzleTransactionRepository,
     DrizzleSubscriptionRepository,
     DrizzleSalaryRepository,
+    DrizzleDebtRepository,
   ).pipe(Layer.provide(Layer.succeed(Database, db)));

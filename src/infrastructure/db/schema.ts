@@ -257,6 +257,53 @@ export const transaction = pgTable(
   ],
 );
 
+// A Debt is not an Account, and taking one on is not a Transaction (ADR 0001).
+// `lender` is { preset } or { name, icon, color }; `admin_fee` is a Fee.
+export const debt = pgTable(
+  'debt',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    lender: jsonb()
+      .$type<{ preset: string } | { name: string; icon: string; color: string }>()
+      .notNull(),
+    name: text().notNull(),
+    currency: currency().notNull(),
+    principal: bigint({ mode: 'number' }).notNull(),
+    monthlyRateBasisPoints: integer().notNull(),
+    adminFee: jsonb()
+      .$type<{ kind: 'percent'; basisPoints: number } | { kind: 'fixed'; amount: number }>()
+      .notNull(),
+    monthlyFee: bigint({ mode: 'number' }).notNull(),
+    tenor: integer().notNull(),
+    dueDay: smallint().notNull(),
+    start: date({ mode: 'string' }).notNull(),
+    disbursedTo: uuid().references(() => account.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (table) => [index().on(table.userId)],
+);
+
+// Deleting the payment Expense sets `paid_by` to null, so the Installment is
+// unpaid again.
+export const installment = pgTable(
+  'installment',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    debtId: uuid()
+      .notNull()
+      .references(() => debt.id, { onDelete: 'cascade' }),
+    number: integer().notNull(),
+    dueDate: date({ mode: 'string' }).notNull(),
+    amount: bigint({ mode: 'number' }).notNull(),
+    paidBy: uuid().references(() => transaction.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (table) => [index().on(table.debtId), uniqueIndex().on(table.paidBy)],
+);
+
 export const schema = {
   user,
   session,
@@ -269,4 +316,6 @@ export const schema = {
   transaction,
   subscription,
   salary,
+  debt,
+  installment,
 };

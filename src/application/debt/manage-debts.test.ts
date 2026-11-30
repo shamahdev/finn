@@ -1,0 +1,152 @@
+import { describe, expect, it } from '@effect/vitest';
+import { Effect } from 'effect';
+
+import { InstallmentId } from '../../domain/debt/debt';
+import { TransactionId } from '../../domain/transaction/transaction';
+import { UserId } from '../../domain/user/user';
+import { makeInMemoryRepositories } from '../../infrastructure/repositories/in-memory';
+import { addAccount, listAccounts } from '../account/manage-accounts';
+import { addSalary } from '../salary/manage-salaries';
+import { deleteTransaction } from '../transaction/manage-transactions';
+import { setUpNewUser } from '../user/set-up-new-user';
+import { addDebt, debtsView, netWorth, payInstallment } from './manage-debts';
+import type { DebtInput } from './manage-debts';
+
+const userId = UserId.make('user-1');
+
+const debt = (overrides: Partial<DebtInput>): DebtInput => ({
+  lender: { preset: 'spaylater' },
+  currency: 'IDR',
+  principal: 3_000_000,
+  monthlyRateBasisPoints: 295,
+  adminFee: { kind: 'percent', basisPoints: 100 },
+  monthlyFee: 0,
+  tenor: 3,
+  dueDay: 5,
+  start: '2027-01-20',
+  installment: null,
+  disbursedTo: null,
+  ...overrides,
+});
+
+const setUp = () => {
+  const repositories = makeInMemoryRepositories();
+  const start = Effect.gen(function* () {
+    yield* setUpNewUser(userId);
+    const bca = yield* addAccount(userId, {
+      look: { preset: 'bca' },
+      currency: 'IDR',
+      startingBalance: 10_000_000,
+    });
+    return { bca, debt };
+  });
+  return { repositories, start };
+};
+
+describe('Debts', () => {
+  it.effect('puts an Installment due on 5 March under the 25 February Payday', () => {
+    const { repositories, start } = setUp();
+    return Effect.gen(function* () {
+      const { bca, debt } = yield* start;
+      yield* addSalary(
+        userId,
+        {
+          name: 'Payroll',
+          accountId: bca.id,
+          currency: 'IDR',
+          amount: 10_000_000,
+          frequency: { unit: 'month', every: 1 },
+          start: '2027-01-25',
+          end: null,
+          moveWeekendToFriday: true,
+        },
+        '2027-01-01',
+      );
+      yield* addDebt(userId, debt({}));
+
+      const view = yield* debtsView(userId, '2027-01-20');
+
+      expect(view.groupedBy).toBe('payday');
+      expect(view.groups.map((g) => [g.key, g.items.map((i) => i.dueDate)])).toEqual([
+        ['2027-01-25', ['2027-02-05']],
+        ['2027-02-25', ['2027-03-05']],
+        ['2027-03-25', ['2027-04-05']],
+      ]);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('groups Installments by Period when there is no Salary', () => {
+    const { repositories, start } = setUp();
+    return Effect.gen(function* () {
+      const { debt } = yield* start;
+      yield* addDebt(userId, debt({}));
+
+      const view = yield* debtsView(userId, '2027-01-20');
+
+      expect(view.groupedBy).toBe('period');
+      expect(view.groups.map((g) => g.key)).toEqual(['2027-02', '2027-03', '2027-04']);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('returns the Remaining debt to its earlier value when the payment is deleted', () => {
+    const { repositories, start } = setUp();
+    return Effect.gen(function* () {
+      const { bca, debt } = yield* start;
+      const created = yield* addDebt(userId, debt({}));
+      const remaining = () =>
+        Effect.map(debtsView(userId, '2027-02-01'), (v) => v.debts[0]?.remaining);
+      // (3.000.000 + 3.000.000 × 2.95% × 3) ÷ 3 = 1.088.500 per Installment.
+      expect(yield* remaining()).toBe(3_265_500);
+
+      yield* payInstallment(userId, {
+        installmentId: created.installments[0]?.id ?? InstallmentId.make(''),
+        accountId: bca.id,
+        date: '2027-02-05',
+      });
+      expect(yield* remaining()).toBe(2_177_000);
+      const payment = repositories.transactions.find((t) => t.note.startsWith('SPayLater'));
+      expect(payment).toMatchObject({ kind: 'expense', amount: 1_088_500 });
+
+      yield* deleteTransaction(userId, payment?.id ?? TransactionId.make(''));
+      expect(yield* remaining()).toBe(3_265_500);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('records the disbursement as an Income, and counts the Debt in Net worth', () => {
+    const { repositories, start } = setUp();
+    return Effect.gen(function* () {
+      const { bca, debt } = yield* start;
+      repositories.exchangeRates.push({ date: '2027-01-15', idrPerUsd: 16_000 });
+      yield* addAccount(userId, {
+        look: { name: 'Dollars', icon: 'wallet', color: '#2563eb' },
+        currency: 'USD',
+        startingBalance: 10_000,
+      });
+
+      yield* addDebt(userId, debt({ disbursedTo: bca.id }));
+
+      // Rp3.000.000 minus the 1% admin fee reaches BCA.
+      expect((yield* listAccounts(userId))[0]?.balance).toBe(12_970_000);
+      // BCA 12.970.000 + US$100 × 16.000 − Remaining debt 3.265.500.
+      expect(yield* netWorth(userId)).toBe(12_970_000 + 1_600_000 - 3_265_500);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('uses an installment the User sets instead of the computed one', () => {
+    const { repositories, start } = setUp();
+    return Effect.gen(function* () {
+      const { debt } = yield* start;
+      const created = yield* addDebt(
+        userId,
+        debt({
+          lender: { name: 'Mum', icon: 'gift', color: '#db2777' },
+          installment: 500_000,
+          tenor: 6,
+          monthlyRateBasisPoints: 0,
+        }),
+      );
+      expect(created.name).toBe('Mum');
+      expect(created.installments.map((i) => i.amount)).toEqual(Array(6).fill(500_000));
+    }).pipe(Effect.provide(repositories.layer));
+  });
+});
