@@ -42,7 +42,7 @@ const PayInput = Schema.Struct({
 const IdInput = Schema.Struct({ id: DebtId });
 
 export const getDebtsPage = createServerFn({ method: 'GET' }).handler(async () => {
-  const userId = await requireUserId();
+  const userId = await requireUserId('read');
   const today = todayIn(timeZone);
   const page = await runQuery(
     Effect.all({ view: debtsView(userId, today), accounts: listAccounts(userId) }),

@@ -59,7 +59,7 @@ const PeriodInput = Schema.Struct({
 export const getTransactionsPage = createServerFn({ method: 'GET' })
   .validator((input: typeof PeriodInput.Encoded) => Schema.decodeUnknownSync(PeriodInput)(input))
   .handler(async ({ data }) => {
-    const userId = await requireUserId();
+    const userId = await requireUserId('read');
     const today = todayIn(timeZone);
     const page = await runQuery(
       Effect.all({

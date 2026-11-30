@@ -11,19 +11,25 @@ import { For, Show } from 'solid-js';
 
 import { currencies, formatMoney } from '../../domain/money/amounts';
 import { FormMessage } from '../../presentation/components/form-message';
+import { PersonalKeysSection } from '../../presentation/settings/personal-keys-section';
+import { getPersonalKeys } from '../../presentation/settings/personal-keys.functions';
 import { getSettings } from '../../presentation/settings/settings.functions';
 import { createSettingsViewModel } from '../../presentation/settings/settings.view-model';
 
 export const Route = createFileRoute('/_app/settings')({
   head: () => ({ meta: [{ title: 'Settings · Finn' }] }),
-  loader: () => getSettings(),
+  loader: async () => {
+    const [settings, keys] = await Promise.all([getSettings(), getPersonalKeys()]);
+    return { settings, keys };
+  },
   component: Settings,
 });
 
 const startDays = Array.from({ length: 31 }, (_, index) => String(index + 1));
 
 function Settings() {
-  const settings = Route.useLoaderData();
+  const data = Route.useLoaderData();
+  const settings = () => data().settings;
   const vm = createSettingsViewModel();
 
   return (
@@ -95,6 +101,7 @@ function Settings() {
           )}
         </Show>
       </section>
+      <PersonalKeysSection keys={data().keys} />
     </div>
   );
 }

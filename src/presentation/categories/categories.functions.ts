@@ -18,7 +18,7 @@ const HiddenInput = Schema.Struct({ id: CategoryId, hidden: Schema.Boolean });
 const DeleteInput = Schema.Struct({ id: CategoryId, replacementId: Schema.optional(CategoryId) });
 
 export const getCategories = createServerFn({ method: 'GET' }).handler(async () => {
-  const userId = await requireUserId();
+  const userId = await requireUserId('read');
   return runQuery(listCategories(userId));
 });
 

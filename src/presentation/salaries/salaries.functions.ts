@@ -33,7 +33,7 @@ const EditInput = Schema.Struct({ id: SalaryId, input: SalaryInput });
 const IdInput = Schema.Struct({ id: SalaryId });
 
 export const getSalariesPage = createServerFn({ method: 'GET' }).handler(async () => {
-  const userId = await requireUserId();
+  const userId = await requireUserId('read');
   const page = await runQuery(
     Effect.all({ salaries: listSalaries(userId), accounts: listAccounts(userId) }),
   );

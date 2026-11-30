@@ -40,7 +40,7 @@ const EditInput = Schema.Struct({ id: SubscriptionId, input: SubscriptionInput }
 const IdInput = Schema.Struct({ id: SubscriptionId });
 
 export const getSubscriptionsPage = createServerFn({ method: 'GET' }).handler(async () => {
-  const userId = await requireUserId();
+  const userId = await requireUserId('read');
   const page = await runQuery(
     Effect.all({
       subscriptions: listSubscriptions(userId),
