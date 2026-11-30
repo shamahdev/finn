@@ -11,7 +11,10 @@ import {
   pgTable,
   smallint,
   text,
+  integer,
+  jsonb,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -143,6 +146,38 @@ export const exchangeRate = pgTable('exchange_rate', {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+export const frequencyUnit = pgEnum('frequency_unit', ['day', 'week', 'month', 'year']);
+
+// `tax` is { kind: 'percent', basisPoints } or { kind: 'fixed', amount }.
+export const subscription = pgTable(
+  'subscription',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id, { onDelete: 'cascade' }),
+    categoryId: uuid()
+      .notNull()
+      .references(() => category.id),
+    currency: currency().notNull(),
+    basePrice: bigint({ mode: 'number' }).notNull(),
+    tax: jsonb()
+      .$type<{ kind: 'percent'; basisPoints: number } | { kind: 'fixed'; amount: number }>()
+      .notNull(),
+    frequencyUnit: frequencyUnit().notNull(),
+    frequencyEvery: integer().notNull(),
+    start: date({ mode: 'string' }).notNull(),
+    end: date({ mode: 'string' }),
+    postedThrough: date({ mode: 'string' }).notNull(),
+    ...timestamps,
+  },
+  (table) => [index().on(table.userId), index().on(table.postedThrough)],
+);
+
 export const transactionKind = pgEnum('transaction_kind', [
   'expense',
   'income',
@@ -172,9 +207,12 @@ export const transaction = pgTable(
     transferId: uuid().references((): AnyPgColumn => transaction.id, { onDelete: 'cascade' }),
     toAccountId: uuid().references(() => account.id, { onDelete: 'cascade' }),
     toAmount: bigint({ mode: 'number' }),
+    subscriptionId: uuid().references(() => subscription.id, { onDelete: 'set null' }),
+    scheduledFor: date({ mode: 'string' }),
     ...timestamps,
   },
   (table) => [
+    uniqueIndex('transaction_subscription_posting').on(table.subscriptionId, table.scheduledFor),
     index().on(table.userId, table.date),
     index().on(table.accountId),
     index().on(table.toAccountId),
@@ -201,4 +239,5 @@ export const schema = {
   account,
   exchangeRate,
   transaction,
+  subscription,
 };

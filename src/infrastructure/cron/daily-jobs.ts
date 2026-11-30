@@ -2,14 +2,20 @@ import { env } from 'cloudflare:workers';
 import { Effect, Layer } from 'effect';
 
 import { refreshExchangeRate } from '../../application/exchange-rate/exchange-rates';
+import { postDueSubscriptions } from '../../application/subscription/manage-subscriptions';
+import { todayIn } from '../../domain/period/period';
 import { createDb } from '../db/database';
 import { FrankfurterExchangeRateSource } from '../exchange-rate/frankfurter';
 import { DrizzleRepositories } from '../repositories/drizzle';
 
-// The daily Cron Trigger (ADR 0004).
+// The daily Cron Trigger (ADR 0004). The rate refresh runs first, so the
+// day's postings can use it.
 export const runDailyJobs = () =>
   Effect.runPromise(
-    refreshExchangeRate().pipe(
+    Effect.gen(function* () {
+      yield* refreshExchangeRate();
+      yield* postDueSubscriptions(todayIn('Asia/Jakarta'));
+    }).pipe(
       Effect.provide(
         Layer.mergeAll(
           DrizzleRepositories(createDb(env.HYPERDRIVE.connectionString)),

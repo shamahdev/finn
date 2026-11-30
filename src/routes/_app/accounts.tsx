@@ -155,7 +155,7 @@ function Accounts() {
         }}
       >
         <DialogBackdrop />
-        <DialogContent class="max-h-(--available-height) overflow-y-auto">
+        <DialogContent class="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <form
             class="flex flex-col gap-4"
             onSubmit={(event) => {

@@ -1,0 +1,308 @@
+import { createFileRoute } from '@tanstack/solid-router';
+import { Button } from '@ui-sdk/solid/button';
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@ui-sdk/solid/dialog';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/solid/field';
+import { Input } from '@ui-sdk/solid/input';
+import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from '@ui-sdk/solid/segmented-control';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ui-sdk/solid/select';
+import { For, Show } from 'solid-js';
+
+import { currencies, formatMoney } from '../../domain/money/amounts';
+import { describeFrequency } from '../../domain/schedule/recurrence';
+import { FormMessage } from '../../presentation/components/form-message';
+import { FrequencyField } from '../../presentation/components/frequency-field';
+import { MoneyInput } from '../../presentation/components/money-input';
+import { getSubscriptionsPage } from '../../presentation/subscriptions/subscriptions.functions';
+import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
+
+export const Route = createFileRoute('/_app/subscriptions')({
+  head: () => ({ meta: [{ title: 'Subscriptions · Finn' }] }),
+  loader: () => getSubscriptionsPage(),
+  component: Subscriptions,
+});
+
+const longDate = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  });
+
+function Subscriptions() {
+  const page = Route.useLoaderData();
+  const vm = createSubscriptionsViewModel(page);
+
+  return (
+    <div class="flex flex-col gap-8">
+      <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-semibold">Subscriptions</h1>
+        <Button
+          data-variant="solid"
+          disabled={page().accounts.every((a) => a.archived)}
+          onClick={() => vm.openNew()}
+        >
+          Add subscription
+        </Button>
+      </div>
+      <p class="text-sm text-(--ui-muted-foreground)">
+        Finn records each Subscription as an Expense on its due date, every day at midnight in
+        Jakarta.
+      </p>
+      <FormMessage error={vm.editing() || vm.deleting() ? '' : vm.error()} />
+
+      <Show when={page().subscriptions.length > 0} fallback={<p>No Subscriptions yet.</p>}>
+        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
+          <For each={page().subscriptions}>
+            {(subscription) => (
+              <li class="flex flex-wrap items-center gap-3 px-3 py-2">
+                <span class="flex flex-1 flex-col">
+                  <span>{subscription.name}</span>
+                  <span class="text-xs text-(--ui-muted-foreground)">
+                    {describeFrequency(subscription.frequency)} ·{' '}
+                    {vm.accountNamed(subscription.accountId)?.name} ·{' '}
+                    {subscription.nextDue ? `next ${longDate(subscription.nextDue)}` : 'ended'}
+                  </span>
+                </span>
+                <span class="tabular-nums">
+                  {formatMoney(subscription.charge, subscription.currency)}
+                </span>
+                <Button disabled={vm.pending()} onClick={() => vm.openEdit(subscription)}>
+                  Edit
+                </Button>
+                <Button disabled={vm.pending()} onClick={() => vm.openDelete(subscription)}>
+                  Delete
+                </Button>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+
+      <Dialog
+        open={vm.editing() !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            vm.closeEdit();
+          }
+        }}
+      >
+        <DialogBackdrop />
+        <DialogContent class="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+          <form
+            class="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void vm.save(event.currentTarget);
+            }}
+          >
+            <DialogTitle>{vm.edited() ? 'Edit subscription' : 'Add subscription'}</DialogTitle>
+            <Show when={vm.edited()}>
+              <DialogDescription>
+                Changes apply to the next postings. Expenses already recorded keep their amounts.
+              </DialogDescription>
+            </Show>
+            <Field name="name">
+              <FieldLabel>Name</FieldLabel>
+              <Input required maxlength={80} defaultValue={vm.edited()?.name ?? ''} />
+              <FieldError match="valueMissing">Enter a name.</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel>Pay from</FieldLabel>
+              <Select
+                name="accountId"
+                required
+                placeholder="Choose an Account"
+                defaultValue={vm.edited()?.accountId}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <For each={vm.accountChoices()}>
+                    {(account) => (
+                      <SelectItem value={account.id}>
+                        {account.name} ({account.currency})
+                      </SelectItem>
+                    )}
+                  </For>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel>Category</FieldLabel>
+              <Select
+                name="categoryId"
+                required
+                placeholder="Choose a Category"
+                defaultValue={vm.edited()?.categoryId}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <For each={vm.categoryChoices()}>
+                    {(category) => <SelectItem value={category.id}>{category.name}</SelectItem>}
+                  </For>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel>Price currency</FieldLabel>
+              <Select value={vm.currency()} onValueChange={(next) => next && vm.setCurrency(next)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <For each={currencies}>
+                    {(currency) => <SelectItem value={currency}>{currency}</SelectItem>}
+                  </For>
+                </SelectContent>
+              </Select>
+              <FieldDescription>
+                A USD price paid from an IDR Account is converted at the Exchange rate on its due
+                date.
+              </FieldDescription>
+            </Field>
+            <Show when={vm.currency()} keyed>
+              {(currency) => (
+                <>
+                  <Field>
+                    <FieldLabel>Base price</FieldLabel>
+                    <MoneyInput
+                      name="basePrice"
+                      required
+                      min={0}
+                      currency={currency}
+                      defaultMinorUnits={vm.edited()?.basePrice}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>Tax</FieldLabel>
+                    <SegmentedControl
+                      value={vm.taxKind()}
+                      onValueChange={(next) => next && vm.setTaxKind(next)}
+                    >
+                      <SegmentedControlIndicator />
+                      <SegmentedControlItem value="percent">Percentage</SegmentedControlItem>
+                      <SegmentedControlItem value="fixed">Fixed amount</SegmentedControlItem>
+                    </SegmentedControl>
+                  </Field>
+                  <Show
+                    when={vm.taxKind() === 'percent'}
+                    fallback={
+                      <Field>
+                        <FieldLabel>Tax amount</FieldLabel>
+                        <MoneyInput
+                          name="taxAmount"
+                          min={0}
+                          currency={currency}
+                          defaultMinorUnits={(() => {
+                            const tax = vm.edited()?.tax;
+                            return tax?.kind === 'fixed' ? tax.amount : 0;
+                          })()}
+                        />
+                      </Field>
+                    }
+                  >
+                    <Field>
+                      <FieldLabel>Tax percentage</FieldLabel>
+                      <NumberInput
+                        name="taxPercent"
+                        min={0}
+                        max={100}
+                        step={0.01}
+                        locale="id-ID"
+                        format={{ style: 'unit', unit: 'percent', maximumFractionDigits: 2 }}
+                        defaultValue={(() => {
+                          const tax = vm.edited()?.tax;
+                          return tax?.kind === 'percent' ? tax.basisPoints / 100 : 11;
+                        })()}
+                      >
+                        <NumberInputGroup class="w-full">
+                          <NumberInputControl class="w-full" />
+                        </NumberInputGroup>
+                      </NumberInput>
+                      <FieldDescription>Indonesian VAT (PPN) is 11%.</FieldDescription>
+                    </Field>
+                  </Show>
+                </>
+              )}
+            </Show>
+            <Show when={vm.editing()} keyed>
+              {(state) => (
+                <FrequencyField
+                  defaultFrequency={state === 'new' ? { unit: 'month', every: 1 } : state.frequency}
+                />
+              )}
+            </Show>
+            <Field name="start">
+              <FieldLabel>First due date</FieldLabel>
+              <Input type="date" required defaultValue={vm.edited()?.start ?? page().today} />
+              <FieldDescription>
+                Finn records due dates from today on. It does not fill in earlier ones.
+              </FieldDescription>
+            </Field>
+            <Field name="end">
+              <FieldLabel>End date (optional)</FieldLabel>
+              <Input type="date" defaultValue={vm.edited()?.end ?? ''} />
+            </Field>
+            <FormMessage error={vm.error()} />
+            <div class="flex justify-end gap-2">
+              <DialogClose>Cancel</DialogClose>
+              <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+                Save
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={vm.deleting() !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            vm.closeDelete();
+          }
+        }}
+      >
+        <DialogBackdrop />
+        <DialogContent>
+          <div class="flex flex-col gap-4">
+            <DialogTitle>Delete {vm.deleting()?.name}?</DialogTitle>
+            <DialogDescription>
+              Finn stops recording it. The Expenses it already recorded stay.
+            </DialogDescription>
+            <FormMessage error={vm.error()} />
+            <div class="flex justify-end gap-2">
+              <DialogClose>Cancel</DialogClose>
+              <Button
+                data-variant="solid"
+                disabled={vm.pending()}
+                onClick={() => vm.confirmDelete()}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

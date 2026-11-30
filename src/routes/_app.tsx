@@ -21,6 +21,7 @@ const links = [
   { to: '/', label: 'Home' },
   { to: '/transactions', label: 'Transactions' },
   { to: '/accounts', label: 'Accounts' },
+  { to: '/subscriptions', label: 'Subscriptions' },
   { to: '/categories', label: 'Categories' },
   { to: '/settings', label: 'Settings' },
 ] as const;

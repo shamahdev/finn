@@ -12,6 +12,8 @@ export class ExchangeRateRepository extends Context.Service<
     // Keeps the first rate stored for a date, so a repeat run adds nothing.
     readonly save: (rate: ExchangeRate) => Effect.Effect<void>;
     readonly latest: () => Effect.Effect<Option.Option<ExchangeRate>>;
+    // The rate in use on a date: the latest one published on or before it.
+    readonly onOrBefore: (date: string) => Effect.Effect<Option.Option<ExchangeRate>>;
   }
 >()('ExchangeRateRepository') {}
 

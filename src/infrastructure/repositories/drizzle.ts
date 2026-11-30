@@ -1,20 +1,30 @@
-import { and, asc, desc, eq, gte, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNull, lte, or, sql } from 'drizzle-orm';
 import { Effect, Layer, Option, Schema } from 'effect';
 
 import { AccountRepository } from '../../application/account/account-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
+import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
 import { AccountIcon, AccountId, AccountPresetId } from '../../domain/account/account';
 import type { Account } from '../../domain/account/account';
 import { CategoryId } from '../../domain/category/category';
+import { SubscriptionId } from '../../domain/subscription/subscription';
+import type { NewSubscription, Subscription } from '../../domain/subscription/subscription';
 import { TransactionId } from '../../domain/transaction/transaction';
 import type { NewTransaction, Transaction } from '../../domain/transaction/transaction';
 import { UserId } from '../../domain/user/user';
 import { defaultUserSettings } from '../../domain/user-settings/user-settings';
 import { Database } from '../db/database';
-import { account, category, exchangeRate, transaction, userSettings } from '../db/schema';
+import {
+  account,
+  category,
+  exchangeRate,
+  subscription,
+  transaction,
+  userSettings,
+} from '../db/schema';
 
 const toCategory = (row: typeof category.$inferSelect) => ({
   id: CategoryId.make(row.id),
@@ -158,6 +168,19 @@ export const DrizzleExchangeRateRepository = Layer.effect(ExchangeRateRepository
         Effect.promise(() => db.insert(exchangeRate).values(rate).onConflictDoNothing()).pipe(
           Effect.asVoid,
         ),
+      onOrBefore: (day) =>
+        Effect.promise(() =>
+          db
+            .select()
+            .from(exchangeRate)
+            .where(lte(exchangeRate.date, day))
+            .orderBy(desc(exchangeRate.date))
+            .limit(1),
+        ).pipe(
+          Effect.map(([row]) =>
+            Option.map(Option.fromNullishOr(row), ({ date, idrPerUsd }) => ({ date, idrPerUsd })),
+          ),
+        ),
       latest: () =>
         Effect.promise(() =>
           db.select().from(exchangeRate).orderBy(desc(exchangeRate.date)).limit(1),
@@ -198,6 +221,14 @@ const toTransaction = (row: TransactionRow): Transaction => {
         kind: row.kind,
         categoryId: CategoryId.make(row.categoryId ?? ''),
         transferId: row.transferId === null ? null : TransactionId.make(row.transferId),
+        posting:
+          row.subscriptionId !== null && row.scheduledFor !== null
+            ? {
+                source: 'subscription',
+                sourceId: row.subscriptionId,
+                scheduledFor: row.scheduledFor,
+              }
+            : null,
       };
   }
 };
@@ -213,6 +244,15 @@ const toRow = (value: NewTransaction) => ({
   transferId: value.kind === 'expense' || value.kind === 'income' ? value.transferId : null,
   toAccountId: value.kind === 'transfer' ? value.toAccountId : null,
   toAmount: value.kind === 'transfer' ? value.toAmount : null,
+  subscriptionId:
+    (value.kind === 'expense' || value.kind === 'income') &&
+    value.posting?.source === 'subscription'
+      ? value.posting.sourceId
+      : null,
+  scheduledFor:
+    value.kind === 'expense' || value.kind === 'income'
+      ? (value.posting?.scheduledFor ?? null)
+      : null,
 });
 
 export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
@@ -234,6 +274,14 @@ export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
         Effect.promise(() => db.insert(transaction).values(toRow(added)).returning()).pipe(
           Effect.map(([row]) => toTransaction(row)),
         ),
+      addPosting: (added) =>
+        Effect.promise(() =>
+          db
+            .insert(transaction)
+            .values(toRow(added))
+            .onConflictDoNothing({ target: [transaction.subscriptionId, transaction.scheduledFor] })
+            .returning({ id: transaction.id }),
+        ).pipe(Effect.map((rows) => rows.length > 0)),
       update: (updated) =>
         Effect.promise(() =>
           db.update(transaction).set(toRow(updated)).where(eq(transaction.id, updated.id)),
@@ -286,6 +334,81 @@ export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
   }),
 );
 
+const toSubscription = (row: typeof subscription.$inferSelect): Subscription => ({
+  id: SubscriptionId.make(row.id),
+  userId: UserId.make(row.userId),
+  name: row.name,
+  accountId: AccountId.make(row.accountId),
+  categoryId: CategoryId.make(row.categoryId),
+  currency: row.currency,
+  basePrice: row.basePrice,
+  tax: row.tax,
+  frequency: { unit: row.frequencyUnit, every: row.frequencyEvery },
+  start: row.start,
+  end: row.end,
+  postedThrough: row.postedThrough,
+});
+
+const subscriptionRow = (value: NewSubscription) => ({
+  userId: value.userId,
+  name: value.name,
+  accountId: value.accountId,
+  categoryId: value.categoryId,
+  currency: value.currency,
+  basePrice: value.basePrice,
+  tax: value.tax,
+  frequencyUnit: value.frequency.unit,
+  frequencyEvery: value.frequency.every,
+  start: value.start,
+  end: value.end,
+  postedThrough: value.postedThrough,
+});
+
+export const DrizzleSubscriptionRepository = Layer.effect(SubscriptionRepository)(
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const select = (where: ReturnType<typeof and>) =>
+      Effect.promise(() =>
+        db.select().from(subscription).where(where).orderBy(asc(subscription.name)),
+      ).pipe(Effect.map((rows) => rows.map(toSubscription)));
+    return {
+      add: (added) =>
+        Effect.promise(() =>
+          db.insert(subscription).values(subscriptionRow(added)).returning(),
+        ).pipe(Effect.map(([row]) => toSubscription(row))),
+      update: (updated) =>
+        Effect.promise(() =>
+          db
+            .update(subscription)
+            .set(subscriptionRow(updated))
+            .where(eq(subscription.id, updated.id)),
+        ).pipe(Effect.asVoid),
+      remove: (removed) =>
+        Effect.promise(() => db.delete(subscription).where(eq(subscription.id, removed.id))).pipe(
+          Effect.asVoid,
+        ),
+      find: (userId, id) =>
+        select(and(eq(subscription.userId, userId), eq(subscription.id, id))).pipe(
+          Effect.map((rows) => Option.fromNullishOr(rows[0])),
+        ),
+      listFor: (userId) => select(eq(subscription.userId, userId)),
+      listDue: (today) =>
+        select(
+          and(
+            lte(subscription.postedThrough, today),
+            or(isNull(subscription.end), gt(subscription.end, subscription.postedThrough)),
+          ),
+        ),
+      countInCategory: (categoryId) =>
+        Effect.promise(() => db.$count(subscription, eq(subscription.categoryId, categoryId))),
+      moveToCategory: (from, to) =>
+        Effect.promise(() =>
+          db.update(subscription).set({ categoryId: to }).where(eq(subscription.categoryId, from)),
+        ).pipe(Effect.asVoid),
+    };
+  }),
+);
+
 export const DrizzleRepositories = (db: typeof Database.Service) =>
   Layer.mergeAll(
     DrizzleCategoryRepository,
@@ -293,4 +416,5 @@ export const DrizzleRepositories = (db: typeof Database.Service) =>
     DrizzleAccountRepository,
     DrizzleExchangeRateRepository,
     DrizzleTransactionRepository,
+    DrizzleSubscriptionRepository,
   ).pipe(Layer.provide(Layer.succeed(Database, db)));
