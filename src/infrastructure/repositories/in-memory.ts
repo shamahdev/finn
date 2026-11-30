@@ -3,6 +3,7 @@ import { Effect, Layer, Option } from 'effect';
 import { AccountRepository } from '../../application/account/account-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
+import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
 import { AccountId } from '../../domain/account/account';
@@ -10,6 +11,8 @@ import type { Account, NewAccount } from '../../domain/account/account';
 import { CategoryId } from '../../domain/category/category';
 import type { Category, NewCategory } from '../../domain/category/category';
 import type { ExchangeRate } from '../../domain/exchange-rate/exchange-rate';
+import { SubscriptionId } from '../../domain/subscription/subscription';
+import type { Subscription } from '../../domain/subscription/subscription';
 import { TransactionId, totalsByAccount } from '../../domain/transaction/transaction';
 import type { NewTransaction, Transaction } from '../../domain/transaction/transaction';
 import type { UserId } from '../../domain/user/user';
@@ -33,6 +36,7 @@ export const makeInMemoryRepositories = () => {
   const accounts: Array<Account> = [];
   const exchangeRates: Array<ExchangeRate> = [];
   const transactions: Array<Transaction> = [];
+  const subscriptions: Array<Subscription> = [];
   let nextId = 1;
 
   const insertCategory = (added: NewCategory): Category => {
@@ -81,6 +85,20 @@ export const makeInMemoryRepositories = () => {
     }),
     Layer.succeed(TransactionRepository, {
       add: (added) => Effect.sync(() => insertTransaction(added)),
+      addPosting: (added) =>
+        Effect.sync(() => {
+          const posting = 'posting' in added ? added.posting : null;
+          const posted = transactions.some(
+            (t) =>
+              'posting' in t &&
+              t.posting?.sourceId === posting?.sourceId &&
+              t.posting?.scheduledFor === posting?.scheduledFor,
+          );
+          if (!posted) {
+            insertTransaction(added);
+          }
+          return !posted;
+        }),
       update: (updated) => Effect.sync(() => replace(transactions, updated)),
       remove: (removed) => Effect.sync(() => removeFrom(transactions, removed)),
       find: (userId, id) =>
@@ -124,6 +142,45 @@ export const makeInMemoryRepositories = () => {
           });
         }),
     }),
+    Layer.succeed(SubscriptionRepository, {
+      add: (added) =>
+        Effect.sync(() => {
+          const created = { ...added, id: SubscriptionId.make(`subscription-${nextId++}`) };
+          subscriptions.push(created);
+          return created;
+        }),
+      update: (updated) => Effect.sync(() => replace(subscriptions, updated)),
+      remove: (removed) =>
+        Effect.sync(() => {
+          removeFrom(subscriptions, removed);
+          transactions.forEach((t, index) => {
+            if ('posting' in t && t.posting?.sourceId === removed.id) {
+              transactions[index] = { ...t, posting: null };
+            }
+          });
+        }),
+      find: (userId, id) =>
+        Effect.sync(() =>
+          Option.fromNullishOr(subscriptions.find((s) => s.userId === userId && s.id === id)),
+        ),
+      listFor: (userId) => Effect.sync(() => subscriptions.filter((s) => s.userId === userId)),
+      listDue: (today) =>
+        Effect.sync(() =>
+          subscriptions.filter(
+            (s) => s.postedThrough <= today && (s.end === null || s.end > s.postedThrough),
+          ),
+        ),
+      countInCategory: (categoryId) =>
+        Effect.sync(() => subscriptions.filter((s) => s.categoryId === categoryId).length),
+      moveToCategory: (from, to) =>
+        Effect.sync(() => {
+          subscriptions.forEach((s, index) => {
+            if (s.categoryId === from) {
+              subscriptions[index] = { ...s, categoryId: to };
+            }
+          });
+        }),
+    }),
     Layer.succeed(ExchangeRateRepository, {
       save: (rate) =>
         Effect.sync(() => {
@@ -135,8 +192,25 @@ export const makeInMemoryRepositories = () => {
         Effect.sync(() =>
           Option.fromNullishOr([...exchangeRates].sort((a, b) => b.date.localeCompare(a.date))[0]),
         ),
+      onOrBefore: (day) =>
+        Effect.sync(() =>
+          Option.fromNullishOr(
+            exchangeRates
+              .filter((r) => r.date <= day)
+              .sort((a, b) => b.date.localeCompare(a.date))[0],
+          ),
+        ),
     }),
   );
 
-  return { categories, settings, accounts, exchangeRates, transactions, insertTransaction, layer };
+  return {
+    categories,
+    settings,
+    accounts,
+    exchangeRates,
+    transactions,
+    subscriptions,
+    insertTransaction,
+    layer,
+  };
 };

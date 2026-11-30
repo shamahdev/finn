@@ -227,7 +227,12 @@ export const editTransaction = Effect.fn('editTransaction')(function* (
     return;
   }
   const prepared = yield* prepare(userId, input, existing);
-  const updated = { ...prepared.transaction, id: existing.id };
+  const posting =
+    existing.kind === 'expense' || existing.kind === 'income' ? existing.posting : null;
+  const updated =
+    prepared.transaction.kind === 'transfer'
+      ? { ...prepared.transaction, id: existing.id }
+      : { ...prepared.transaction, id: existing.id, posting };
   yield* transactions.update(updated);
   yield* syncFee(updated, prepared.fee);
 });

@@ -21,6 +21,15 @@ const base = {
   note: Schema.String,
 };
 
+// Where a scheduled Transaction came from: the schedule and the due date it
+// was posted for, which a schedule posts at most once.
+export const Posting = Schema.Struct({
+  source: Schema.Literals(['subscription']),
+  sourceId: Schema.String,
+  scheduledFor: IsoDate,
+});
+export type Posting = typeof Posting.Type;
+
 // An Expense or Income. A Transfer fee is an Expense that points at its Transfer.
 export const CategorizedTransaction = Schema.Struct({
   ...base,
@@ -28,6 +37,7 @@ export const CategorizedTransaction = Schema.Struct({
   amount: MinorUnits,
   categoryId: CategoryId,
   transferId: Schema.NullOr(TransactionId),
+  posting: Schema.optional(Schema.NullOr(Posting)),
 });
 
 // Moves `amount` out of accountId and `toAmount` into toAccountId, each in
