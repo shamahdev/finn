@@ -22,6 +22,8 @@
   "dependencies": {
     "@better-auth/api-key": "1.7.29",
     "@cloudflare/vite-plugin": "^1.26.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "@solidjs/web": "^2.0.4",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/solid-router": "2.0.0-rc.12",
@@ -29,13 +31,15 @@
     "@tanstack/solid-start": "2.0.0-rc.12",
     "@ui-sdk/core": "0.1.0-beta.19",
     "@ui-sdk/solid": "0.1.0-beta.19",
+    "agents": "0.34.1",
     "better-auth": "1.7.29",
     "drizzle-orm": "0.45.4",
     "effect": "4.1.7",
     "pg": "8.23.1",
     "resend": "6.41.0",
     "solid-js": "^2.0.4",
-    "tailwindcss": "^4.1.18"
+    "tailwindcss": "^4.1.18",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
