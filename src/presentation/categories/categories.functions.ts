@@ -10,7 +10,7 @@ import {
 } from '../../application/category/manage-categories';
 import { CategoryId, CategoryKind, CategoryName } from '../../domain/category/category';
 import { requireUserId } from '../server/current-user';
-import { runUseCase } from '../server/run-use-case';
+import { runQuery, runUseCase } from '../server/run-use-case';
 
 const AddInput = Schema.Struct({ name: CategoryName, kind: CategoryKind });
 const RenameInput = Schema.Struct({ id: CategoryId, name: CategoryName });
@@ -19,11 +19,7 @@ const DeleteInput = Schema.Struct({ id: CategoryId, replacementId: Schema.option
 
 export const getCategories = createServerFn({ method: 'GET' }).handler(async () => {
   const userId = await requireUserId();
-  const result = await runUseCase(listCategories(userId));
-  if (!result.ok) {
-    throw new Error(result.message);
-  }
-  return result.value;
+  return runQuery(listCategories(userId));
 });
 
 export const createCategory = createServerFn({ method: 'POST' })

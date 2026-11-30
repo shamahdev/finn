@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -112,4 +113,32 @@ export const userSettings = pgTable(
   (table) => [check('period_start_day_range', sql`${table.periodStartDay} between 1 and 31`)],
 );
 
-export const schema = { user, session, authAccount, verification, category, userSettings };
+// Amounts are integers in the currency's minor unit (ADR 0005).
+export const account = pgTable(
+  'account',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    preset: text(),
+    icon: text().notNull(),
+    color: text().notNull(),
+    currency: currency().notNull(),
+    startingBalance: bigint({ mode: 'number' }).notNull().default(0),
+    archived: boolean().notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [index().on(table.userId)],
+);
+
+export const schema = {
+  user,
+  session,
+  authAccount,
+  verification,
+  category,
+  userSettings,
+  account,
+};

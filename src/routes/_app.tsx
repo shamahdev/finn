@@ -19,7 +19,9 @@ export const Route = createFileRoute('/_app')({
 
 const links = [
   { to: '/', label: 'Home' },
+  { to: '/accounts', label: 'Accounts' },
   { to: '/categories', label: 'Categories' },
+  { to: '/settings', label: 'Settings' },
 ] as const;
 
 function AppLayout() {

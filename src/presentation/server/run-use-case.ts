@@ -37,3 +37,14 @@ export const runUseCase = async <A, E extends { readonly _tag: string; readonly 
     throw error;
   }
 };
+
+// For loaders: a failure becomes an error for the route's error boundary.
+export const runQuery = async <A, E extends { readonly _tag: string; readonly message: string }>(
+  useCase: Effect.Effect<A, E, AppServices>,
+): Promise<A> => {
+  const result = await runUseCase(useCase);
+  if (!result.ok) {
+    throw new Error(result.message);
+  }
+  return result.value;
+};
