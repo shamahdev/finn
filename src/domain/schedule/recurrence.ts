@@ -93,6 +93,14 @@ export const nextOccurrence = (
   return next ?? null;
 };
 
+const dayOfWeek = (date: IsoDate) => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+// A Payday on a Saturday or Sunday moves to the Friday before.
+export const fridayBeforeWeekend = (date: IsoDate) => {
+  const day = dayOfWeek(date);
+  return day === 6 ? addDays(date, -1) : day === 0 ? addDays(date, -2) : date;
+};
+
 export const describeFrequency = (frequency: Frequency) => {
   const names = { day: 'day', week: 'week', month: 'month', year: 'year' } as const;
   const adverbs = { day: 'Daily', week: 'Weekly', month: 'Monthly', year: 'Yearly' } as const;

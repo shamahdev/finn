@@ -24,7 +24,7 @@ const base = {
 // Where a scheduled Transaction came from: the schedule and the due date it
 // was posted for, which a schedule posts at most once.
 export const Posting = Schema.Struct({
-  source: Schema.Literals(['subscription']),
+  source: Schema.Literals(['subscription', 'salary']),
   sourceId: Schema.String,
   scheduledFor: IsoDate,
 });

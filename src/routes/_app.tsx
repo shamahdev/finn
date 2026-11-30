@@ -22,6 +22,7 @@ const links = [
   { to: '/transactions', label: 'Transactions' },
   { to: '/accounts', label: 'Accounts' },
   { to: '/subscriptions', label: 'Subscriptions' },
+  { to: '/salaries', label: 'Salaries' },
   { to: '/categories', label: 'Categories' },
   { to: '/settings', label: 'Settings' },
 ] as const;
@@ -29,7 +30,7 @@ const links = [
 function AppLayout() {
   return (
     <div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
-      <nav aria-label="Main" class="flex items-center gap-4">
+      <nav aria-label="Main" class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span class="text-lg font-semibold">Finn</span>
         <For each={links}>
           {(link) => (

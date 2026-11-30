@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nextOccurrence, occurrence, occurrencesBetween } from './recurrence';
+import { fridayBeforeWeekend, nextOccurrence, occurrence, occurrencesBetween } from './recurrence';
 
 const monthly = { unit: 'month', every: 1 } as const;
 
@@ -40,6 +40,12 @@ describe('recurrence', () => {
     const schedule = { start: '2026-01-15', frequency: monthly, end: null };
     expect(nextOccurrence(schedule, '2026-11-15')).toBe('2026-12-15');
     expect(nextOccurrence({ ...schedule, end: '2026-11-30' }, '2026-11-15')).toBeNull();
+  });
+
+  it('moves a Saturday or Sunday to the Friday before', () => {
+    expect(fridayBeforeWeekend('2026-11-28')).toBe('2026-11-27');
+    expect(fridayBeforeWeekend('2026-11-29')).toBe('2026-11-27');
+    expect(fridayBeforeWeekend('2026-11-30')).toBe('2026-11-30');
   });
 
   it('finds dates years after the start', () => {

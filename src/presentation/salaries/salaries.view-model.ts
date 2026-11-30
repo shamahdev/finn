@@ -1,0 +1,98 @@
+import { useRouter } from '@tanstack/solid-router';
+import { createSignal } from 'solid-js';
+import type { Accessor } from 'solid-js';
+
+import type { Currency } from '../../domain/money/amounts';
+import { createFormAction } from '../components/create-form-action';
+import { readFrequency } from '../components/frequency-field';
+import { readMinorUnits } from '../components/money-input';
+import { createSalary, removeSalary, updateSalary } from './salaries.functions';
+import type { getSalariesPage } from './salaries.functions';
+
+type Page = Awaited<ReturnType<typeof getSalariesPage>>;
+export type SalaryView = Page['salaries'][number];
+
+export function createSalariesViewModel(page: Accessor<Page>) {
+  const router = useRouter();
+  const action = createFormAction();
+  const [editing, setEditing] = createSignal<SalaryView | 'new' | null>(null);
+  const [deleting, setDeleting] = createSignal<SalaryView | null>(null);
+  const [currency, setCurrency] = createSignal<Currency>('IDR');
+  const [moveWeekend, setMoveWeekend] = createSignal(true);
+
+  const edited = () => {
+    const current = editing();
+    return current === 'new' ? null : current;
+  };
+
+  const openNew = () => {
+    setCurrency('IDR');
+    setMoveWeekend(true);
+    setEditing('new');
+  };
+
+  const openEdit = (salary: SalaryView) => {
+    setCurrency(salary.currency);
+    setMoveWeekend(salary.moveWeekendToFriday);
+    setEditing(salary);
+  };
+
+  const refresh = async (result: { ok: boolean }) => {
+    if (result.ok) {
+      setEditing(null);
+      setDeleting(null);
+      await router.invalidate();
+    }
+  };
+
+  const save = (form: HTMLFormElement) => {
+    const data = new FormData(form);
+    const end = String(data.get('end') ?? '');
+    const input = {
+      name: String(data.get('name')).trim(),
+      accountId: String(data.get('accountId')),
+      currency: currency(),
+      amount: readMinorUnits(data, 'amount', currency()),
+      frequency: readFrequency(data),
+      start: String(data.get('start')),
+      end: end === '' ? null : end,
+      moveWeekendToFriday: moveWeekend(),
+    };
+    const current = edited();
+    return action.run(
+      () =>
+        current ? updateSalary({ data: { id: current.id, input } }) : createSalary({ data: input }),
+      refresh,
+    );
+  };
+
+  const confirmDelete = () => {
+    const salary = deleting();
+    if (!salary) {
+      return;
+    }
+    return action.run(() => removeSalary({ data: { id: salary.id } }), refresh);
+  };
+
+  return {
+    pending: action.pending,
+    error: action.error,
+    editing,
+    edited,
+    accountChoices: () =>
+      page().accounts.filter((a) => !a.archived || a.id === edited()?.accountId),
+    accountNamed: (id: string) => page().accounts.find((a) => a.id === id),
+    currency,
+    setCurrency,
+    moveWeekend,
+    setMoveWeekend,
+    openNew,
+    openEdit,
+    closeEdit: () => setEditing(null),
+    save,
+    deleting,
+    openDelete: (salary: SalaryView) => setDeleting(salary),
+    closeDelete: () => setDeleting(null),
+    confirmDelete,
+  };
+}
