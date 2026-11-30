@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/solid-router';
 
 import { signIn } from './auth.functions';
-import { createFormAction } from './create-form-action';
+import { createFormAction } from '../components/create-form-action';
 
 export function createSignInViewModel() {
   const navigate = useNavigate();

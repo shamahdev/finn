@@ -1,0 +1,117 @@
+import { useRouter } from '@tanstack/solid-router';
+import { createSignal } from 'solid-js';
+import type { Accessor } from 'solid-js';
+
+import type { CategoryKind } from '../../domain/category/category';
+import { createFormAction } from '../components/create-form-action';
+import {
+  createCategory,
+  removeCategory,
+  updateCategoryHidden,
+  updateCategoryName,
+} from './categories.functions';
+import type { getCategories } from './categories.functions';
+
+export type CategoryView = Awaited<ReturnType<typeof getCategories>>[number];
+
+export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<CategoryView>>) {
+  const router = useRouter();
+  const action = createFormAction();
+  const [renaming, setRenaming] = createSignal<CategoryView | null>(null);
+  const [deleting, setDeleting] = createSignal<CategoryView | null>(null);
+  const [needsReplacement, setNeedsReplacement] = createSignal(false);
+
+  const refresh = async (result: { ok: boolean }) => {
+    if (result.ok) {
+      await router.invalidate();
+    }
+  };
+
+  const ofKind = (kind: CategoryKind) => categories().filter((c) => c.kind === kind);
+
+  const add = (form: HTMLFormElement, kind: CategoryKind) => {
+    const name = String(new FormData(form).get('name')).trim();
+    return action.run(
+      () => createCategory({ data: { name, kind } }),
+      async (result) => {
+        if (result.ok) {
+          form.reset();
+        }
+        await refresh(result);
+      },
+    );
+  };
+
+  const startRename = (category: CategoryView) => setRenaming(category);
+
+  const cancelRename = () => setRenaming(null);
+
+  const confirmRename = (name: string) => {
+    const category = renaming();
+    if (!category) {
+      return;
+    }
+    return action.run(
+      () => updateCategoryName({ data: { id: category.id, name: name.trim() } }),
+      async (result) => {
+        if (result.ok) {
+          setRenaming(null);
+        }
+        await refresh(result);
+      },
+    );
+  };
+
+  const setHidden = (category: CategoryView, hidden: boolean) =>
+    action.run(() => updateCategoryHidden({ data: { id: category.id, hidden } }), refresh);
+
+  const startDelete = (category: CategoryView) => {
+    setNeedsReplacement(false);
+    setDeleting(category);
+  };
+
+  const cancelDelete = () => setDeleting(null);
+
+  const replacements = () => {
+    const category = deleting();
+    return category ? ofKind(category.kind).filter((c) => c.id !== category.id) : [];
+  };
+
+  const confirmDelete = (replacementId: string | undefined) => {
+    const category = deleting();
+    if (!category) {
+      return;
+    }
+    return action.run(
+      () => removeCategory({ data: { id: category.id, replacementId } }),
+      async (result) => {
+        if (!result.ok && result.code === 'ReplacementRequired') {
+          setNeedsReplacement(true);
+          return;
+        }
+        if (result.ok) {
+          setDeleting(null);
+        }
+        await refresh(result);
+      },
+    );
+  };
+
+  return {
+    pending: action.pending,
+    error: action.error,
+    ofKind,
+    add,
+    setHidden,
+    renaming,
+    startRename,
+    cancelRename,
+    confirmRename,
+    deleting,
+    needsReplacement,
+    replacements,
+    startDelete,
+    cancelDelete,
+    confirmDelete,
+  };
+}
