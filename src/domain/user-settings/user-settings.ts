@@ -1,9 +1,7 @@
 import { Schema } from 'effect';
 
+import { Currency } from '../money/money';
 import { UserId } from '../user/user';
-
-export const Currency = Schema.Literals(['IDR', 'USD']);
-export type Currency = typeof Currency.Type;
 
 export const PeriodStartDay = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 31 }));
 
