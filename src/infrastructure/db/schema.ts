@@ -118,6 +118,27 @@ export const apikey = pgTable(
   (table) => [index().on(table.referenceId), index().on(table.key), index().on(table.configId)],
 );
 
+// Better Auth's passkey plugin: one row per registered passkey.
+export const passkey = pgTable(
+  'passkey',
+  {
+    id: text().primaryKey(),
+    name: text(),
+    publicKey: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    credentialID: text('credential_id').notNull(),
+    counter: integer().notNull(),
+    deviceType: text().notNull(),
+    backedUp: boolean().notNull(),
+    transports: text(),
+    createdAt: timestamp({ withTimezone: true }),
+    aaguid: text(),
+  },
+  (table) => [index().on(table.userId), index().on(table.credentialID)],
+);
+
 export const categoryKind = pgEnum('category_kind', ['expense', 'income']);
 
 export const category = pgTable(
@@ -342,6 +363,7 @@ export const schema = {
   authAccount,
   verification,
   apikey,
+  passkey,
   category,
   userSettings,
   account,

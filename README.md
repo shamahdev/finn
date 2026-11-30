@@ -59,4 +59,9 @@ The Worker reads `HYPERDRIVE` and `EMAIL_FROM` from `wrangler.jsonc`. The Hyperd
 pnpm wrangler secret put BETTER_AUTH_SECRET
 pnpm wrangler secret put BETTER_AUTH_URL
 pnpm wrangler secret put RESEND_API_KEY
+# Optional: "Continue with Google" appears once both are set.
+pnpm wrangler secret put GOOGLE_CLIENT_ID
+pnpm wrangler secret put GOOGLE_CLIENT_SECRET
 ```
+
+The Google OAuth client needs `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI. Passkeys use the hostname of `BETTER_AUTH_URL` as their relying party ID, so a passkey made on one host does not work on another.

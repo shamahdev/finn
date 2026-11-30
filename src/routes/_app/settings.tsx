@@ -11,6 +11,8 @@ import { For, Show } from 'solid-js';
 
 import { currencies, formatMoney } from '../../domain/money/amounts';
 import { FormMessage } from '../../presentation/components/form-message';
+import { PasskeysSection } from '../../presentation/settings/passkeys-section';
+import { getPasskeys } from '../../presentation/settings/passkeys.functions';
 import { PersonalKeysSection } from '../../presentation/settings/personal-keys-section';
 import { getPersonalKeys } from '../../presentation/settings/personal-keys.functions';
 import { getSettings } from '../../presentation/settings/settings.functions';
@@ -19,8 +21,12 @@ import { createSettingsViewModel } from '../../presentation/settings/settings.vi
 export const Route = createFileRoute('/_app/settings')({
   head: () => ({ meta: [{ title: 'Settings · Finn' }] }),
   loader: async () => {
-    const [settings, keys] = await Promise.all([getSettings(), getPersonalKeys()]);
-    return { settings, keys };
+    const [settings, keys, passkeys] = await Promise.all([
+      getSettings(),
+      getPersonalKeys(),
+      getPasskeys(),
+    ]);
+    return { settings, keys, passkeys };
   },
   component: Settings,
 });
@@ -101,6 +107,7 @@ function Settings() {
           )}
         </Show>
       </section>
+      <PasskeysSection passkeys={data().passkeys} />
       <PersonalKeysSection keys={data().keys} />
     </div>
   );

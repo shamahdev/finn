@@ -8,16 +8,20 @@ import {
   PasswordInputToggle,
 } from '@ui-sdk/solid/password-input';
 
+import { getSignInOptions } from '../../presentation/auth/auth.functions';
+import { OtherSignIn } from '../../presentation/auth/other-sign-in';
 import { FormMessage } from '../../presentation/components/form-message';
 import { createSignInViewModel } from '../../presentation/auth/sign-in.view-model';
 
 export const Route = createFileRoute('/_auth/sign-in')({
   head: () => ({ meta: [{ title: 'Sign in · Finn' }] }),
+  loader: () => getSignInOptions(),
   component: SignIn,
 });
 
 function SignIn() {
   const vm = createSignInViewModel();
+  const options = Route.useLoaderData();
 
   return (
     <>
@@ -48,6 +52,7 @@ function SignIn() {
           Sign in
         </Button>
       </form>
+      <OtherSignIn google={options().google} passkey />
       <p class="text-sm">
         New to Finn?{' '}
         <Link to="/sign-up" class="underline">

@@ -8,16 +8,20 @@ import {
   PasswordInputToggle,
 } from '@ui-sdk/solid/password-input';
 
+import { getSignInOptions } from '../../presentation/auth/auth.functions';
+import { OtherSignIn } from '../../presentation/auth/other-sign-in';
 import { FormMessage } from '../../presentation/components/form-message';
 import { createSignUpViewModel } from '../../presentation/auth/sign-up.view-model';
 
 export const Route = createFileRoute('/_auth/sign-up')({
   head: () => ({ meta: [{ title: 'Sign up · Finn' }] }),
+  loader: () => getSignInOptions(),
   component: SignUp,
 });
 
 function SignUp() {
   const vm = createSignUpViewModel();
+  const options = Route.useLoaderData();
 
   return (
     <>
@@ -55,6 +59,7 @@ function SignUp() {
           Sign up
         </Button>
       </form>
+      <OtherSignIn google={options().google} />
       <p class="text-sm">
         Already signed up?{' '}
         <Link to="/sign-in" class="underline">
