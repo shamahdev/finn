@@ -178,6 +178,32 @@ export const subscription = pgTable(
   (table) => [index().on(table.userId), index().on(table.postedThrough)],
 );
 
+// `amount` is take-home pay. `posted_through` is a scheduled date, before
+// any move to the Friday before a weekend.
+export const salary = pgTable(
+  'salary',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    accountId: uuid()
+      .notNull()
+      .references(() => account.id, { onDelete: 'cascade' }),
+    currency: currency().notNull(),
+    amount: bigint({ mode: 'number' }).notNull(),
+    frequencyUnit: frequencyUnit().notNull(),
+    frequencyEvery: integer().notNull(),
+    start: date({ mode: 'string' }).notNull(),
+    end: date({ mode: 'string' }),
+    moveWeekendToFriday: boolean().notNull().default(true),
+    postedThrough: date({ mode: 'string' }).notNull(),
+    ...timestamps,
+  },
+  (table) => [index().on(table.userId), index().on(table.postedThrough)],
+);
+
 export const transactionKind = pgEnum('transaction_kind', [
   'expense',
   'income',
@@ -208,11 +234,13 @@ export const transaction = pgTable(
     toAccountId: uuid().references(() => account.id, { onDelete: 'cascade' }),
     toAmount: bigint({ mode: 'number' }),
     subscriptionId: uuid().references(() => subscription.id, { onDelete: 'set null' }),
+    salaryId: uuid().references(() => salary.id, { onDelete: 'set null' }),
     scheduledFor: date({ mode: 'string' }),
     ...timestamps,
   },
   (table) => [
     uniqueIndex('transaction_subscription_posting').on(table.subscriptionId, table.scheduledFor),
+    uniqueIndex('transaction_salary_posting').on(table.salaryId, table.scheduledFor),
     index().on(table.userId, table.date),
     index().on(table.accountId),
     index().on(table.toAccountId),
@@ -240,4 +268,5 @@ export const schema = {
   exchangeRate,
   transaction,
   subscription,
+  salary,
 };

@@ -4,16 +4,19 @@ import { Effect, Layer, Option, Schema } from 'effect';
 import { AccountRepository } from '../../application/account/account-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
+import { SalaryRepository } from '../../application/salary/salary-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
 import { AccountIcon, AccountId, AccountPresetId } from '../../domain/account/account';
 import type { Account } from '../../domain/account/account';
 import { CategoryId } from '../../domain/category/category';
+import { SalaryId } from '../../domain/salary/salary';
+import type { NewSalary, Salary } from '../../domain/salary/salary';
 import { SubscriptionId } from '../../domain/subscription/subscription';
 import type { NewSubscription, Subscription } from '../../domain/subscription/subscription';
 import { TransactionId } from '../../domain/transaction/transaction';
-import type { NewTransaction, Transaction } from '../../domain/transaction/transaction';
+import type { NewTransaction, Posting, Transaction } from '../../domain/transaction/transaction';
 import { UserId } from '../../domain/user/user';
 import { defaultUserSettings } from '../../domain/user-settings/user-settings';
 import { Database } from '../db/database';
@@ -21,6 +24,7 @@ import {
   account,
   category,
   exchangeRate,
+  salary,
   subscription,
   transaction,
   userSettings,
@@ -221,16 +225,22 @@ const toTransaction = (row: TransactionRow): Transaction => {
         kind: row.kind,
         categoryId: CategoryId.make(row.categoryId ?? ''),
         transferId: row.transferId === null ? null : TransactionId.make(row.transferId),
-        posting:
-          row.subscriptionId !== null && row.scheduledFor !== null
-            ? {
-                source: 'subscription',
-                sourceId: row.subscriptionId,
-                scheduledFor: row.scheduledFor,
-              }
-            : null,
+        posting: toPosting(row),
       };
   }
+};
+
+const toPosting = (row: TransactionRow): Posting | null => {
+  if (row.scheduledFor === null) {
+    return null;
+  }
+  if (row.subscriptionId !== null) {
+    return { source: 'subscription', sourceId: row.subscriptionId, scheduledFor: row.scheduledFor };
+  }
+  if (row.salaryId !== null) {
+    return { source: 'salary', sourceId: row.salaryId, scheduledFor: row.scheduledFor };
+  }
+  return null;
 };
 
 const toRow = (value: NewTransaction) => ({
@@ -247,6 +257,10 @@ const toRow = (value: NewTransaction) => ({
   subscriptionId:
     (value.kind === 'expense' || value.kind === 'income') &&
     value.posting?.source === 'subscription'
+      ? value.posting.sourceId
+      : null,
+  salaryId:
+    (value.kind === 'expense' || value.kind === 'income') && value.posting?.source === 'salary'
       ? value.posting.sourceId
       : null,
   scheduledFor:
@@ -279,7 +293,7 @@ export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
           db
             .insert(transaction)
             .values(toRow(added))
-            .onConflictDoNothing({ target: [transaction.subscriptionId, transaction.scheduledFor] })
+            .onConflictDoNothing()
             .returning({ id: transaction.id }),
         ).pipe(Effect.map((rows) => rows.length > 0)),
       update: (updated) =>
@@ -409,6 +423,70 @@ export const DrizzleSubscriptionRepository = Layer.effect(SubscriptionRepository
   }),
 );
 
+const toSalary = (row: typeof salary.$inferSelect): Salary => ({
+  id: SalaryId.make(row.id),
+  userId: UserId.make(row.userId),
+  name: row.name,
+  accountId: AccountId.make(row.accountId),
+  currency: row.currency,
+  amount: row.amount,
+  frequency: { unit: row.frequencyUnit, every: row.frequencyEvery },
+  start: row.start,
+  end: row.end,
+  moveWeekendToFriday: row.moveWeekendToFriday,
+  postedThrough: row.postedThrough,
+});
+
+const salaryRow = (value: NewSalary) => ({
+  userId: value.userId,
+  name: value.name,
+  accountId: value.accountId,
+  currency: value.currency,
+  amount: value.amount,
+  frequencyUnit: value.frequency.unit,
+  frequencyEvery: value.frequency.every,
+  start: value.start,
+  end: value.end,
+  moveWeekendToFriday: value.moveWeekendToFriday,
+  postedThrough: value.postedThrough,
+});
+
+export const DrizzleSalaryRepository = Layer.effect(SalaryRepository)(
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const select = (where: ReturnType<typeof and>) =>
+      Effect.promise(() => db.select().from(salary).where(where).orderBy(asc(salary.name))).pipe(
+        Effect.map((rows) => rows.map(toSalary)),
+      );
+    return {
+      add: (added) =>
+        Effect.promise(() => db.insert(salary).values(salaryRow(added)).returning()).pipe(
+          Effect.map(([row]) => toSalary(row)),
+        ),
+      update: (updated) =>
+        Effect.promise(() =>
+          db.update(salary).set(salaryRow(updated)).where(eq(salary.id, updated.id)),
+        ).pipe(Effect.asVoid),
+      remove: (removed) =>
+        Effect.promise(() => db.delete(salary).where(eq(salary.id, removed.id))).pipe(
+          Effect.asVoid,
+        ),
+      find: (userId, id) =>
+        select(and(eq(salary.userId, userId), eq(salary.id, id))).pipe(
+          Effect.map((rows) => Option.fromNullishOr(rows[0])),
+        ),
+      listFor: (userId) => select(eq(salary.userId, userId)),
+      listDue: (today) =>
+        select(
+          and(
+            lte(salary.postedThrough, today),
+            or(isNull(salary.end), gt(salary.end, salary.postedThrough)),
+          ),
+        ),
+    };
+  }),
+);
+
 export const DrizzleRepositories = (db: typeof Database.Service) =>
   Layer.mergeAll(
     DrizzleCategoryRepository,
@@ -417,4 +495,5 @@ export const DrizzleRepositories = (db: typeof Database.Service) =>
     DrizzleExchangeRateRepository,
     DrizzleTransactionRepository,
     DrizzleSubscriptionRepository,
+    DrizzleSalaryRepository,
   ).pipe(Layer.provide(Layer.succeed(Database, db)));

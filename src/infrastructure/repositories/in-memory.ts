@@ -3,6 +3,7 @@ import { Effect, Layer, Option } from 'effect';
 import { AccountRepository } from '../../application/account/account-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
+import { SalaryRepository } from '../../application/salary/salary-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
@@ -11,6 +12,8 @@ import type { Account, NewAccount } from '../../domain/account/account';
 import { CategoryId } from '../../domain/category/category';
 import type { Category, NewCategory } from '../../domain/category/category';
 import type { ExchangeRate } from '../../domain/exchange-rate/exchange-rate';
+import { SalaryId } from '../../domain/salary/salary';
+import type { Salary } from '../../domain/salary/salary';
 import { SubscriptionId } from '../../domain/subscription/subscription';
 import type { Subscription } from '../../domain/subscription/subscription';
 import { TransactionId, totalsByAccount } from '../../domain/transaction/transaction';
@@ -37,6 +40,7 @@ export const makeInMemoryRepositories = () => {
   const exchangeRates: Array<ExchangeRate> = [];
   const transactions: Array<Transaction> = [];
   const subscriptions: Array<Subscription> = [];
+  const salaries: Array<Salary> = [];
   let nextId = 1;
 
   const insertCategory = (added: NewCategory): Category => {
@@ -181,6 +185,35 @@ export const makeInMemoryRepositories = () => {
           });
         }),
     }),
+    Layer.succeed(SalaryRepository, {
+      add: (added) =>
+        Effect.sync(() => {
+          const created = { ...added, id: SalaryId.make(`salary-${nextId++}`) };
+          salaries.push(created);
+          return created;
+        }),
+      update: (updated) => Effect.sync(() => replace(salaries, updated)),
+      remove: (removed) =>
+        Effect.sync(() => {
+          removeFrom(salaries, removed);
+          transactions.forEach((t, index) => {
+            if ('posting' in t && t.posting?.sourceId === removed.id) {
+              transactions[index] = { ...t, posting: null };
+            }
+          });
+        }),
+      find: (userId, id) =>
+        Effect.sync(() =>
+          Option.fromNullishOr(salaries.find((s) => s.userId === userId && s.id === id)),
+        ),
+      listFor: (userId) => Effect.sync(() => salaries.filter((s) => s.userId === userId)),
+      listDue: (today) =>
+        Effect.sync(() =>
+          salaries.filter(
+            (s) => s.postedThrough <= today && (s.end === null || s.end > s.postedThrough),
+          ),
+        ),
+    }),
     Layer.succeed(ExchangeRateRepository, {
       save: (rate) =>
         Effect.sync(() => {
@@ -210,6 +243,7 @@ export const makeInMemoryRepositories = () => {
     exchangeRates,
     transactions,
     subscriptions,
+    salaries,
     insertTransaction,
     layer,
   };
