@@ -41,7 +41,7 @@ A use case depends only on its ports. Tests provide in-memory Layers for them (s
 
 ## Deploying
 
-The Worker reads `HYPERDRIVE` and `EMAIL_FROM` from `wrangler.jsonc`. Set the secrets once per environment:
+The Worker reads `HYPERDRIVE` and `EMAIL_FROM` from `wrangler.jsonc`. The Hyperdrive config must have query caching turned off (`wrangler hyperdrive update <id> --caching-disabled`). With caching on, Better Auth reads a cached empty result for a User created seconds earlier, and email verification fails with "User not found". Set the secrets once per environment:
 
 ```bash
 pnpm wrangler secret put BETTER_AUTH_SECRET
