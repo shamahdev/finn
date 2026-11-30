@@ -3,7 +3,7 @@ import { createSignal } from 'solid-js';
 
 import type { Currency } from '../../domain/money/amounts';
 import { createFormAction } from '../components/create-form-action';
-import { updateDefaultCurrency } from './settings.functions';
+import { updateDefaultCurrency, updatePeriodStartDay } from './settings.functions';
 
 export function createSettingsViewModel() {
   const router = useRouter();
@@ -23,5 +23,18 @@ export function createSettingsViewModel() {
     );
   };
 
-  return { pending: action.pending, error: action.error, notice, changeCurrency };
+  const changeStartDay = (periodStartDay: number) => {
+    setNotice('');
+    return action.run(
+      () => updatePeriodStartDay({ data: { periodStartDay } }),
+      async (result) => {
+        if (result.ok) {
+          setNotice(`Periods now start on day ${periodStartDay}.`);
+          await router.invalidate();
+        }
+      },
+    );
+  };
+
+  return { pending: action.pending, error: action.error, notice, changeCurrency, changeStartDay };
 }

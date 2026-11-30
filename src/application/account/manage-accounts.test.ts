@@ -1,8 +1,11 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { CategoryId } from '../../domain/category/category';
 import { UserId } from '../../domain/user/user';
 import { makeInMemoryRepositories } from '../../infrastructure/repositories/in-memory';
+import { recordTransaction } from '../transaction/manage-transactions';
+import { setUpNewUser } from '../user/set-up-new-user';
 import {
   addAccount,
   editAccount,
@@ -13,6 +16,9 @@ import {
 
 const userId = UserId.make('user-1');
 const otherUserId = UserId.make('user-2');
+
+const categoryIdIn = (categories: ReadonlyArray<{ id: CategoryId; name: string }>, name: string) =>
+  categories.find((c) => c.name === name)?.id ?? CategoryId.make('missing');
 
 describe('Accounts', () => {
   it.effect('adds a preset Account with the preset name, icon and colour', () => {
@@ -71,14 +77,39 @@ describe('Accounts', () => {
         currency: 'IDR',
         startingBalance: 100_000,
       });
-      repositories.accountTransactions.push(
-        { accountId: cash.id, amount: -25_000 },
-        { accountId: cash.id, amount: 40_000 },
-      );
+      const savings = yield* addAccount(userId, {
+        look: { preset: 'bca' },
+        currency: 'USD',
+        startingBalance: 10_000,
+      });
+      yield* setUpNewUser(userId);
+      const on = { date: '2026-11-30', note: '' };
+      yield* recordTransaction(userId, {
+        ...on,
+        kind: 'expense',
+        accountId: cash.id,
+        categoryId: categoryIdIn(repositories.categories, 'Food & Drinks'),
+        amount: 25_000,
+      });
+      yield* recordTransaction(userId, {
+        ...on,
+        kind: 'income',
+        accountId: cash.id,
+        categoryId: categoryIdIn(repositories.categories, 'Gift'),
+        amount: 40_000,
+      });
+      // Rp32.000 out of cash and US$2.00 into savings, plus a Rp1.000 fee.
+      yield* recordTransaction(userId, {
+        ...on,
+        kind: 'transfer',
+        accountId: cash.id,
+        toAccountId: savings.id,
+        amount: 32_000,
+        toAmount: 200,
+        fee: 1000,
+      });
 
-      const [listed] = yield* listAccounts(userId);
-
-      expect(listed?.balance).toBe(115_000);
+      expect((yield* listAccounts(userId)).map((a) => a.balance)).toEqual([82_000, 10_200]);
     }).pipe(Effect.provide(repositories.layer));
   });
 
@@ -90,39 +121,86 @@ describe('Accounts', () => {
         currency: 'IDR',
         startingBalance: 50_000,
       });
-      repositories.accountTransactions.push({ accountId: gopay.id, amount: -10_000 });
+      yield* setUpNewUser(userId);
+      yield* recordTransaction(userId, {
+        kind: 'expense',
+        accountId: gopay.id,
+        categoryId:
+          repositories.categories.find((c) => c.name === 'Bills')?.id ?? CategoryId.make(''),
+        amount: 10_000,
+        date: '2026-11-30',
+        note: '',
+      });
 
       yield* removeAccount(userId, gopay.id, false);
       expect(yield* listAccounts(userId)).toMatchObject([{ archived: true, balance: 40_000 }]);
-      expect(repositories.accountTransactions).toHaveLength(1);
+      expect(repositories.transactions).toHaveLength(1);
 
       yield* restoreAccount(userId, gopay.id);
       expect(yield* listAccounts(userId)).toMatchObject([{ archived: false }]);
     }).pipe(Effect.provide(repositories.layer));
   });
 
-  it.effect('deletes an Account together with its Transactions', () => {
+  it.effect('deletes an Account with its Transactions and keeps other Balances', () => {
     const repositories = makeInMemoryRepositories();
     return Effect.gen(function* () {
-      const ovo = yield* addAccount(userId, {
-        look: { preset: 'ovo' },
-        currency: 'IDR',
-        startingBalance: 0,
+      yield* setUpNewUser(userId);
+      const category = (name: string) => categoryIdIn(repositories.categories, name);
+      const open = (preset: 'ovo' | 'cash' | 'bca', startingBalance: number) =>
+        addAccount(userId, { look: { preset }, currency: 'IDR', startingBalance });
+      const ovo = yield* open('ovo', 100_000);
+      const cash = yield* open('cash', 50_000);
+      const bca = yield* open('bca', 500_000);
+      const on = { date: '2026-11-30', note: '' };
+      yield* recordTransaction(userId, {
+        ...on,
+        kind: 'expense',
+        accountId: ovo.id,
+        categoryId: category('Transport'),
+        amount: 10_000,
       });
-      const cash = yield* addAccount(userId, {
-        look: { preset: 'cash' },
-        currency: 'IDR',
-        startingBalance: 0,
+      // OVO sends Rp20.000 to cash; BCA sends Rp30.000 to OVO with a Rp2.500 fee.
+      yield* recordTransaction(userId, {
+        ...on,
+        kind: 'transfer',
+        accountId: ovo.id,
+        toAccountId: cash.id,
+        amount: 20_000,
+        toAmount: undefined,
+        fee: 0,
       });
-      repositories.accountTransactions.push(
-        { accountId: ovo.id, amount: -10_000 },
-        { accountId: cash.id, amount: -5000 },
-      );
+      yield* recordTransaction(userId, {
+        ...on,
+        kind: 'transfer',
+        accountId: bca.id,
+        toAccountId: ovo.id,
+        amount: 30_000,
+        toAmount: undefined,
+        fee: 2500,
+      });
+      const balancesWithoutOvo = (yield* listAccounts(userId))
+        .filter((a) => a.id !== ovo.id)
+        .map((a) => a.balance);
 
       yield* removeAccount(userId, ovo.id, true);
 
-      expect((yield* listAccounts(userId)).map((a) => a.name)).toEqual(['Cash']);
-      expect(repositories.accountTransactions).toEqual([{ accountId: cash.id, amount: -5000 }]);
+      const after = yield* listAccounts(userId);
+      expect(after.map((a) => a.name)).toEqual(['Cash', 'BCA']);
+      expect(after.map((a) => a.balance)).toEqual(balancesWithoutOvo);
+      expect(balancesWithoutOvo).toEqual([70_000, 467_500]);
+      expect(
+        repositories.transactions.map((t) => [
+          t.kind,
+          t.accountId,
+          t.amount,
+          'categoryId' in t ? t.categoryId : null,
+          'transferId' in t ? t.transferId : null,
+        ]),
+      ).toEqual([
+        ['income', cash.id, 20_000, category('Other'), null],
+        ['expense', bca.id, 30_000, category('Uncategorized'), null],
+        ['expense', bca.id, 2500, category('Admin Fees'), null],
+      ]);
     }).pipe(Effect.provide(repositories.layer));
   });
 

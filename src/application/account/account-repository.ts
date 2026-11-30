@@ -12,10 +12,5 @@ export class AccountRepository extends Context.Service<
     readonly find: (userId: UserId, id: AccountId) => Effect.Effect<Option.Option<Account>>;
     readonly update: (account: Account) => Effect.Effect<void>;
     readonly remove: (account: Account) => Effect.Effect<void>;
-    // The net effect of each Account's Transactions, in its minor unit.
-    readonly transactionTotals: (userId: UserId) => Effect.Effect<ReadonlyMap<AccountId, number>>;
-    // Deletes the Account's own Transactions and turns each Transfer with another
-    // Account into an Expense or Income on that Account.
-    readonly removeTransactions: (account: Account) => Effect.Effect<void>;
   }
 >()('AccountRepository') {}

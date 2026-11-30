@@ -1,6 +1,7 @@
 import { Effect, Option } from 'effect';
 
-import { NoExchangeRate, convertAmount } from '../../domain/exchange-rate/exchange-rate';
+import { NoExchangeRate } from '../../domain/exchange-rate/exchange-rate';
+import { convertAmount } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { ExchangeRateRepository, ExchangeRateSource } from './exchange-rate-ports';
 

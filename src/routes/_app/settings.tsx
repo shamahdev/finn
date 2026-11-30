@@ -20,6 +20,8 @@ export const Route = createFileRoute('/_app/settings')({
   component: Settings,
 });
 
+const startDays = Array.from({ length: 31 }, (_, index) => String(index + 1));
+
 function Settings() {
   const settings = Route.useLoaderData();
   const vm = createSettingsViewModel();
@@ -48,6 +50,29 @@ function Settings() {
           </SelectContent>
         </Select>
         <FieldDescription>New Accounts start in this currency.</FieldDescription>
+      </Field>
+      <Field class="max-w-xs">
+        <FieldLabel>Period start day</FieldLabel>
+        <Select
+          value={String(settings().periodStartDay)}
+          disabled={vm.pending()}
+          onValueChange={(day) => {
+            if (day && Number(day) !== settings().periodStartDay) {
+              void vm.changeStartDay(Number(day));
+            }
+          }}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <For each={startDays}>{(day) => <SelectItem value={day}>{day}</SelectItem>}</For>
+          </SelectContent>
+        </Select>
+        <FieldDescription>
+          A Period runs from this day to the day before it next month, and is named after the month
+          it ends in. A day past the end of a short month falls on its last day.
+        </FieldDescription>
       </Field>
       <FormMessage error={vm.error()} notice={vm.notice()} />
       <section class="flex flex-col gap-1" aria-labelledby="rate-heading">

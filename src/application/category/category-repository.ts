@@ -13,7 +13,5 @@ export class CategoryRepository extends Context.Service<
     readonly find: (userId: UserId, id: CategoryId) => Effect.Effect<Option.Option<Category>>;
     readonly update: (category: Category) => Effect.Effect<void>;
     readonly remove: (category: Category) => Effect.Effect<void>;
-    readonly countTransactions: (category: Category) => Effect.Effect<number>;
-    readonly moveTransactions: (from: Category, to: Category) => Effect.Effect<void>;
   }
 >()('CategoryRepository') {}
