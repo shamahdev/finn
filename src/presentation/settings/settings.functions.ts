@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/solid-start';
+import { env } from 'cloudflare:workers';
 import { Effect, Option, Schema } from 'effect';
 
 import { latestExchangeRate } from '../../application/exchange-rate/exchange-rates';
@@ -24,6 +25,7 @@ export const getSettings = createServerFn({ method: 'GET' }).handler(async () =>
     currency: settings.currency,
     periodStartDay: settings.periodStartDay,
     exchangeRate: Option.getOrNull(rate),
+    mcpUrl: `${new URL(env.BETTER_AUTH_URL).origin}/mcp`,
   };
 });
 

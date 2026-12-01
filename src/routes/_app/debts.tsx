@@ -473,7 +473,7 @@ function Debts() {
             <Field>
               <FieldLabelWithHelp
                 label="Disbursed to (optional)"
-                help="For a cash loan: records the principal minus the admin fee as an Income in Loan Disbursement."
+                help="For a cash loan, records the principal minus the admin fee as an Income in Loan Disbursement."
               />
               <Select name="disbursedTo" defaultValue="none">
                 <SelectTrigger>

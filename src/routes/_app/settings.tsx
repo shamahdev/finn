@@ -12,6 +12,7 @@ import { For, Show } from 'solid-js';
 import { currencies, formatMoney } from '../../domain/money/amounts';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
+import { AgentConnectionSection } from '../../presentation/settings/agent-connection-section';
 import { PasskeysSection } from '../../presentation/settings/passkeys-section';
 import { getPasskeys } from '../../presentation/settings/passkeys.functions';
 import { PersonalKeysSection } from '../../presentation/settings/personal-keys-section';
@@ -109,6 +110,7 @@ function Settings() {
         </Show>
       </section>
       <PasskeysSection passkeys={data().passkeys} />
+      <AgentConnectionSection mcpUrl={settings().mcpUrl} />
       <PersonalKeysSection keys={data().keys} />
     </div>
   );

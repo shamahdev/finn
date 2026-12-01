@@ -5,7 +5,6 @@ import { OTPInput, OTPInputGroup, OTPInputSlot } from '@ui-sdk/solid/otp-input';
 import { For } from 'solid-js';
 
 import { FormMessage } from '../../presentation/components/form-message';
-import { RotateCcwIcon } from '../../presentation/components/icons';
 import { createVerifyViewModel } from '../../presentation/auth/verify.view-model';
 
 export const Route = createFileRoute('/_auth/verify')({
@@ -52,7 +51,6 @@ function Verify() {
           Verify
         </Button>
         <Button disabled={vm.pending()} onClick={() => vm.resend()}>
-          <RotateCcwIcon />
           Send a new code
         </Button>
       </form>

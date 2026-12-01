@@ -16,12 +16,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ui-sdk/solid/select';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/solid/tooltip';
-import { For, Show, createSignal } from 'solid-js';
+import { For, Show } from 'solid-js';
 
+import { CopyButton } from '../components/copy-button';
 import { FormMessage } from '../components/form-message';
 import { HelpTooltip } from '../components/help-tooltip';
-import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from '../components/icons';
+import { PlusIcon, TrashIcon } from '../components/icons';
 import type { getPersonalKeys } from './personal-keys.functions';
 import { createPersonalKeysViewModel } from './personal-keys.view-model';
 
@@ -32,7 +32,6 @@ const day = (iso: string) =>
 
 export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> }) {
   const vm = createPersonalKeysViewModel();
-  const [copied, setCopied] = createSignal(false);
 
   return (
     <section class="flex flex-col gap-3" aria-labelledby="keys-heading">
@@ -119,7 +118,6 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
         open={vm.created() !== null}
         onOpenChange={(open) => {
           if (!open) {
-            setCopied(false);
             vm.dismissCreated();
           }
         }}
@@ -138,26 +136,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
                 value={vm.created() ?? ''}
                 class="flex-1 font-mono"
               />
-              <Tooltip
-                closeOnPress={false}
-                onOpenChangeComplete={(open) => !open && setCopied(false)}
-              >
-                <TooltipTrigger
-                  aria-label={copied() ? 'Copied' : 'Copy personal key'}
-                  onClick={() => {
-                    const value = vm.created();
-                    if (value) {
-                      void navigator.clipboard?.writeText(value).catch(() => {});
-                      setCopied(true);
-                    }
-                  }}
-                >
-                  <Show when={copied()} fallback={<CopyIcon />}>
-                    <CheckIcon />
-                  </Show>
-                </TooltipTrigger>
-                <TooltipContent>{copied() ? 'Copied' : 'Copy'}</TooltipContent>
-              </Tooltip>
+              <CopyButton value={vm.created() ?? ''} label="Copy personal key" />
             </div>
             <div class="flex justify-end">
               <DialogClose data-variant="solid">Done</DialogClose>

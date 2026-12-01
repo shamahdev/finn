@@ -168,7 +168,7 @@ function Subscriptions() {
               <Select
                 name="categoryId"
                 required
-                placeholder="Choose a Category"
+                placeholder="Choose one"
                 defaultValue={vm.edited()?.categoryId}
               >
                 <SelectTrigger>

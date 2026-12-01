@@ -47,9 +47,64 @@ A User creates a Personal key in Settings. Server functions accept it instead of
 
 `/mcp` serves a stateless MCP server over Streamable HTTP (ADR 0003), built with `createMcpHandler` from Cloudflare's `agents` package. It serves MCP draft `2026-07-28` clients and 2025-era Streamable HTTP clients.
 
-- Without credentials, a client can call `register`, `verify_email` and `login`. They share a limit of 10 calls a minute per IP and tool (`AUTH_LIMITER`). `login` returns a read-write Personal key.
-- Every other tool needs a Personal key in `x-api-key` (or `Authorization: Bearer finn_...`): add the key from `login`, or one made in Settings, to the MCP client's configuration and reconnect. A read-only key cannot call write tools.
-- The other tools call the same use cases as the screens: Accounts, Categories, Transactions, Period summary, Subscriptions, Salaries, Debts and Net worth.
+### Quick start for your agent
+
+Copy this prompt into your agent:
+
+```text
+Connect to my Finn personal finance tracker via MCP at https://<your-finn-host>/mcp (Streamable HTTP).
+
+1. Optional: install the Finn skill with `npx skills@latest add shamahdev/finn --skill finn` (or read https://raw.githubusercontent.com/shamahdev/finn/main/.agents/skills/finn/SKILL.md).
+2. If I give you a Personal key (`finn_...`), add it as `x-api-key` (or `Authorization: Bearer <key>`) on the `finn` MCP server and call `whoami`.
+3. If I do not have a key yet:
+   - Add the `finn` MCP server at https://<your-finn-host>/mcp without credentials.
+   - Ask for my name, email, and a password (8 to 128 characters), then call `register`.
+   - Ask for the 6-digit email verification code and call `verify_email`.
+   - Call `login` to get a read-write Personal key (`finn_...`), set `x-api-key` to that key, and reconnect.
+4. Call `list_accounts` and `list_categories` before writing. Pass amounts in major units (`45000` for Rp45.000, `12.5` for US$12.50) and dates as `YYYY-MM-DD` in `Asia/Jakarta`.
+```
+
+### Register and connect without a browser
+
+1. Add Finn's `/mcp` endpoint to your MCP client with no credentials yet:
+
+```json
+{
+  "mcpServers": {
+    "finn": {
+      "type": "http",
+      "url": "https://<your-finn-host>/mcp"
+    }
+  }
+}
+```
+
+2. Call `register` with `name`, `email`, and `password` (8 to 128 characters). Finn emails a 6-digit verification code.
+3. Call `verify_email` with `email` and the 6-digit `code`.
+4. Call `login` with `email` and `password`. Finn returns a read-write Personal key (`finn_...`) once.
+5. Add that key to your MCP client headers and reconnect:
+
+```json
+{
+  "mcpServers": {
+    "finn": {
+      "type": "http",
+      "url": "https://<your-finn-host>/mcp",
+      "headers": {
+        "x-api-key": "finn_..."
+      }
+    }
+  }
+}
+```
+
+`register`, `verify_email`, and `login` share a rate limit of 10 calls a minute per IP and tool (`AUTH_LIMITER`).
+
+### Connect an existing User
+
+Create a Personal key in Settings (`Read only` or `Read and write`), then add it to the `headers` block above as `x-api-key` (or `Authorization: Bearer finn_...`). A read-only key cannot call write tools. Authenticated tools cover Accounts, Categories, Transactions, Period summary, Subscriptions, Salaries, Debts, and Net worth.
+
+Agents can load the repository skill at [`.agents/skills/finn/SKILL.md`](.agents/skills/finn/SKILL.md) for the full tool reference, unit rules, and sign-up steps.
 
 ## Deploying
 

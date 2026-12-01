@@ -292,11 +292,11 @@ function Transactions() {
                   <Field>
                     <FieldLabel>Category</FieldLabel>
                     <Show when={vm.kind()} keyed>
-                      {(currentKind) => (
+                      {(_kind) => (
                         <Select
                           name="categoryId"
                           required
-                          placeholder={`Choose an ${currentKind} Category`}
+                          placeholder="Choose one"
                           defaultValue={(() => {
                             const edited = vm.editedTransaction();
                             return edited && 'categoryId' in edited ? edited.categoryId : undefined;
