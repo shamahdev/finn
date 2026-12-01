@@ -1,4 +1,5 @@
 import { apiKey } from '@better-auth/api-key';
+import { passkey } from '@better-auth/passkey';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins/email-otp';
@@ -22,7 +23,23 @@ export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: 'pg', schema }),
-    account: { modelName: 'authAccount' },
+    account: {
+      modelName: 'authAccount',
+      // Google confirms the email it returns, so signing in with Google links
+      // to an existing login with the same email.
+      accountLinking: { enabled: true, trustedProviders: ['google'] },
+    },
+    // Off until both Google secrets are set for the environment.
+    socialProviders:
+      env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+        ? {
+            google: {
+              clientId: env.GOOGLE_CLIENT_ID,
+              clientSecret: env.GOOGLE_CLIENT_SECRET,
+              prompt: 'select_account',
+            },
+          }
+        : {},
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -61,6 +78,7 @@ export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
         keyExpiration: { defaultExpiresIn: null, minExpiresIn: 1, maxExpiresIn: 365 },
         rateLimit: { enabled: true, timeWindow: 60 * 1000, maxRequests: 120 },
       }),
+      passkey({ rpID: new URL(env.BETTER_AUTH_URL).hostname, rpName: 'Finn' }),
       ...(cookies ? [tanstackStartCookies()] : []),
     ],
   });

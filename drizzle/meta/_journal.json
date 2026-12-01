@@ -57,6 +57,13 @@
       "when": 1796041686741,
       "tag": "0007_personal_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796043224635,
+      "tag": "0008_passkeys",
+      "breakpoints": true
     }
   ]
 }

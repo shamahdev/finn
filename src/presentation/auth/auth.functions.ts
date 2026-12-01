@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/solid-start';
+import { env } from 'cloudflare:workers';
 import { getRequestHeaders } from '@tanstack/solid-start/server';
 import { Schema } from 'effect';
 
@@ -75,3 +76,8 @@ export const resendCode = createServerFn({ method: 'POST' })
 export const signOut = createServerFn({ method: 'POST' }).handler(() =>
   toResult(() => createAuth().api.signOut({ headers: getRequestHeaders() })),
 );
+
+// Google sign-in appears only where its secrets are set.
+export const getSignInOptions = createServerFn({ method: 'GET' }).handler(() => ({
+  google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+}));
