@@ -1,11 +1,18 @@
 import { createFileRoute } from '@tanstack/solid-router';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
 import {
   Dialog,
   DialogBackdrop,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
@@ -42,6 +49,7 @@ import { getAccountsPage } from '../../presentation/accounts/accounts.functions'
 import { createAccountsViewModel } from '../../presentation/accounts/accounts.view-model';
 import type { AccountView } from '../../presentation/accounts/accounts.view-model';
 import { AccountBadge, AccountIconGlyph } from '../../presentation/components/account-badge';
+import { DateField } from '../../presentation/components/date-field';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp } from '../../presentation/components/help-tooltip';
 import {
@@ -70,20 +78,22 @@ const presetGroups = [
 
 function AccountRow(props: ParentProps<{ account: AccountView }>) {
   return (
-    <li class="flex flex-wrap items-center gap-3 px-3 py-2">
+    <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
       <AccountBadge
         preset={props.account.preset}
         icon={props.account.icon}
         color={props.account.color}
       />
-      <span class="flex flex-1 flex-col">
-        <span>{props.account.name}</span>
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="truncate">{props.account.name}</span>
         <span class="text-xs text-(--ui-muted-foreground)">{props.account.currency}</span>
       </span>
-      <span class="font-medium tabular-nums">
+      <span class="shrink-0 font-medium tabular-nums">
         {formatMoney(props.account.balance, props.account.currency)}
       </span>
-      {props.children}
+      <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+        {props.children}
+      </div>
     </li>
   );
 }
@@ -93,7 +103,7 @@ function Accounts() {
 
   return (
     <div class="flex flex-col gap-8">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold">Accounts</h1>
         <Button data-variant="solid" onClick={() => vm.openAdd()}>
           <PlusIcon />
@@ -244,7 +254,7 @@ function Accounts() {
                   placeholder="Choose bank, e-wallet or cash"
                   defaultValue={vm.editedAccount()?.preset ?? undefined}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger class="w-full">
                     <SelectValueIcon />
                     <SelectValue />
                   </SelectTrigger>
@@ -328,10 +338,7 @@ function Accounts() {
                     defaultMinorUnits={account.balance}
                   />
                 </Field>
-                <Field name="date">
-                  <FieldLabel>Date</FieldLabel>
-                  <Input type="date" required defaultValue={vm.today()} />
-                </Field>
+                <DateField name="date" label="Date" required defaultValue={vm.today()} />
                 <Field name="note">
                   <FieldLabel>Note</FieldLabel>
                   <Input maxlength={200} />
@@ -349,7 +356,7 @@ function Accounts() {
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <AlertDialog
         open={vm.removing() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -357,28 +364,32 @@ function Accounts() {
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
           <div class="flex flex-col gap-4">
-            <DialogTitle>Remove {vm.removing()?.name}?</DialogTitle>
-            <DialogDescription>
+            <AlertDialogTitle>Remove {vm.removing()?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
               Keep its Transactions to archive the Account: it leaves the pickers and keeps its
               history. Delete its Transactions to remove it for good. Transfers with other Accounts
               then stay on those Accounts as Expenses or Incomes.
-            </DialogDescription>
+            </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex flex-wrap justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
+              <AlertDialogClose>Cancel</AlertDialogClose>
               <Button disabled={vm.pending()} onClick={() => vm.remove(false)}>
                 Archive
               </Button>
-              <Button data-variant="solid" disabled={vm.pending()} onClick={() => vm.remove(true)}>
+              <Button
+                data-variant="destructive"
+                disabled={vm.pending()}
+                onClick={() => vm.remove(true)}
+              >
                 Delete with Transactions
               </Button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

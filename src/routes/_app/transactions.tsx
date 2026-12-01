@@ -1,14 +1,21 @@
 import { createFileRoute } from '@tanstack/solid-router';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
 import {
   Dialog,
   DialogBackdrop,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
-import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import {
   SegmentedControl,
@@ -24,10 +31,12 @@ import {
   SelectValue,
   SelectValueIcon,
 } from '@ui-sdk/solid/select';
+import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
 import { For, Show } from 'solid-js';
 
 import { formatMoney } from '../../domain/money/amounts';
 import { AccountBadge } from '../../presentation/components/account-badge';
+import { DateField } from '../../presentation/components/date-field';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp } from '../../presentation/components/help-tooltip';
 import {
@@ -87,24 +96,27 @@ function Transactions() {
   return (
     <div class="flex flex-col gap-8">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <Button aria-label="Previous Period" onClick={() => vm.goToPeriod(-1)}>
-            <ChevronLeftIcon />
-          </Button>
+        <div class="flex items-center gap-3">
+          <Toolbar aria-label="Period navigation">
+            <ToolbarButton aria-label="Previous Period" onClick={() => void vm.goToPeriod(-1)}>
+              <ChevronLeftIcon />
+            </ToolbarButton>
+            <ToolbarButton aria-label="Next Period" onClick={() => void vm.goToPeriod(1)}>
+              <ChevronRightIcon />
+            </ToolbarButton>
+          </Toolbar>
           <div class="flex flex-col">
-            <h1 class="text-2xl font-semibold">{vm.label()}</h1>
+            <h1 class="text-xl font-semibold sm:text-2xl">{vm.label()}</h1>
             <p class="text-sm text-(--ui-muted-foreground)">
               {shortDate(vm.period().start)} to {shortDate(vm.period().end)}
             </p>
           </div>
-          <Button aria-label="Next Period" onClick={() => vm.goToPeriod(1)}>
-            <ChevronRightIcon />
-          </Button>
         </div>
         <Button
           data-variant="solid"
           disabled={page().accounts.every((a) => a.archived)}
           onClick={() => vm.openNew()}
+          class="w-full sm:w-auto"
         >
           <PlusIcon />
           Record transaction
@@ -162,18 +174,18 @@ function Transactions() {
           <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
             <For each={page().view.transactions}>
               {(transaction) => (
-                <li class="flex flex-wrap items-center gap-3 px-3 py-2">
-                  <span class="w-14 text-sm text-(--ui-muted-foreground)">
+                <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                  <span class="w-14 shrink-0 text-sm text-(--ui-muted-foreground)">
                     {shortDate(transaction.date)}
                   </span>
-                  <span class="flex flex-1 flex-col">
-                    <span>{describe(transaction)}</span>
-                    <span class="text-xs text-(--ui-muted-foreground)">
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate">{describe(transaction)}</span>
+                    <span class="truncate text-xs text-(--ui-muted-foreground)">
                       {vm.accountNamed(transaction.accountId)?.name}
                       {transaction.note ? ` · ${transaction.note}` : ''}
                     </span>
                   </span>
-                  <span class="flex flex-col items-end tabular-nums">
+                  <span class="flex shrink-0 flex-col items-end tabular-nums">
                     <span>{signedAmount(transaction)}</span>
                     <Show when={transaction.kind === 'transfer' ? transaction : undefined}>
                       {(transfer) => (
@@ -183,21 +195,23 @@ function Transactions() {
                       )}
                     </Show>
                   </span>
-                  <Show
-                    when={!(transaction.kind === 'expense' && transaction.transferId !== null)}
-                    fallback={
-                      <span class="text-xs text-(--ui-muted-foreground)">Transfer fee</span>
-                    }
-                  >
-                    <Button disabled={vm.pending()} onClick={() => vm.openEdit(transaction)}>
-                      <PencilIcon />
-                      Edit
-                    </Button>
-                    <Button disabled={vm.pending()} onClick={() => vm.openDelete(transaction)}>
-                      <TrashIcon />
-                      Delete
-                    </Button>
-                  </Show>
+                  <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                    <Show
+                      when={!(transaction.kind === 'expense' && transaction.transferId !== null)}
+                      fallback={
+                        <span class="text-xs text-(--ui-muted-foreground)">Transfer fee</span>
+                      }
+                    >
+                      <Button disabled={vm.pending()} onClick={() => vm.openEdit(transaction)}>
+                        <PencilIcon />
+                        Edit
+                      </Button>
+                      <Button disabled={vm.pending()} onClick={() => vm.openDelete(transaction)}>
+                        <TrashIcon />
+                        Delete
+                      </Button>
+                    </Show>
+                  </div>
                 </li>
               )}
             </For>
@@ -262,7 +276,7 @@ function Transactions() {
                   value={vm.accountId()}
                   onValueChange={(next) => vm.setAccountId(next)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger class="w-full">
                     <SelectValueIcon />
                     <SelectValue />
                   </SelectTrigger>
@@ -302,7 +316,7 @@ function Transactions() {
                             return edited && 'categoryId' in edited ? edited.categoryId : undefined;
                           })()}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger class="w-full">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -409,15 +423,12 @@ function Transactions() {
               </Show>
             </Show>
 
-            <Field name="date">
-              <FieldLabel>Date</FieldLabel>
-              <Input
-                type="date"
-                required
-                defaultValue={vm.editedTransaction()?.date ?? page().today}
-              />
-              <FieldError match="valueMissing">Choose a date.</FieldError>
-            </Field>
+            <DateField
+              name="date"
+              label="Date"
+              required
+              defaultValue={vm.editedTransaction()?.date ?? page().today}
+            />
             <Field name="note">
               <FieldLabel>Note</FieldLabel>
               <Input maxlength={200} defaultValue={vm.editedTransaction()?.note ?? ''} />
@@ -434,7 +445,7 @@ function Transactions() {
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <AlertDialog
         open={vm.deleting() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -442,20 +453,20 @@ function Transactions() {
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
           <div class="flex flex-col gap-4">
-            <DialogTitle>Delete this Transaction?</DialogTitle>
-            <DialogDescription>
+            <AlertDialogTitle>Delete this Transaction?</AlertDialogTitle>
+            <AlertDialogDescription>
               {vm.deleting()?.kind === 'transfer'
                 ? 'Both Balances change back, and its fee is deleted too.'
                 : 'The Account Balance changes back.'}
-            </DialogDescription>
+            </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
+              <AlertDialogClose>Cancel</AlertDialogClose>
               <Button
-                data-variant="solid"
+                data-variant="destructive"
                 disabled={vm.pending()}
                 onClick={() => vm.confirmDelete()}
               >
@@ -463,8 +474,8 @@ function Transactions() {
               </Button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

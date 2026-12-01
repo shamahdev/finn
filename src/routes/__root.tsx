@@ -9,6 +9,16 @@ import styleCss from '../styles.css?url';
 
 export const Route = createRootRouteWithContext()({
   head: () => ({
+    meta: [
+      {
+        name: 'viewport',
+        content:
+          'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content',
+      },
+      { name: 'color-scheme', content: 'light' },
+      { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#f6f5f1' },
+      { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#f6f5f1' },
+    ],
     links: [{ rel: 'stylesheet', href: styleCss }],
   }),
   shellComponent: RootComponent,
@@ -16,7 +26,7 @@ export const Route = createRootRouteWithContext()({
 
 function RootComponent() {
   return (
-    <html>
+    <html lang="en">
       <head>
         <HydrationScript />
         <HeadContent />

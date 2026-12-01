@@ -66,7 +66,7 @@ function SectionCard(
 ) {
   return (
     <section
-      class={`flex flex-col gap-3 rounded-lg border border-(--ui-border) p-5 ${props.class ?? ''}`}
+      class={`min-w-0 flex flex-col gap-3 rounded-lg border border-(--ui-border) p-4 sm:p-5 ${props.class ?? ''}`}
       aria-labelledby={props.id}
     >
       <div class="flex items-center justify-between gap-2">
@@ -198,7 +198,7 @@ function Home() {
         </SectionCard>
 
         <section
-          class="flex flex-col gap-4 rounded-lg border border-(--ui-border) p-5 lg:col-span-5"
+          class="min-w-0 flex flex-col gap-4 rounded-lg border border-(--ui-border) p-4 sm:p-5 lg:col-span-5"
           aria-labelledby="home-accounts"
         >
           <div class="flex flex-col gap-1">
@@ -290,13 +290,13 @@ function Home() {
                       <For each={group.items}>
                         {(item) => (
                           <li class="flex justify-between gap-4">
-                            <span>
+                            <span class="min-w-0">
                               {item.debtName}, due {shortDate(item.dueDate)}
                               <Show when={item.overdue}>
                                 <strong class="ms-2 text-(--ui-destructive)">Overdue</strong>
                               </Show>
                             </span>
-                            <span class="tabular-nums">
+                            <span class="shrink-0 tabular-nums">
                               {formatMoney(item.amount, item.currency)}
                             </span>
                           </li>

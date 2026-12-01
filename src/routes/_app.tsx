@@ -74,7 +74,7 @@ function SidebarContent(props: {
 }) {
   return (
     <div class="flex min-h-0 flex-1 flex-col">
-      <nav aria-label="Main" class="flex-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Main" class="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
         <For each={navGroups}>
           {(group, index) => (
             <>
@@ -159,7 +159,7 @@ function AppLayout() {
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-background) px-4 py-2.5 md:hidden">
+        <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-background) px-[max(1rem,env(safe-area-inset-left,0px))] pt-[max(0.625rem,env(safe-area-inset-top,0px))] pb-2.5 md:hidden">
           <div class="flex items-center gap-2.5">
             <Drawer side="left" preventEdgeSwipe open={drawerOpen()} onOpenChange={setDrawerOpen}>
               <DrawerTrigger aria-label="Open navigation">
@@ -197,7 +197,7 @@ function AppLayout() {
           </Avatar>
         </header>
 
-        <main class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main class="min-w-0 flex-1 px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8">
           <div class="mx-auto max-w-5xl">
             <Outlet />
           </div>

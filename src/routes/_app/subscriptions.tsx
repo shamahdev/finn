@@ -1,4 +1,12 @@
 import { createFileRoute } from '@tanstack/solid-router';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
 import {
   Dialog,
@@ -30,6 +38,7 @@ import { For, Show } from 'solid-js';
 import { formatMoney } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
 import { AccountBadge } from '../../presentation/components/account-badge';
+import { DateField } from '../../presentation/components/date-field';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FrequencyField } from '../../presentation/components/frequency-field';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
@@ -56,7 +65,7 @@ function Subscriptions() {
 
   return (
     <div class="flex flex-col gap-8">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
           <h1 class="text-2xl font-semibold">Subscriptions</h1>
           <HelpTooltip label="About subscriptions">
@@ -67,6 +76,7 @@ function Subscriptions() {
           data-variant="solid"
           disabled={page().accounts.every((a) => a.archived)}
           onClick={() => vm.openNew()}
+          class="w-full sm:w-auto"
         >
           <PlusIcon />
           Add subscription
@@ -78,26 +88,28 @@ function Subscriptions() {
         <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
           <For each={page().subscriptions}>
             {(subscription) => (
-              <li class="flex flex-wrap items-center gap-3 px-3 py-2">
-                <span class="flex flex-1 flex-col">
-                  <span>{subscription.name}</span>
-                  <span class="text-xs text-(--ui-muted-foreground)">
+              <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate">{subscription.name}</span>
+                  <span class="break-words text-xs text-(--ui-muted-foreground)">
                     {describeFrequency(subscription.frequency)} ·{' '}
                     {vm.accountNamed(subscription.accountId)?.name} ·{' '}
                     {subscription.nextDue ? `next ${longDate(subscription.nextDue)}` : 'ended'}
                   </span>
                 </span>
-                <span class="tabular-nums">
+                <span class="shrink-0 font-medium tabular-nums">
                   {formatMoney(subscription.charge, subscription.currency)}
                 </span>
-                <Button disabled={vm.pending()} onClick={() => vm.openEdit(subscription)}>
-                  <PencilIcon />
-                  Edit
-                </Button>
-                <Button disabled={vm.pending()} onClick={() => vm.openDelete(subscription)}>
-                  <TrashIcon />
-                  Delete
-                </Button>
+                <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                  <Button disabled={vm.pending()} onClick={() => vm.openEdit(subscription)}>
+                    <PencilIcon />
+                    Edit
+                  </Button>
+                  <Button disabled={vm.pending()} onClick={() => vm.openDelete(subscription)}>
+                    <TrashIcon />
+                    Delete
+                  </Button>
+                </div>
               </li>
             )}
           </For>
@@ -140,7 +152,7 @@ function Subscriptions() {
                 placeholder="Choose an Account"
                 defaultValue={vm.edited()?.accountId}
               >
-                <SelectTrigger>
+                <SelectTrigger class="w-full">
                   <SelectValueIcon />
                   <SelectValue />
                 </SelectTrigger>
@@ -171,7 +183,7 @@ function Subscriptions() {
                 placeholder="Choose one"
                 defaultValue={vm.edited()?.categoryId}
               >
-                <SelectTrigger>
+                <SelectTrigger class="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -251,17 +263,18 @@ function Subscriptions() {
                 />
               )}
             </Show>
-            <Field name="start">
-              <FieldLabelWithHelp
-                label="First due date"
-                help="Due dates are recorded from today on. Earlier ones are not backfilled."
-              />
-              <Input type="date" required defaultValue={vm.edited()?.start ?? page().today} />
-            </Field>
-            <Field name="end">
-              <FieldLabel>End date (optional)</FieldLabel>
-              <Input type="date" defaultValue={vm.edited()?.end ?? ''} />
-            </Field>
+            <DateField
+              name="start"
+              label="First due date"
+              help="Due dates are recorded from today on. Earlier ones are not backfilled."
+              required
+              defaultValue={vm.edited()?.start ?? page().today}
+            />
+            <DateField
+              name="end"
+              label="End date (optional)"
+              defaultValue={vm.edited()?.end ?? ''}
+            />
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
               <DialogClose>Cancel</DialogClose>
@@ -273,7 +286,7 @@ function Subscriptions() {
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <AlertDialog
         open={vm.deleting() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -281,18 +294,18 @@ function Subscriptions() {
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
           <div class="flex flex-col gap-4">
-            <DialogTitle>Delete {vm.deleting()?.name}?</DialogTitle>
-            <DialogDescription>
+            <AlertDialogTitle>Delete {vm.deleting()?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
               Finn stops recording it. The Expenses it already recorded stay.
-            </DialogDescription>
+            </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
+              <AlertDialogClose>Cancel</AlertDialogClose>
               <Button
-                data-variant="solid"
+                data-variant="destructive"
                 disabled={vm.pending()}
                 onClick={() => vm.confirmDelete()}
               >
@@ -300,8 +313,8 @@ function Subscriptions() {
               </Button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

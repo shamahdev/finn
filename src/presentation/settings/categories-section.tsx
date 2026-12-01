@@ -1,14 +1,22 @@
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
 import {
   Dialog,
   DialogBackdrop,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
+import { Label } from '@ui-sdk/solid/label';
 import {
   Select,
   SelectContent,
@@ -46,19 +54,19 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
             <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
               <For each={vm.ofKind(section.kind)}>
                 {(category) => (
-                  <li class="flex flex-wrap items-center gap-3 px-3 py-2">
+                  <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
                     <span
                       class={[
-                        'flex flex-1 items-center gap-1.5',
+                        'flex min-w-0 flex-1 items-center gap-1.5',
                         { 'opacity-60': category.hidden },
                       ]}
                     >
-                      <span>{category.name}</span>
+                      <span class="truncate">{category.name}</span>
                       <Show when={category.system}>
                         <Tooltip toggleable>
                           <TooltipTrigger
                             aria-label="System category"
-                            class="inline-flex size-5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                            class="inline-flex size-5 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                           >
                             <LockIcon class="size-3.5" />
                           </TooltipTrigger>
@@ -68,26 +76,30 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                         </Tooltip>
                       </Show>
                     </span>
-                    <label class="flex items-center gap-2 text-sm">
-                      Show in pickers
-                      <Switch
-                        checked={!category.hidden}
-                        disabled={vm.pending()}
-                        onCheckedChange={(shown) => void vm.setHidden(category, !shown)}
-                      >
-                        <SwitchThumb />
-                      </Switch>
-                    </label>
-                    <Show when={!category.system}>
-                      <Button disabled={vm.pending()} onClick={() => vm.startRename(category)}>
-                        <PencilIcon />
-                        Rename
-                      </Button>
-                      <Button disabled={vm.pending()} onClick={() => vm.startDelete(category)}>
-                        <TrashIcon />
-                        Delete
-                      </Button>
-                    </Show>
+                    <div class="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                      <Label class="flex items-center gap-2 text-sm">
+                        Show in pickers
+                        <Switch
+                          checked={!category.hidden}
+                          disabled={vm.pending()}
+                          onCheckedChange={(shown) => void vm.setHidden(category, !shown)}
+                        >
+                          <SwitchThumb />
+                        </Switch>
+                      </Label>
+                      <Show when={!category.system}>
+                        <div class="flex items-center gap-2">
+                          <Button disabled={vm.pending()} onClick={() => vm.startRename(category)}>
+                            <PencilIcon />
+                            Rename
+                          </Button>
+                          <Button disabled={vm.pending()} onClick={() => vm.startDelete(category)}>
+                            <TrashIcon />
+                            Delete
+                          </Button>
+                        </div>
+                      </Show>
+                    </div>
                   </li>
                 )}
               </For>
@@ -151,7 +163,7 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <AlertDialog
         open={vm.deleting() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -159,8 +171,8 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
           <form
             class="flex flex-col gap-4"
             onSubmit={(event) => {
@@ -169,20 +181,22 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
               void vm.confirmDelete(replacement ? String(replacement) : undefined);
             }}
           >
-            <DialogTitle>Delete {vm.deleting()?.name}?</DialogTitle>
+            <AlertDialogTitle>Delete {vm.deleting()?.name}?</AlertDialogTitle>
             <Show
               when={vm.needsReplacement()}
               fallback={
-                <DialogDescription>An unused Category is deleted right away.</DialogDescription>
+                <AlertDialogDescription>
+                  An unused Category is deleted right away.
+                </AlertDialogDescription>
               }
             >
-              <DialogDescription>
+              <AlertDialogDescription>
                 Its Transactions move to the Category you choose.
-              </DialogDescription>
+              </AlertDialogDescription>
               <Field>
                 <FieldLabel>Move Transactions to</FieldLabel>
                 <Select name="replacement" required placeholder="Choose a Category">
-                  <SelectTrigger>
+                  <SelectTrigger class="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -197,14 +211,14 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
             </Show>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
-              <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+              <AlertDialogClose>Cancel</AlertDialogClose>
+              <Button type="submit" data-variant="destructive" disabled={vm.pending()}>
                 Delete
               </Button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

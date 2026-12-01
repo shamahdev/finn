@@ -23,6 +23,12 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
 html,
 body,
 #app {
@@ -33,4 +39,118 @@ body,
 
 body {
   margin: 0;
+}
+
+button,
+a,
+[role='button'],
+[role='tab'] {
+  touch-action: manipulation;
+}
+
+button,
+[role='button'],
+[role='tab'],
+[data-slot='tabs-tab'],
+[data-slot='segmented-control-item'],
+[data-slot='drawer-trigger'],
+[data-slot='drawer-close'],
+[data-slot='dialog-close'],
+[data-slot='alert-dialog-close'],
+[data-slot='collapsible-trigger'] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:is(
+  [data-slot='button'],
+  [data-slot='dialog-close'],
+  [data-slot='alert-dialog-close'],
+  [data-slot='drawer-trigger'],
+  [data-slot='drawer-close'],
+  [data-slot='segmented-control-item'],
+  [data-slot='tabs-tab'],
+  [data-slot='toolbar-button']
+) {
+  transition:
+    transform 100ms ease-out,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+:is(
+    [data-slot='button'],
+    [data-slot='dialog-close'],
+    [data-slot='alert-dialog-close'],
+    [data-slot='drawer-trigger'],
+    [data-slot='drawer-close'],
+    [data-slot='segmented-control-item'],
+    [data-slot='tabs-tab'],
+    [data-slot='toolbar-button']
+  ):not([data-disabled]):active {
+  transform: scale(0.97);
+}
+
+[data-slot='select-trigger'] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  width: min(
+    28rem,
+    calc(100% - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
+  );
+  max-height: calc(
+    100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
+}
+
+[data-slot='drawer-content'][data-side='left'] {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  overscroll-behavior: contain;
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  [data-slot='input'],
+  [data-slot='textarea'],
+  [data-slot='number-input-control'],
+  [data-slot='password-input-control'],
+  [data-slot='date-picker-input'] {
+    font-size: 1rem;
+  }
+
+  :is(
+    [data-slot='input'],
+    [data-slot='number-input-control'],
+    [data-slot='password-input-control'],
+    [data-slot='date-picker-input'],
+    [data-slot='select-trigger'],
+    [data-slot='button'],
+    [data-slot='dialog-close'],
+    [data-slot='alert-dialog-close'],
+    [data-slot='drawer-trigger'],
+    [data-slot='drawer-close'],
+    [data-slot='tabs-tab'],
+    [data-slot='segmented-control-item'],
+    [data-slot='toolbar-button']
+  ) {
+    min-height: 2.5rem;
+  }
+
+  :is(
+      [data-slot='button'],
+      [data-slot='drawer-trigger'],
+      [data-slot='drawer-close'],
+      [data-slot='toolbar-button']
+    )[aria-label]:has(> svg:only-child, > [data-slot$='-icon']:only-child) {
+    min-width: 2.5rem;
+  }
 }

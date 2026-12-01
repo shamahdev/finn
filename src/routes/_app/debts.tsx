@@ -1,5 +1,14 @@
 import { createFileRoute } from '@tanstack/solid-router';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/solid/collapsible';
 import {
   Dialog,
   DialogBackdrop,
@@ -11,6 +20,7 @@ import {
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
+import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack } from '@ui-sdk/solid/progress';
 import {
   SegmentedControl,
   SegmentedControlIndicator,
@@ -42,9 +52,11 @@ import {
   AccountIconGlyph,
   LenderBadge,
 } from '../../presentation/components/account-badge';
+import { DateField } from '../../presentation/components/date-field';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
 import {
+  ChevronDownIcon,
   HandCoinsIcon,
   PlusIcon,
   SlidersHorizontalIcon,
@@ -104,14 +116,14 @@ function Debts() {
 
   return (
     <div class="flex flex-col gap-8">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold">Debts</h1>
-        <Button data-variant="solid" onClick={() => vm.openAdd()}>
+        <Button data-variant="solid" onClick={() => vm.openAdd()} class="w-full sm:w-auto">
           <PlusIcon />
           Add debt
         </Button>
       </div>
-      <p class="flex items-center gap-1.5">
+      <p class="flex flex-wrap items-center gap-1.5">
         <span>
           Net worth:{' '}
           <strong class="tabular-nums">
@@ -150,13 +162,15 @@ function Debts() {
                   <For each={group.items}>
                     {(item) => (
                       <li class="flex justify-between gap-4">
-                        <span>
+                        <span class="min-w-0">
                           {item.debtName}, due {shortDate(item.dueDate)}
                           <Show when={item.overdue}>
                             <strong class="ms-2 text-(--ui-destructive)">Overdue</strong>
                           </Show>
                         </span>
-                        <span class="tabular-nums">{formatMoney(item.amount, item.currency)}</span>
+                        <span class="shrink-0 tabular-nums">
+                          {formatMoney(item.amount, item.currency)}
+                        </span>
                       </li>
                     )}
                   </For>
@@ -173,57 +187,85 @@ function Debts() {
         </h2>
         <Show when={page().view.debts.length > 0} fallback={<p>No Debts.</p>}>
           <For each={page().view.debts}>
-            {(debt) => (
-              <article class="flex flex-col gap-2 rounded-lg border border-(--ui-border) p-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-3">
-                    <LenderBadge lender={debt.lender} />
-                    <h3 class="font-semibold">
-                      {debt.name}
-                      <Show when={debt.overdue > 0}>
-                        <strong class="ms-2 text-sm text-(--ui-destructive)">
-                          {debt.overdue} overdue
-                        </strong>
-                      </Show>
-                    </h3>
-                  </div>
-                  <span class="text-sm tabular-nums">
-                    {formatMoney(debt.remaining, debt.currency)} left of{' '}
-                    {formatMoney(debt.total, debt.currency)}
-                  </span>
-                  <Button disabled={vm.pending()} onClick={() => vm.openDelete(debt)}>
-                    <TrashIcon />
-                    Delete
-                  </Button>
-                </div>
-                <ul class="flex flex-col divide-y divide-(--ui-border) text-sm">
-                  <For each={debt.installments}>
-                    {(installment) => (
-                      <li class="flex items-center gap-3 py-1">
-                        <span class="w-10 text-(--ui-muted-foreground)">#{installment.number}</span>
-                        <span class="flex-1">{shortDate(installment.dueDate)}</span>
-                        <span class="tabular-nums">
-                          {formatMoney(installment.amount, debt.currency)}
-                        </span>
-                        <Show
-                          when={installment.paidBy === null}
-                          fallback={<span class="w-20 text-end">Paid</span>}
-                        >
-                          <Button
-                            class="w-20"
-                            disabled={vm.pending()}
-                            onClick={() => vm.openPay(debt, installment)}
-                          >
-                            <HandCoinsIcon />
-                            Pay
-                          </Button>
+            {(debt) => {
+              const paidInstallments = () =>
+                debt.installments.filter((installment) => installment.paidBy !== null).length;
+              return (
+                <article class="flex flex-col gap-3 rounded-lg border border-(--ui-border) p-4">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex min-w-0 flex-1 items-center gap-3">
+                      <LenderBadge lender={debt.lender} />
+                      <h3 class="min-w-0 truncate font-semibold">
+                        {debt.name}
+                        <Show when={debt.overdue > 0}>
+                          <strong class="ms-2 text-sm text-(--ui-destructive)">
+                            {debt.overdue} overdue
+                          </strong>
                         </Show>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </article>
-            )}
+                      </h3>
+                    </div>
+                    <div class="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                      <span class="text-sm tabular-nums">
+                        {formatMoney(debt.remaining, debt.currency)} left of{' '}
+                        {formatMoney(debt.total, debt.currency)}
+                      </span>
+                      <Button disabled={vm.pending()} onClick={() => vm.openDelete(debt)}>
+                        <TrashIcon />
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                  <Progress
+                    value={Math.max(0, debt.total - debt.remaining)}
+                    min={0}
+                    max={debt.total || 1}
+                  >
+                    <ProgressLabel class="sr-only">Repayment progress</ProgressLabel>
+                    <ProgressTrack>
+                      <ProgressIndicator />
+                    </ProgressTrack>
+                  </Progress>
+                  <Collapsible defaultOpen={debt.installments.length <= 6}>
+                    <CollapsibleTrigger class="group flex w-full items-center justify-between gap-2 py-1 text-sm font-medium text-(--ui-muted-foreground) hover:text-(--ui-foreground)">
+                      <span>
+                        Installments ({paidInstallments()}/{debt.installments.length} paid)
+                      </span>
+                      <ChevronDownIcon class="size-4 shrink-0 transition-transform group-data-open:rotate-180" />
+                    </CollapsibleTrigger>
+                    <CollapsiblePanel>
+                      <ul class="flex flex-col divide-y divide-(--ui-border) text-sm">
+                        <For each={debt.installments}>
+                          {(installment) => (
+                            <li class="flex items-center gap-3 py-1.5">
+                              <span class="w-8 shrink-0 text-(--ui-muted-foreground)">
+                                #{installment.number}
+                              </span>
+                              <span class="min-w-0 flex-1">{shortDate(installment.dueDate)}</span>
+                              <span class="shrink-0 tabular-nums">
+                                {formatMoney(installment.amount, debt.currency)}
+                              </span>
+                              <Show
+                                when={installment.paidBy === null}
+                                fallback={<span class="w-20 shrink-0 text-end">Paid</span>}
+                              >
+                                <Button
+                                  class="w-20 shrink-0"
+                                  disabled={vm.pending()}
+                                  onClick={() => vm.openPay(debt, installment)}
+                                >
+                                  <HandCoinsIcon />
+                                  Pay
+                                </Button>
+                              </Show>
+                            </li>
+                          )}
+                        </For>
+                      </ul>
+                    </CollapsiblePanel>
+                  </Collapsible>
+                </article>
+              );
+            }}
           </For>
         </Show>
       </section>
@@ -252,7 +294,7 @@ function Debts() {
                 help="A Debt is not an Account, and taking one on is not a Transaction. Preset terms are starting values; check them against your contract."
               />
               <Select value={vm.lenderId()} onValueChange={(next) => next && vm.chooseLender(next)}>
-                <SelectTrigger>
+                <SelectTrigger class="w-full">
                   <SelectValueIcon />
                   <SelectValue />
                 </SelectTrigger>
@@ -289,11 +331,11 @@ function Debts() {
                 <Input required maxlength={80} />
                 <FieldError match="valueMissing">Enter the Lender name.</FieldError>
               </Field>
-              <div class="flex gap-2">
-                <Field class="flex-1">
+              <div class="flex flex-col gap-4 sm:flex-row sm:gap-2">
+                <Field class="min-w-0 flex-1">
                   <FieldLabel>Icon</FieldLabel>
                   <Select name="icon" defaultValue="wallet">
-                    <SelectTrigger>
+                    <SelectTrigger class="w-full">
                       <SelectValueIcon />
                       <SelectValue />
                     </SelectTrigger>
@@ -311,10 +353,10 @@ function Debts() {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field class="flex-1">
+                <Field class="min-w-0 flex-1">
                   <FieldLabel>Colour</FieldLabel>
                   <Select name="color" defaultValue={accountColors[8]}>
-                    <SelectTrigger>
+                    <SelectTrigger class="w-full">
                       <SelectValueIcon />
                       <SelectValue />
                     </SelectTrigger>
@@ -349,8 +391,8 @@ function Debts() {
                     onCurrencyChange={(next) => vm.setCurrency(next)}
                     onMinorUnitsChange={vm.setPrincipal}
                   />
-                  <div class="flex gap-2">
-                    <Field class="flex-1">
+                  <div class="flex flex-col gap-4 sm:flex-row sm:gap-2">
+                    <Field class="min-w-0 flex-1">
                       <FieldLabel>Flat rate per month</FieldLabel>
                       <PercentInput
                         name="ratePercent"
@@ -426,8 +468,8 @@ function Debts() {
                 </>
               )}
             </Show>
-            <div class="flex gap-2">
-              <Field class="w-32">
+            <div class="flex flex-col gap-4 sm:flex-row sm:gap-2">
+              <Field class="sm:w-32">
                 <FieldLabel>Due day</FieldLabel>
                 <NumberInput name="dueDay" required min={1} max={31} defaultValue={5}>
                   <NumberInputGroup class="w-full">
@@ -435,10 +477,13 @@ function Debts() {
                   </NumberInputGroup>
                 </NumberInput>
               </Field>
-              <Field name="start" class="flex-1">
-                <FieldLabel>Taken on</FieldLabel>
-                <Input type="date" required defaultValue={page().today} />
-              </Field>
+              <DateField
+                name="start"
+                label="Taken on"
+                required
+                defaultValue={page().today}
+                class="min-w-0 flex-1"
+              />
             </div>
             <Field>
               <FieldLabelWithHelp
@@ -462,7 +507,7 @@ function Debts() {
                 help="For a cash loan, records the principal minus the admin fee as an Income in Loan Disbursement."
               />
               <Select name="disbursedTo" defaultValue="none">
-                <SelectTrigger>
+                <SelectTrigger class="w-full">
                   <SelectValueIcon />
                   <SelectValue />
                 </SelectTrigger>
@@ -549,10 +594,7 @@ function Debts() {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field name="date">
-                  <FieldLabel>Paid on</FieldLabel>
-                  <Input type="date" required defaultValue={page().today} />
-                </Field>
+                <DateField name="date" label="Paid on" required defaultValue={page().today} />
                 <FormMessage error={vm.error()} />
                 <div class="flex justify-end gap-2">
                   <DialogClose>Cancel</DialogClose>
@@ -566,7 +608,7 @@ function Debts() {
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <AlertDialog
         open={vm.deleting() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -574,18 +616,18 @@ function Debts() {
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
           <div class="flex flex-col gap-4">
-            <DialogTitle>Delete {vm.deleting()?.name}?</DialogTitle>
-            <DialogDescription>
+            <AlertDialogTitle>Delete {vm.deleting()?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
               Its Installments go. Payments and the disbursement stay as Transactions.
-            </DialogDescription>
+            </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
+              <AlertDialogClose>Cancel</AlertDialogClose>
               <Button
-                data-variant="solid"
+                data-variant="destructive"
                 disabled={vm.pending()}
                 onClick={() => vm.confirmDelete()}
               >
@@ -593,8 +635,8 @@ function Debts() {
               </Button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

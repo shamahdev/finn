@@ -1,4 +1,12 @@
 import { createFileRoute } from '@tanstack/solid-router';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
 import {
   Dialog,
@@ -10,6 +18,7 @@ import {
 } from '@ui-sdk/solid/dialog';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
+import { Label } from '@ui-sdk/solid/label';
 import {
   Select,
   SelectContent,
@@ -25,9 +34,10 @@ import { For, Show } from 'solid-js';
 import { formatMoney } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
 import { AccountBadge } from '../../presentation/components/account-badge';
+import { DateField } from '../../presentation/components/date-field';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FrequencyField } from '../../presentation/components/frequency-field';
-import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
+import { HelpTooltip } from '../../presentation/components/help-tooltip';
 import { PencilIcon, PlusIcon, TrashIcon } from '../../presentation/components/icons';
 import { CurrencyMoneyInput } from '../../presentation/components/money-input';
 import { getSalariesPage } from '../../presentation/salaries/salaries.functions';
@@ -54,7 +64,7 @@ function Salaries() {
 
   return (
     <div class="flex flex-col gap-8">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
           <h1 class="text-2xl font-semibold">Salaries</h1>
           <HelpTooltip label="About salaries">
@@ -65,6 +75,7 @@ function Salaries() {
           data-variant="solid"
           disabled={page().accounts.every((a) => a.archived)}
           onClick={() => vm.openNew()}
+          class="w-full sm:w-auto"
         >
           <PlusIcon />
           Add salary
@@ -76,10 +87,10 @@ function Salaries() {
         <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
           <For each={page().salaries}>
             {(salary) => (
-              <li class="flex flex-wrap items-center gap-3 px-3 py-2">
-                <span class="flex flex-1 flex-col">
-                  <span>{salary.name}</span>
-                  <span class="text-xs text-(--ui-muted-foreground)">
+              <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate">{salary.name}</span>
+                  <span class="break-words text-xs text-(--ui-muted-foreground)">
                     {describeFrequency(salary.frequency)} ·{' '}
                     {vm.accountNamed(salary.accountId)?.name} ·{' '}
                     {salary.nextPayday
@@ -87,15 +98,19 @@ function Salaries() {
                       : 'ended'}
                   </span>
                 </span>
-                <span class="tabular-nums">{formatMoney(salary.amount, salary.currency)}</span>
-                <Button disabled={vm.pending()} onClick={() => vm.openEdit(salary)}>
-                  <PencilIcon />
-                  Edit
-                </Button>
-                <Button disabled={vm.pending()} onClick={() => vm.openDelete(salary)}>
-                  <TrashIcon />
-                  Delete
-                </Button>
+                <span class="shrink-0 font-medium tabular-nums">
+                  {formatMoney(salary.amount, salary.currency)}
+                </span>
+                <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                  <Button disabled={vm.pending()} onClick={() => vm.openEdit(salary)}>
+                    <PencilIcon />
+                    Edit
+                  </Button>
+                  <Button disabled={vm.pending()} onClick={() => vm.openDelete(salary)}>
+                    <TrashIcon />
+                    Delete
+                  </Button>
+                </div>
               </li>
             )}
           </For>
@@ -139,7 +154,7 @@ function Salaries() {
                 placeholder="Choose an Account"
                 defaultValue={vm.edited()?.accountId}
               >
-                <SelectTrigger>
+                <SelectTrigger class="w-full">
                   <SelectValueIcon />
                   <SelectValue />
                 </SelectTrigger>
@@ -179,23 +194,24 @@ function Salaries() {
                 />
               )}
             </Show>
-            <Field name="start">
-              <FieldLabelWithHelp
-                label="First Payday"
-                help="Paydays are recorded from today on. Earlier ones are not backfilled."
-              />
-              <Input type="date" required defaultValue={vm.edited()?.start ?? page().today} />
-            </Field>
-            <Field name="end">
-              <FieldLabel>End date (optional)</FieldLabel>
-              <Input type="date" defaultValue={vm.edited()?.end ?? ''} />
-            </Field>
-            <label class="flex items-center justify-between gap-3 text-sm">
+            <DateField
+              name="start"
+              label="First Payday"
+              help="Paydays are recorded from today on. Earlier ones are not backfilled."
+              required
+              defaultValue={vm.edited()?.start ?? page().today}
+            />
+            <DateField
+              name="end"
+              label="End date (optional)"
+              defaultValue={vm.edited()?.end ?? ''}
+            />
+            <Label class="flex items-center justify-between gap-3 text-sm">
               If on a weekend, move to the Friday before
               <Switch checked={vm.moveWeekend()} onCheckedChange={vm.setMoveWeekend}>
                 <SwitchThumb />
               </Switch>
-            </label>
+            </Label>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
               <DialogClose>Cancel</DialogClose>
@@ -207,7 +223,7 @@ function Salaries() {
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <AlertDialog
         open={vm.deleting() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -215,18 +231,18 @@ function Salaries() {
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
           <div class="flex flex-col gap-4">
-            <DialogTitle>Delete {vm.deleting()?.name}?</DialogTitle>
-            <DialogDescription>
+            <AlertDialogTitle>Delete {vm.deleting()?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
               Finn stops recording its Paydays. The Incomes it already recorded stay.
-            </DialogDescription>
+            </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
+              <AlertDialogClose>Cancel</AlertDialogClose>
               <Button
-                data-variant="solid"
+                data-variant="destructive"
                 disabled={vm.pending()}
                 onClick={() => vm.confirmDelete()}
               >
@@ -234,8 +250,8 @@ function Salaries() {
               </Button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

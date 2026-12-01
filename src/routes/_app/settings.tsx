@@ -69,7 +69,7 @@ function Settings() {
           }
         }}
       >
-        <TabsList aria-label="Settings">
+        <TabsList aria-label="Settings" class="overflow-x-auto">
           <TabsTab value="categories">Categories</TabsTab>
           <TabsTab value="profile">Profile</TabsTab>
           <TabsTab value="security">Security</TabsTab>
@@ -85,12 +85,12 @@ function Settings() {
               </h2>
               <dl class="grid max-w-md grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
                 <dt class="text-(--ui-muted-foreground)">Name</dt>
-                <dd>{context().user.name}</dd>
+                <dd class="min-w-0 break-words">{context().user.name}</dd>
                 <dt class="text-(--ui-muted-foreground)">Email</dt>
-                <dd>{context().user.email}</dd>
+                <dd class="min-w-0 break-all">{context().user.email}</dd>
               </dl>
             </section>
-            <Field class="max-w-xs">
+            <Field class="w-full max-w-xs">
               <FieldLabel>Default currency</FieldLabel>
               <Select
                 value={settings().currency}
@@ -101,7 +101,7 @@ function Settings() {
                   }
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger class="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -111,7 +111,7 @@ function Settings() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field class="max-w-xs">
+            <Field class="w-full max-w-xs">
               <FieldLabelWithHelp
                 label="Period start day"
                 help="A Period runs from this day to the day before it next month, named after the month it ends in. A day past a short month's end falls on its last day."
@@ -125,7 +125,7 @@ function Settings() {
                   }
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger class="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

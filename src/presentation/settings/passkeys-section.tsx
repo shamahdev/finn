@@ -44,8 +44,8 @@ export function PasskeysSection(props: { passkeys: ReadonlyArray<Passkey> }) {
         <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
           <For each={props.passkeys}>
             {(passkey) => (
-              <li class="flex items-center gap-3 px-3 py-2">
-                <span class="flex-1">{passkey.name}</span>
+              <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                <span class="min-w-0 flex-1 truncate">{passkey.name}</span>
                 <Button
                   disabled={pending()}
                   onClick={() =>
@@ -61,7 +61,7 @@ export function PasskeysSection(props: { passkeys: ReadonlyArray<Passkey> }) {
         </ul>
       </Show>
       <form
-        class="flex items-center gap-2"
+        class="flex flex-wrap items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
@@ -69,14 +69,14 @@ export function PasskeysSection(props: { passkeys: ReadonlyArray<Passkey> }) {
           void run(() => authClient.passkey.addPasskey({ name })).then((ok) => ok && form.reset());
         }}
       >
-        <Field name="name" class="flex-1">
+        <Field name="name" class="min-w-44 flex-1">
           <Input
             maxlength={50}
             aria-label="Passkey name"
             placeholder="Passkey name (e.g. MacBook)"
           />
         </Field>
-        <Button type="submit" disabled={pending()}>
+        <Button type="submit" disabled={pending()} class="w-full sm:w-auto">
           <FingerprintIcon />
           Add passkey
         </Button>

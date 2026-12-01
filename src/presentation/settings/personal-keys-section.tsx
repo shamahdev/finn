@@ -1,3 +1,11 @@
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
 import {
   Dialog,
@@ -48,10 +56,10 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
         <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
           <For each={props.keys}>
             {(key) => (
-              <li class="flex flex-wrap items-center gap-3 px-3 py-2">
-                <span class="flex flex-1 flex-col">
-                  <span>{key.name}</span>
-                  <span class="text-xs text-(--ui-muted-foreground)">
+              <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate">{key.name}</span>
+                  <span class="break-words text-xs text-(--ui-muted-foreground)">
                     {key.start}… · {key.permission === 'read' ? 'Read only' : 'Read and write'} ·{' '}
                     {key.expiresAt ? `expires ${day(key.expiresAt)}` : 'never expires'}
                     {key.lastRequest ? ` · last used ${day(key.lastRequest)}` : ''}
@@ -76,15 +84,15 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
           void vm.create(event.currentTarget);
         }}
       >
-        <Field name="name" class="min-w-40 flex-1">
+        <Field name="name" class="min-w-40 flex-1 basis-full sm:basis-auto">
           <FieldLabel>Key name</FieldLabel>
           <Input required maxlength={50} />
           <FieldError match="valueMissing">Enter a name.</FieldError>
         </Field>
-        <Field class="w-40">
+        <Field class="min-w-0 flex-1 sm:w-40 sm:flex-none">
           <FieldLabel>Permission</FieldLabel>
           <Select name="permission" defaultValue="read">
-            <SelectTrigger>
+            <SelectTrigger class="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -93,10 +101,10 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
             </SelectContent>
           </Select>
         </Field>
-        <Field class="w-36">
+        <Field class="min-w-0 flex-1 sm:w-36 sm:flex-none">
           <FieldLabel>Expires</FieldLabel>
           <Select name="expiry" defaultValue="90">
-            <SelectTrigger>
+            <SelectTrigger class="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -107,7 +115,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
             </SelectContent>
           </Select>
         </Field>
-        <Button type="submit" disabled={vm.pending()}>
+        <Button type="submit" disabled={vm.pending()} class="w-full sm:w-auto">
           <PlusIcon />
           Create key
         </Button>
@@ -145,7 +153,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <AlertDialog
         open={vm.revoking() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -153,18 +161,18 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
           <div class="flex flex-col gap-4">
-            <DialogTitle>Revoke {vm.revoking()?.name}?</DialogTitle>
-            <DialogDescription>
+            <AlertDialogTitle>Revoke {vm.revoking()?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
               Agents and scripts that use it stop working at once.
-            </DialogDescription>
+            </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
+              <AlertDialogClose>Cancel</AlertDialogClose>
               <Button
-                data-variant="solid"
+                data-variant="destructive"
                 disabled={vm.pending()}
                 onClick={() => vm.confirmRevoke()}
               >
@@ -172,8 +180,8 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
               </Button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }
