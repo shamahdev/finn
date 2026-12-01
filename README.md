@@ -45,10 +45,10 @@ A User creates a Personal key in Settings. Server functions accept it instead of
 
 ## MCP server
 
-`/mcp` serves an MCP server over Streamable HTTP (ADR 0003). Each session lives in a `FinnMcp` Durable Object, built on Cloudflare's `McpAgent`.
+`/mcp` serves a stateless MCP server over Streamable HTTP (ADR 0003), built with `createMcpHandler` from Cloudflare's `agents` package. It serves MCP draft `2026-07-28` clients and 2025-era Streamable HTTP clients.
 
-- Without credentials, a client can call `register`, `verify_email` and `login`. They share a limit of 10 calls a minute per IP and tool (`AUTH_LIMITER`). `login` binds the session to the User and returns a read-write Personal key.
-- A client can instead send a Personal key in `x-api-key` (or `Authorization: Bearer finn_...`). A read-only key cannot call write tools.
+- Without credentials, a client can call `register`, `verify_email` and `login`. They share a limit of 10 calls a minute per IP and tool (`AUTH_LIMITER`). `login` returns a read-write Personal key.
+- Every other tool needs a Personal key in `x-api-key` (or `Authorization: Bearer finn_...`): add the key from `login`, or one made in Settings, to the MCP client's configuration and reconnect. A read-only key cannot call write tools.
 - The other tools call the same use cases as the screens: Accounts, Categories, Transactions, Period summary, Subscriptions, Salaries, Debts and Net worth.
 
 ## Deploying
