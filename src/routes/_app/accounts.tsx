@@ -37,7 +37,7 @@ import {
   accountIcons,
   accountPresets,
 } from '../../domain/account/account-presets';
-import { currencies, formatMoney } from '../../domain/money/amounts';
+import { formatMoney } from '../../domain/money/amounts';
 import { getAccountsPage } from '../../presentation/accounts/accounts.functions';
 import { createAccountsViewModel } from '../../presentation/accounts/accounts.view-model';
 import type { AccountView } from '../../presentation/accounts/accounts.view-model';
@@ -51,7 +51,7 @@ import {
   SlidersHorizontalIcon,
   TrashIcon,
 } from '../../presentation/components/icons';
-import { MoneyInput } from '../../presentation/components/money-input';
+import { CurrencyMoneyInput, MoneyInput } from '../../presentation/components/money-input';
 
 export const Route = createFileRoute('/_app/accounts')({
   head: () => ({ meta: [{ title: 'Accounts' }] }),
@@ -276,36 +276,14 @@ function Accounts() {
               </Field>
             </Show>
 
-            <Field>
-              <FieldLabel>Currency</FieldLabel>
-              <Select
-                value={vm.currency()}
-                onValueChange={(currency) => currency && vm.setCurrency(currency)}
-                disabled={vm.editedAccount() !== null}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={currencies}>
-                    {(currency) => <SelectItem value={currency}>{currency}</SelectItem>}
-                  </For>
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field>
-              <FieldLabel>Starting balance</FieldLabel>
-              <Show when={vm.currency()} keyed>
-                {(currency) => (
-                  <MoneyInput
-                    name="startingBalance"
-                    currency={currency}
-                    defaultMinorUnits={vm.editedAccount()?.startingBalance ?? 0}
-                  />
-                )}
-              </Show>
-            </Field>
+            <CurrencyMoneyInput
+              name="startingBalance"
+              label="Starting balance"
+              currency={vm.currency()}
+              onCurrencyChange={(currency) => vm.setCurrency(currency)}
+              currencyDisabled={vm.editedAccount() !== null}
+              defaultMinorUnits={vm.editedAccount()?.startingBalance ?? 0}
+            />
 
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">

@@ -36,7 +36,7 @@ import {
   accountIcons,
 } from '../../domain/account/account-presets';
 import { lenderPresets } from '../../domain/debt/debt-terms';
-import { currencies, formatMoney } from '../../domain/money/amounts';
+import { formatMoney } from '../../domain/money/amounts';
 import {
   AccountBadge,
   AccountIconGlyph,
@@ -50,7 +50,7 @@ import {
   SlidersHorizontalIcon,
   TrashIcon,
 } from '../../presentation/components/icons';
-import { MoneyInput } from '../../presentation/components/money-input';
+import { CurrencyMoneyInput, MoneyInput } from '../../presentation/components/money-input';
 import { getDebtsPage } from '../../presentation/debts/debts.functions';
 import { createDebtsViewModel } from '../../presentation/debts/debts.view-model';
 
@@ -337,32 +337,18 @@ function Debts() {
                 </Field>
               </div>
             </Show>
-            <Field>
-              <FieldLabel>Currency</FieldLabel>
-              <Select value={vm.currency()} onValueChange={(next) => next && vm.setCurrency(next)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={currencies}>
-                    {(currency) => <SelectItem value={currency}>{currency}</SelectItem>}
-                  </For>
-                </SelectContent>
-              </Select>
-            </Field>
             <Show when={vm.formTerms()} keyed>
               {(form) => (
                 <>
-                  <Field>
-                    <FieldLabel>Principal</FieldLabel>
-                    <MoneyInput
-                      name="principal"
-                      required
-                      min={0}
-                      currency={form.currency}
-                      onMinorUnitsChange={vm.setPrincipal}
-                    />
-                  </Field>
+                  <CurrencyMoneyInput
+                    name="principal"
+                    label="Principal"
+                    required
+                    min={0}
+                    currency={form.currency}
+                    onCurrencyChange={(next) => vm.setCurrency(next)}
+                    onMinorUnitsChange={vm.setPrincipal}
+                  />
                   <div class="flex gap-2">
                     <Field class="flex-1">
                       <FieldLabel>Flat rate per month</FieldLabel>

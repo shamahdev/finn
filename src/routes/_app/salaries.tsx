@@ -22,14 +22,14 @@ import {
 import { Switch, SwitchThumb } from '@ui-sdk/solid/switch';
 import { For, Show } from 'solid-js';
 
-import { currencies, formatMoney } from '../../domain/money/amounts';
+import { formatMoney } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
 import { AccountBadge } from '../../presentation/components/account-badge';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FrequencyField } from '../../presentation/components/frequency-field';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
 import { PencilIcon, PlusIcon, TrashIcon } from '../../presentation/components/icons';
-import { MoneyInput } from '../../presentation/components/money-input';
+import { CurrencyMoneyInput } from '../../presentation/components/money-input';
 import { getSalariesPage } from '../../presentation/salaries/salaries.functions';
 import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
 
@@ -162,36 +162,16 @@ function Salaries() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field>
-              <FieldLabel>Currency</FieldLabel>
-              <Select value={vm.currency()} onValueChange={(next) => next && vm.setCurrency(next)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={currencies}>
-                    {(currency) => <SelectItem value={currency}>{currency}</SelectItem>}
-                  </For>
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabelWithHelp
-                label="Take-home pay"
-                help="The amount that reaches the Account, after tax."
-              />
-              <Show when={vm.currency()} keyed>
-                {(currency) => (
-                  <MoneyInput
-                    name="amount"
-                    required
-                    min={0}
-                    currency={currency}
-                    defaultMinorUnits={vm.edited()?.amount}
-                  />
-                )}
-              </Show>
-            </Field>
+            <CurrencyMoneyInput
+              name="amount"
+              label="Take-home pay"
+              help="The amount that reaches the Account, after tax."
+              required
+              min={0}
+              currency={vm.currency()}
+              onCurrencyChange={(next) => vm.setCurrency(next)}
+              defaultMinorUnits={vm.edited()?.amount}
+            />
             <Show when={vm.editing()} keyed>
               {(state) => (
                 <FrequencyField

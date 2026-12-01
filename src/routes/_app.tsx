@@ -23,7 +23,6 @@ import {
   ReceiptTextIcon,
   RepeatIcon,
   SettingsIcon,
-  TagsIcon,
   WalletCardsIcon,
   XIcon,
 } from '../presentation/components/icons';
@@ -54,10 +53,7 @@ const navGroups = [
     { to: '/salaries', label: 'Salaries', icon: BanknoteIcon },
     { to: '/debts', label: 'Debts', icon: ReceiptTextIcon },
   ],
-  [
-    { to: '/categories', label: 'Categories', icon: TagsIcon },
-    { to: '/settings', label: 'Settings', icon: SettingsIcon },
-  ],
+  [{ to: '/settings', label: 'Settings', icon: SettingsIcon }],
 ] as const;
 
 const allLinks = navGroups.flat();

@@ -27,14 +27,14 @@ import {
 } from '@ui-sdk/solid/select';
 import { For, Show } from 'solid-js';
 
-import { currencies, formatMoney } from '../../domain/money/amounts';
+import { formatMoney } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
 import { AccountBadge } from '../../presentation/components/account-badge';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FrequencyField } from '../../presentation/components/frequency-field';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
 import { PencilIcon, PlusIcon, TrashIcon } from '../../presentation/components/icons';
-import { MoneyInput } from '../../presentation/components/money-input';
+import { CurrencyMoneyInput, MoneyInput } from '../../presentation/components/money-input';
 import { getSubscriptionsPage } from '../../presentation/subscriptions/subscriptions.functions';
 import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
 
@@ -181,35 +181,19 @@ function Subscriptions() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field>
-              <FieldLabelWithHelp
-                label="Price currency"
-                help="A USD price paid from an IDR Account is converted at the Exchange rate on its due date."
-              />
-              <Select value={vm.currency()} onValueChange={(next) => next && vm.setCurrency(next)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={currencies}>
-                    {(currency) => <SelectItem value={currency}>{currency}</SelectItem>}
-                  </For>
-                </SelectContent>
-              </Select>
-            </Field>
+            <CurrencyMoneyInput
+              name="basePrice"
+              label="Base price"
+              help="A USD price paid from an IDR Account is converted at the Exchange rate on its due date."
+              required
+              min={0}
+              currency={vm.currency()}
+              onCurrencyChange={(next) => vm.setCurrency(next)}
+              defaultMinorUnits={vm.edited()?.basePrice}
+            />
             <Show when={vm.currency()} keyed>
               {(currency) => (
                 <>
-                  <Field>
-                    <FieldLabel>Base price</FieldLabel>
-                    <MoneyInput
-                      name="basePrice"
-                      required
-                      min={0}
-                      currency={currency}
-                      defaultMinorUnits={vm.edited()?.basePrice}
-                    />
-                  </Field>
                   <Field>
                     <FieldLabelWithHelp label="Tax" help="Indonesian VAT (PPN) is 11%." />
                     <SegmentedControl
