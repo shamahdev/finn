@@ -1,3 +1,58 @@
+export function FinnWordmark(props: { class?: string; label?: string }) {
+  return (
+    <svg
+      viewBox="0 0 64 10"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role={props.label ? 'img' : undefined}
+      aria-label={props.label}
+      aria-hidden={props.label ? undefined : 'true'}
+      class={props.class ?? 'h-3.5 w-auto shrink-0 text-(--ui-foreground)'}
+    >
+      <path
+        d="M0 10V0H17.4609V3.31429H4.36524V4.48571H15.9402V7.51429H4.36524V10H0Z"
+        fill="currentColor"
+      />
+      <path
+        d="M18.3394 10V6.68571H23.6733V3.31429H18.3394V0H32.5633V3.31429H27.2293V6.68571H32.5633V10H18.3394Z"
+        fill="currentColor"
+      />
+      <path
+        d="M50.9043 0.0353455V0H50.848L50.9043 0.0353455Z"
+        fill-rule="evenodd"
+        clip-rule="evenodd"
+        fill="currentColor"
+      />
+      <path
+        d="M46.5954 10L46.5391 9.96465V10H46.5954Z"
+        fill-rule="evenodd"
+        clip-rule="evenodd"
+        fill="currentColor"
+      />
+      <path
+        d="M33.4433 0V10H37.8086V4.48571L46.5391 9.96465L46.5954 10H50.9043V4.48571L59.6911 10H64V0H59.6348V5.51429L50.9043 0.0353455L50.848 0H46.5391V5.51429L37.7523 0H33.4433Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+export function FinnLogomark(props: { class?: string; label?: string }) {
+  return (
+    <svg
+      viewBox="0 0 18 10"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role={props.label ? 'img' : undefined}
+      aria-label={props.label}
+      aria-hidden={props.label ? undefined : 'true'}
+      class={props.class ?? 'h-3 w-auto shrink-0 text-(--ui-foreground)'}
+    >
+      <path d="M0 10V0H18V3.31429H4.5V4.48571H16.4323V7.51429H4.5V10H0Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function GoogleLogo(props: { class?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" class={props.class ?? 'size-4 shrink-0'}>

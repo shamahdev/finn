@@ -33,7 +33,7 @@ export const Route = createFileRoute('/_app/settings')({
   validateSearch: (search: { tab?: unknown }) => ({
     tab: parseSettingsTab(search.tab),
   }),
-  head: () => ({ meta: [{ title: 'Settings' }] }),
+  head: () => ({ meta: [{ title: 'Settings · Finn' }] }),
   loader: async () => {
     const [settings, keys, passkeys, categories] = await Promise.all([
       getSettings(),

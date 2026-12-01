@@ -14,7 +14,7 @@ import { FormMessage } from '../../presentation/components/form-message';
 import { createSignInViewModel } from '../../presentation/auth/sign-in.view-model';
 
 export const Route = createFileRoute('/_auth/sign-in')({
-  head: () => ({ meta: [{ title: 'Sign in' }] }),
+  head: () => ({ meta: [{ title: 'Sign in · Finn' }] }),
   loader: () => getSignInOptions(),
   component: SignIn,
 });

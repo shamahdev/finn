@@ -54,7 +54,7 @@ type QuickCreateSearch = {
 export const Route = createFileRoute('/_app/subscriptions')({
   validateSearch: (search: { new?: unknown }): QuickCreateSearch =>
     search.new === '1' || search.new === true ? { new: '1' } : {},
-  head: () => ({ meta: [{ title: 'Subscriptions' }] }),
+  head: () => ({ meta: [{ title: 'Subscriptions · Finn' }] }),
   loader: () => getSubscriptionsPage(),
   component: Subscriptions,
 });

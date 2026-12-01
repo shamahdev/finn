@@ -73,7 +73,7 @@ type QuickCreateSearch = {
 export const Route = createFileRoute('/_app/debts')({
   validateSearch: (search: { new?: unknown }): QuickCreateSearch =>
     search.new === '1' || search.new === true ? { new: '1' } : {},
-  head: () => ({ meta: [{ title: 'Debts' }] }),
+  head: () => ({ meta: [{ title: 'Debts · Finn' }] }),
   loader: () => getDebtsPage(),
   component: Debts,
 });

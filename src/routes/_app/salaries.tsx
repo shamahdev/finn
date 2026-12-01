@@ -50,7 +50,7 @@ type QuickCreateSearch = {
 export const Route = createFileRoute('/_app/salaries')({
   validateSearch: (search: { new?: unknown }): QuickCreateSearch =>
     search.new === '1' || search.new === true ? { new: '1' } : {},
-  head: () => ({ meta: [{ title: 'Salaries' }] }),
+  head: () => ({ meta: [{ title: 'Salaries · Finn' }] }),
   loader: () => getSalariesPage(),
   component: Salaries,
 });

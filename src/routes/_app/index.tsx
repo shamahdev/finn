@@ -15,7 +15,7 @@ import { PlusIcon } from '../../presentation/components/icons';
 import { getHome } from '../../presentation/home/home.functions';
 
 export const Route = createFileRoute('/_app/')({
-  head: () => ({ meta: [{ title: 'Dashboard' }] }),
+  head: () => ({ meta: [{ title: 'Dashboard · Finn' }] }),
   loader: () => getHome(),
   component: Home,
 });

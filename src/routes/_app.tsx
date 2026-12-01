@@ -29,6 +29,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/solid/tooltip';
 import { For, Show, createMemo, createSignal } from 'solid-js';
 
 import { getSessionUser } from '../presentation/auth/auth.functions';
+import { FinnLogomark, FinnWordmark } from '../presentation/components/brand-mark';
 import { FormMessage } from '../presentation/components/form-message';
 import {
   ArrowLeftRightIcon,
@@ -89,6 +90,7 @@ function SidebarContent(props: {
   error: string;
   onSignOut: () => void;
   onNavigate?: () => void;
+  showBrand?: boolean;
 }) {
   const navigate = useNavigate();
 
@@ -99,7 +101,18 @@ function SidebarContent(props: {
 
   return (
     <div class="flex min-h-0 flex-1 flex-col">
-      <div class="px-3 pt-4 pb-1">
+      <Show when={props.showBrand}>
+        <div class="px-3 pt-5 pb-1">
+          <Link
+            to="/"
+            aria-label="Finn"
+            class="inline-flex items-center rounded-sm text-(--ui-foreground) transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ui-ring-border)"
+          >
+            <FinnWordmark class="h-3.5 w-auto shrink-0" />
+          </Link>
+        </div>
+      </Show>
+      <div class={props.showBrand ? 'px-3 pt-3 pb-1' : 'px-3 pt-4 pb-1'}>
         <div class="flex w-full items-stretch">
           <Button
             data-variant="solid"
@@ -294,12 +307,13 @@ function AppLayout() {
           pending={vm.pending()}
           error={vm.error()}
           onSignOut={() => void vm.signOut()}
+          showBrand
         />
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
         <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-background) px-[max(1rem,env(safe-area-inset-left,0px))] pt-[max(0.625rem,env(safe-area-inset-top,0px))] pb-2.5 md:hidden">
-          <div class="flex items-center gap-2.5">
+          <div class="flex min-w-0 items-center gap-2.5">
             <Drawer side="left" preventEdgeSwipe open={drawerOpen()} onOpenChange={setDrawerOpen}>
               <DrawerTrigger aria-label="Open navigation">
                 <MenuIcon />
@@ -307,7 +321,17 @@ function AppLayout() {
               <DrawerBackdrop />
               <DrawerContent class="flex h-full w-68 flex-col gap-0 p-0">
                 <div class="flex items-center justify-between border-b border-(--ui-border) px-4 py-3">
-                  <DrawerTitle class="text-sm font-semibold">Menu</DrawerTitle>
+                  <DrawerTitle class="flex items-center">
+                    <Link
+                      to="/"
+                      aria-label="Finn"
+                      onClick={() => setDrawerOpen(false)}
+                      class="inline-flex items-center text-(--ui-foreground) transition-opacity hover:opacity-80"
+                    >
+                      <FinnWordmark class="h-3.5 w-auto shrink-0" />
+                    </Link>
+                    <span class="sr-only">Finn</span>
+                  </DrawerTitle>
                   <DrawerClose
                     aria-label="Close navigation"
                     class="border-0 bg-transparent text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
@@ -327,7 +351,15 @@ function AppLayout() {
                 />
               </DrawerContent>
             </Drawer>
-            <span class="text-sm font-semibold">{currentTitle()}</span>
+            <Link
+              to="/"
+              aria-label="Finn"
+              class="inline-flex shrink-0 items-center text-(--ui-foreground) transition-opacity hover:opacity-80"
+            >
+              <FinnLogomark class="h-3 w-auto shrink-0" />
+            </Link>
+            <span aria-hidden="true" class="h-3.5 w-px shrink-0 bg-(--ui-border)" />
+            <span class="truncate text-sm font-semibold">{currentTitle()}</span>
           </div>
           <Avatar class="size-7 shrink-0 rounded-full">
             <AvatarFallback>
