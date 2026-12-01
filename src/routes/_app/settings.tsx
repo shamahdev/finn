@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/solid-router';
-import { Field, FieldDescription, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldLabel } from '@ui-sdk/solid/field';
 import {
   Select,
   SelectContent,
@@ -11,6 +11,7 @@ import { For, Show } from 'solid-js';
 
 import { currencies, formatMoney } from '../../domain/money/amounts';
 import { FormMessage } from '../../presentation/components/form-message';
+import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
 import { PasskeysSection } from '../../presentation/settings/passkeys-section';
 import { getPasskeys } from '../../presentation/settings/passkeys.functions';
 import { PersonalKeysSection } from '../../presentation/settings/personal-keys-section';
@@ -61,10 +62,12 @@ function Settings() {
             </For>
           </SelectContent>
         </Select>
-        <FieldDescription>New Accounts start in this currency.</FieldDescription>
       </Field>
       <Field class="max-w-xs">
-        <FieldLabel>Period start day</FieldLabel>
+        <FieldLabelWithHelp
+          label="Period start day"
+          help="A Period runs from this day to the day before it next month, named after the month it ends in. A day past a short month's end falls on its last day."
+        />
         <Select
           value={String(settings().periodStartDay)}
           disabled={vm.pending()}
@@ -81,28 +84,26 @@ function Settings() {
             <For each={startDays}>{(day) => <SelectItem value={day}>{day}</SelectItem>}</For>
           </SelectContent>
         </Select>
-        <FieldDescription>
-          A Period runs from this day to the day before it next month, and is named after the month
-          it ends in. A day past the end of a short month falls on its last day.
-        </FieldDescription>
       </Field>
       <FormMessage error={vm.error()} notice={vm.notice()} />
       <section class="flex flex-col gap-1" aria-labelledby="rate-heading">
-        <h2 id="rate-heading" class="text-lg font-semibold">
-          Exchange rate
-        </h2>
-        <Show
-          when={settings().exchangeRate}
-          fallback={<p>Finn has no IDR/USD rate yet. It refreshes once a day.</p>}
-        >
+        <div class="flex items-center gap-1.5">
+          <h2 id="rate-heading" class="text-lg font-semibold">
+            Exchange rate
+          </h2>
+          <HelpTooltip label="About exchange rate">
+            Published by Frankfurter and refreshed once a day.
+          </HelpTooltip>
+        </div>
+        <Show when={settings().exchangeRate} fallback={<p>No IDR/USD rate yet.</p>}>
           {(rate) => (
             <p>
-              US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}, published{' '}
+              US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')} (
               {new Date(`${rate().date}T00:00:00Z`).toLocaleDateString('en-GB', {
                 dateStyle: 'medium',
                 timeZone: 'UTC',
-              })}{' '}
-              by Frankfurter. Finn refreshes it once a day.
+              })}
+              )
             </p>
           )}
         </Show>

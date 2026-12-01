@@ -1,10 +1,11 @@
 import { createFileRoute, redirect } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldError } from '@ui-sdk/solid/field';
 import { OTPInput, OTPInputGroup, OTPInputSlot } from '@ui-sdk/solid/otp-input';
 import { For } from 'solid-js';
 
 import { FormMessage } from '../../presentation/components/form-message';
+import { RotateCcwIcon } from '../../presentation/components/icons';
 import { createVerifyViewModel } from '../../presentation/auth/verify.view-model';
 
 export const Route = createFileRoute('/_auth/verify')({
@@ -38,13 +39,11 @@ function Verify() {
         }}
       >
         <Field>
-          <FieldLabel>Verification code</FieldLabel>
-          <OTPInput name="otp" maxLength={6} required>
+          <OTPInput name="otp" maxLength={6} aria-label="Verification code" required>
             <OTPInputGroup>
               <For each={[0, 1, 2, 3, 4, 5]}>{(index) => <OTPInputSlot index={index} />}</For>
             </OTPInputGroup>
           </OTPInput>
-          <FieldDescription>Paste the code or type it in.</FieldDescription>
           <FieldError match="valueMissing">Enter the 6-digit code.</FieldError>
           <FieldError match="tooShort">Enter all 6 digits.</FieldError>
         </Field>
@@ -53,6 +52,7 @@ function Verify() {
           Verify
         </Button>
         <Button disabled={vm.pending()} onClick={() => vm.resend()}>
+          <RotateCcwIcon />
           Send a new code
         </Button>
       </form>

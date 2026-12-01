@@ -25,7 +25,7 @@ function SignIn() {
 
   return (
     <>
-      <h1 class="text-2xl font-semibold">Sign in to Finn</h1>
+      <h1 class="text-2xl font-semibold">Sign in</h1>
       <form
         class="flex flex-col gap-4"
         onSubmit={(event) => {

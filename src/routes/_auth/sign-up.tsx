@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import {
   PasswordInput,
@@ -11,6 +11,7 @@ import {
 import { getSignInOptions } from '../../presentation/auth/auth.functions';
 import { OtherSignIn } from '../../presentation/auth/other-sign-in';
 import { FormMessage } from '../../presentation/components/form-message';
+import { FieldLabelWithHelp } from '../../presentation/components/help-tooltip';
 import { createSignUpViewModel } from '../../presentation/auth/sign-up.view-model';
 
 export const Route = createFileRoute('/_auth/sign-up')({
@@ -25,7 +26,7 @@ function SignUp() {
 
   return (
     <>
-      <h1 class="text-2xl font-semibold">Create your Finn login</h1>
+      <h1 class="text-2xl font-semibold">Create your account</h1>
       <form
         class="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -45,12 +46,11 @@ function SignUp() {
           <FieldError match="typeMismatch">Enter an email address like you@example.com.</FieldError>
         </Field>
         <Field name="password">
-          <FieldLabel>Password</FieldLabel>
+          <FieldLabelWithHelp label="Password" help="Use at least 8 characters." />
           <PasswordInput autoComplete="new-password" required>
             <PasswordInputControl minlength={8} maxlength={128} />
             <PasswordInputToggle aria-label="Show password" />
           </PasswordInput>
-          <FieldDescription>Use at least 8 characters.</FieldDescription>
           <FieldError match="valueMissing">Enter a password.</FieldError>
           <FieldError match="tooShort">Use at least 8 characters.</FieldError>
         </Field>

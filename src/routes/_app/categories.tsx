@@ -18,12 +18,14 @@ import {
   SelectValue,
 } from '@ui-sdk/solid/select';
 import { Switch, SwitchThumb } from '@ui-sdk/solid/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/solid/tooltip';
 import { For, Show } from 'solid-js';
 
 import type { CategoryKind } from '../../domain/category/category';
 import { getCategories } from '../../presentation/categories/categories.functions';
 import { createCategoriesViewModel } from '../../presentation/categories/categories.view-model';
 import { FormMessage } from '../../presentation/components/form-message';
+import { LockIcon, PencilIcon, PlusIcon, TrashIcon } from '../../presentation/components/icons';
 
 export const Route = createFileRoute('/_app/categories')({
   head: () => ({ meta: [{ title: 'Categories · Finn' }] }),
@@ -53,10 +55,25 @@ function Categories() {
               <For each={vm.ofKind(section.kind)}>
                 {(category) => (
                   <li class="flex flex-wrap items-center gap-3 px-3 py-2">
-                    <span class={['flex-1', { 'opacity-60': category.hidden }]}>
-                      {category.name}
+                    <span
+                      class={[
+                        'flex flex-1 items-center gap-1.5',
+                        { 'opacity-60': category.hidden },
+                      ]}
+                    >
+                      <span>{category.name}</span>
                       <Show when={category.system}>
-                        <span class="ms-2 text-xs text-(--ui-muted-foreground)">System</span>
+                        <Tooltip toggleable>
+                          <TooltipTrigger
+                            aria-label="System category"
+                            class="inline-flex size-5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                          >
+                            <LockIcon class="size-3.5" />
+                          </TooltipTrigger>
+                          <TooltipContent class="max-w-xs text-wrap">
+                            System category. It can be hidden, not deleted.
+                          </TooltipContent>
+                        </Tooltip>
                       </Show>
                     </span>
                     <label class="flex items-center gap-2 text-sm">
@@ -71,9 +88,11 @@ function Categories() {
                     </label>
                     <Show when={!category.system}>
                       <Button disabled={vm.pending()} onClick={() => vm.startRename(category)}>
+                        <PencilIcon />
                         Rename
                       </Button>
                       <Button disabled={vm.pending()} onClick={() => vm.startDelete(category)}>
+                        <TrashIcon />
                         Delete
                       </Button>
                     </Show>
@@ -82,18 +101,23 @@ function Categories() {
               </For>
             </ul>
             <form
-              class="flex items-end gap-2"
+              class="flex items-start gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
                 void vm.add(event.currentTarget, section.kind);
               }}
             >
               <Field name="name" class="flex-1">
-                <FieldLabel>New {section.kind} category</FieldLabel>
-                <Input required maxlength={50} />
+                <Input
+                  required
+                  maxlength={50}
+                  aria-label={`New ${section.kind} category`}
+                  placeholder={`New ${section.kind} category`}
+                />
                 <FieldError match="valueMissing">Enter a name.</FieldError>
               </Field>
               <Button type="submit" disabled={vm.pending()}>
+                <PlusIcon />
                 Add
               </Button>
             </form>

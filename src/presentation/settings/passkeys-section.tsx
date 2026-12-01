@@ -1,11 +1,13 @@
 import { useRouter } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
-import { Field, FieldLabel } from '@ui-sdk/solid/field';
+import { Field } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { For, Show, createSignal } from 'solid-js';
 
 import { authClient } from '../auth/auth-client';
 import { FormMessage } from '../components/form-message';
+import { HelpTooltip } from '../components/help-tooltip';
+import { FingerprintIcon, TrashIcon } from '../components/icons';
 import type { getPasskeys } from './passkeys.functions';
 
 type Passkey = Awaited<ReturnType<typeof getPasskeys>>[number];
@@ -30,13 +32,14 @@ export function PasskeysSection(props: { passkeys: ReadonlyArray<Passkey> }) {
 
   return (
     <section class="flex flex-col gap-3" aria-labelledby="passkeys-heading">
-      <h2 id="passkeys-heading" class="text-lg font-semibold">
-        Passkeys
-      </h2>
-      <p class="text-sm text-(--ui-muted-foreground)">
-        A passkey signs you in with the screen lock of a device or a security key, without a
-        password.
-      </p>
+      <div class="flex items-center gap-1.5">
+        <h2 id="passkeys-heading" class="text-lg font-semibold">
+          Passkeys
+        </h2>
+        <HelpTooltip label="About passkeys">
+          Sign in with your device screen lock or a security key instead of a password.
+        </HelpTooltip>
+      </div>
       <Show when={props.passkeys.length > 0}>
         <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
           <For each={props.passkeys}>
@@ -49,6 +52,7 @@ export function PasskeysSection(props: { passkeys: ReadonlyArray<Passkey> }) {
                     void run(() => authClient.passkey.deletePasskey({ id: passkey.id }))
                   }
                 >
+                  <TrashIcon />
                   Remove
                 </Button>
               </li>
@@ -57,7 +61,7 @@ export function PasskeysSection(props: { passkeys: ReadonlyArray<Passkey> }) {
         </ul>
       </Show>
       <form
-        class="flex items-end gap-2"
+        class="flex items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
@@ -66,10 +70,14 @@ export function PasskeysSection(props: { passkeys: ReadonlyArray<Passkey> }) {
         }}
       >
         <Field name="name" class="flex-1">
-          <FieldLabel>Passkey name</FieldLabel>
-          <Input maxlength={50} placeholder="For example, MacBook" />
+          <Input
+            maxlength={50}
+            aria-label="Passkey name"
+            placeholder="Passkey name (e.g. MacBook)"
+          />
         </Field>
         <Button type="submit" disabled={pending()}>
+          <FingerprintIcon />
           Add passkey
         </Button>
       </form>

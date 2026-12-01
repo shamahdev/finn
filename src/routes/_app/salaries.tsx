@@ -8,22 +8,27 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import {
   Select,
   SelectContent,
   SelectItem,
+  SelectItemIcon,
   SelectTrigger,
   SelectValue,
+  SelectValueIcon,
 } from '@ui-sdk/solid/select';
 import { Switch, SwitchThumb } from '@ui-sdk/solid/switch';
 import { For, Show } from 'solid-js';
 
 import { currencies, formatMoney } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
+import { AccountBadge } from '../../presentation/components/account-badge';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FrequencyField } from '../../presentation/components/frequency-field';
+import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
+import { PencilIcon, PlusIcon, TrashIcon } from '../../presentation/components/icons';
 import { MoneyInput } from '../../presentation/components/money-input';
 import { getSalariesPage } from '../../presentation/salaries/salaries.functions';
 import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
@@ -50,19 +55,21 @@ function Salaries() {
   return (
     <div class="flex flex-col gap-8">
       <div class="flex items-center justify-between">
-        <h1 class="text-2xl font-semibold">Salaries</h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-2xl font-semibold">Salaries</h1>
+          <HelpTooltip label="About salaries">
+            Recorded as an Income in Salary on each Payday at midnight in Jakarta.
+          </HelpTooltip>
+        </div>
         <Button
           data-variant="solid"
           disabled={page().accounts.every((a) => a.archived)}
           onClick={() => vm.openNew()}
         >
+          <PlusIcon />
           Add salary
         </Button>
       </div>
-      <p class="text-sm text-(--ui-muted-foreground)">
-        Finn records each Payday as an Income in the Salary Category, every day at midnight in
-        Jakarta.
-      </p>
       <FormMessage error={vm.editing() || vm.deleting() ? '' : vm.error()} />
 
       <Show when={page().salaries.length > 0} fallback={<p>No Salaries yet.</p>}>
@@ -82,9 +89,11 @@ function Salaries() {
                 </span>
                 <span class="tabular-nums">{formatMoney(salary.amount, salary.currency)}</span>
                 <Button disabled={vm.pending()} onClick={() => vm.openEdit(salary)}>
+                  <PencilIcon />
                   Edit
                 </Button>
                 <Button disabled={vm.pending()} onClick={() => vm.openDelete(salary)}>
+                  <TrashIcon />
                   Delete
                 </Button>
               </li>
@@ -131,12 +140,21 @@ function Salaries() {
                 defaultValue={vm.edited()?.accountId}
               >
                 <SelectTrigger>
+                  <SelectValueIcon />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <For each={vm.accountChoices()}>
                     {(account) => (
                       <SelectItem value={account.id}>
+                        <SelectItemIcon>
+                          <AccountBadge
+                            size="sm"
+                            preset={account.preset}
+                            icon={account.icon}
+                            color={account.color}
+                          />
+                        </SelectItemIcon>
                         {account.name} ({account.currency})
                       </SelectItem>
                     )}
@@ -158,7 +176,10 @@ function Salaries() {
               </Select>
             </Field>
             <Field>
-              <FieldLabel>Take-home pay</FieldLabel>
+              <FieldLabelWithHelp
+                label="Take-home pay"
+                help="The amount that reaches the Account, after tax."
+              />
               <Show when={vm.currency()} keyed>
                 {(currency) => (
                   <MoneyInput
@@ -170,7 +191,6 @@ function Salaries() {
                   />
                 )}
               </Show>
-              <FieldDescription>The amount that reaches the Account, after tax.</FieldDescription>
             </Field>
             <Show when={vm.editing()} keyed>
               {(state) => (
@@ -180,11 +200,11 @@ function Salaries() {
               )}
             </Show>
             <Field name="start">
-              <FieldLabel>First Payday</FieldLabel>
+              <FieldLabelWithHelp
+                label="First Payday"
+                help="Paydays are recorded from today on. Earlier ones are not backfilled."
+              />
               <Input type="date" required defaultValue={vm.edited()?.start ?? page().today} />
-              <FieldDescription>
-                Finn records Paydays from today on. It does not fill in earlier ones.
-              </FieldDescription>
             </Field>
             <Field name="end">
               <FieldLabel>End date (optional)</FieldLabel>

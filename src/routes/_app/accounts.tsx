@@ -22,19 +22,35 @@ import {
   SelectGroup,
   SelectGroupLabel,
   SelectItem,
+  SelectItemIcon,
   SelectTrigger,
   SelectValue,
+  SelectValueIcon,
 } from '@ui-sdk/solid/select';
 import { For, Show } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
-import { accountColors, accountIcons, accountPresets } from '../../domain/account/account-presets';
+import {
+  accountColorNames,
+  accountColors,
+  accountIconLabels,
+  accountIcons,
+  accountPresets,
+} from '../../domain/account/account-presets';
 import { currencies, formatMoney } from '../../domain/money/amounts';
 import { getAccountsPage } from '../../presentation/accounts/accounts.functions';
 import { createAccountsViewModel } from '../../presentation/accounts/accounts.view-model';
 import type { AccountView } from '../../presentation/accounts/accounts.view-model';
 import { AccountBadge, AccountIconGlyph } from '../../presentation/components/account-badge';
 import { FormMessage } from '../../presentation/components/form-message';
+import { FieldLabelWithHelp } from '../../presentation/components/help-tooltip';
+import {
+  PencilIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  SlidersHorizontalIcon,
+  TrashIcon,
+} from '../../presentation/components/icons';
 import { MoneyInput } from '../../presentation/components/money-input';
 
 export const Route = createFileRoute('/_app/accounts')({
@@ -52,33 +68,14 @@ const presetGroups = [
   items: accountPresets.filter((preset) => preset.icon === group.icon),
 }));
 
-const iconLabels: Record<(typeof accountIcons)[number], string> = {
-  bank: 'Bank',
-  wallet: 'Wallet',
-  cash: 'Cash',
-  card: 'Card',
-  phone: 'Phone',
-  'piggy-bank': 'Piggy bank',
-  briefcase: 'Briefcase',
-  gift: 'Gift',
-};
-
-const colorNames: Record<(typeof accountColors)[number], string> = {
-  '#2563eb': 'Blue',
-  '#0891b2': 'Cyan',
-  '#059669': 'Green',
-  '#65a30d': 'Lime',
-  '#d97706': 'Amber',
-  '#dc2626': 'Red',
-  '#db2777': 'Pink',
-  '#7c3aed': 'Violet',
-  '#475569': 'Slate',
-};
-
 function AccountRow(props: ParentProps<{ account: AccountView }>) {
   return (
     <li class="flex flex-wrap items-center gap-3 px-3 py-2">
-      <AccountBadge icon={props.account.icon} color={props.account.color} />
+      <AccountBadge
+        preset={props.account.preset}
+        icon={props.account.icon}
+        color={props.account.color}
+      />
       <span class="flex flex-1 flex-col">
         <span>{props.account.name}</span>
         <span class="text-xs text-(--ui-muted-foreground)">{props.account.currency}</span>
@@ -99,6 +96,7 @@ function Accounts() {
       <div class="flex items-center justify-between">
         <h1 class="text-2xl font-semibold">Accounts</h1>
         <Button data-variant="solid" onClick={() => vm.openAdd()}>
+          <PlusIcon />
           Add account
         </Button>
       </div>
@@ -113,12 +111,15 @@ function Accounts() {
             {(account) => (
               <AccountRow account={account}>
                 <Button disabled={vm.pending()} onClick={() => vm.openAdjust(account)}>
+                  <SlidersHorizontalIcon />
                   Adjust balance
                 </Button>
                 <Button disabled={vm.pending()} onClick={() => vm.openEdit(account)}>
+                  <PencilIcon />
                   Edit
                 </Button>
                 <Button disabled={vm.pending()} onClick={() => vm.openRemove(account)}>
+                  <TrashIcon />
                   Remove
                 </Button>
               </AccountRow>
@@ -137,6 +138,7 @@ function Accounts() {
               {(account) => (
                 <AccountRow account={account}>
                   <Button disabled={vm.pending()} onClick={() => vm.restore(account)}>
+                    <RotateCcwIcon />
                     Restore
                   </Button>
                 </AccountRow>
@@ -164,17 +166,15 @@ function Accounts() {
             }}
           >
             <DialogTitle>{vm.editedAccount() ? 'Edit account' : 'Add account'}</DialogTitle>
-            <Field>
-              <FieldLabel>Type</FieldLabel>
-              <SegmentedControl
-                value={vm.lookMode()}
-                onValueChange={(mode) => mode && vm.setLookMode(mode)}
-              >
-                <SegmentedControlIndicator />
-                <SegmentedControlItem value="preset">Bank or e-wallet</SegmentedControlItem>
-                <SegmentedControlItem value="custom">Custom</SegmentedControlItem>
-              </SegmentedControl>
-            </Field>
+            <SegmentedControl
+              aria-label="Account type"
+              value={vm.lookMode()}
+              onValueChange={(mode) => mode && vm.setLookMode(mode)}
+            >
+              <SegmentedControlIndicator />
+              <SegmentedControlItem value="preset">Bank or e-wallet</SegmentedControlItem>
+              <SegmentedControlItem value="custom">Custom</SegmentedControlItem>
+            </SegmentedControl>
 
             <Show
               when={vm.lookMode() === 'preset'}
@@ -201,7 +201,7 @@ function Accounts() {
                         {(icon) => (
                           <Radio
                             value={icon}
-                            aria-label={iconLabels[icon]}
+                            aria-label={accountIconLabels[icon]}
                             class="size-10 rounded-md text-(--ui-foreground) data-checked:bg-(--ui-primary) data-checked:text-(--ui-primary-foreground)"
                           >
                             <AccountIconGlyph icon={icon} />
@@ -225,7 +225,7 @@ function Accounts() {
                         {(color) => (
                           <Radio
                             value={color}
-                            aria-label={colorNames[color]}
+                            aria-label={accountColorNames[color]}
                             class="size-8 border-0 outline-offset-2 data-checked:outline-2 data-checked:outline-(--ui-foreground)"
                             style={{ 'background-color': color }}
                           />
@@ -237,14 +237,15 @@ function Accounts() {
               }
             >
               <Field>
-                <FieldLabel>Bank, e-wallet or cash</FieldLabel>
                 <Select
                   name="preset"
+                  aria-label="Bank, e-wallet or cash"
                   required
-                  placeholder="Choose one"
+                  placeholder="Choose bank, e-wallet or cash"
                   defaultValue={vm.editedAccount()?.preset ?? undefined}
                 >
                   <SelectTrigger>
+                    <SelectValueIcon />
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -253,7 +254,19 @@ function Accounts() {
                         <SelectGroup>
                           <SelectGroupLabel>{group.label}</SelectGroupLabel>
                           <For each={group.items}>
-                            {(preset) => <SelectItem value={preset.id}>{preset.name}</SelectItem>}
+                            {(preset) => (
+                              <SelectItem value={preset.id}>
+                                <SelectItemIcon>
+                                  <AccountBadge
+                                    size="sm"
+                                    preset={preset.id}
+                                    icon={preset.icon}
+                                    color={preset.color}
+                                  />
+                                </SelectItemIcon>
+                                {preset.name}
+                              </SelectItem>
+                            )}
                           </For>
                         </SelectGroup>
                       )}
@@ -325,12 +338,11 @@ function Accounts() {
                 }}
               >
                 <DialogTitle>Adjust {account.name}</DialogTitle>
-                <DialogDescription>
-                  Enter the Balance your bank or wallet shows. Finn records the difference as an
-                  Adjustment, which Period totals leave out.
-                </DialogDescription>
                 <Field>
-                  <FieldLabel>Balance now</FieldLabel>
+                  <FieldLabelWithHelp
+                    label="Balance now"
+                    help="Records the difference as an Adjustment, left out of Period totals."
+                  />
                   <MoneyInput
                     name="balance"
                     required

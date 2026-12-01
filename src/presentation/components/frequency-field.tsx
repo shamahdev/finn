@@ -63,29 +63,28 @@ export function FrequencyField(props: { defaultFrequency: Frequency }) {
           </>
         }
       >
-        <div class="flex items-end gap-2">
-          <Field class="w-28">
-            <FieldLabel>Every</FieldLabel>
-            <NumberInput
-              name="frequencyEvery"
-              required
-              min={1}
-              max={366}
-              defaultValue={props.defaultFrequency.every}
-            >
-              <NumberInputGroup class="w-full">
-                <NumberInputControl class="w-full" />
-              </NumberInputGroup>
-            </NumberInput>
-          </Field>
-          <Field class="flex-1">
-            <FieldLabel>Unit</FieldLabel>
+        <div class="flex items-center gap-2">
+          <span class="text-sm">Every</span>
+          <NumberInput
+            name="frequencyEvery"
+            required
+            min={1}
+            max={366}
+            defaultValue={props.defaultFrequency.every}
+            class="w-24"
+          >
+            <NumberInputGroup class="w-full">
+              <NumberInputControl aria-label="Repeat interval" class="w-full" />
+            </NumberInputGroup>
+          </NumberInput>
+          <div class="flex-1">
             <Select
               name="frequencyUnit"
+              aria-label="Repeat unit"
               value={unit()}
               onValueChange={(next) => next && setUnit(next)}
             >
-              <SelectTrigger>
+              <SelectTrigger class="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -94,7 +93,7 @@ export function FrequencyField(props: { defaultFrequency: Frequency }) {
                 </For>
               </SelectContent>
             </Select>
-          </Field>
+          </div>
         </div>
       </Show>
     </>

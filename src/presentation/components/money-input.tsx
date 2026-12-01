@@ -16,6 +16,7 @@ export function MoneyInput(props: {
   defaultMinorUnits?: number | undefined;
   required?: boolean;
   min?: number;
+  ariaLabel?: string;
   onMinorUnitsChange?: (minor: number | null) => void;
 }) {
   return (
@@ -36,7 +37,7 @@ export function MoneyInput(props: {
       }
     >
       <NumberInputGroup class="w-full">
-        <NumberInputControl class="w-full" />
+        <NumberInputControl aria-label={props.ariaLabel} class="w-full" />
       </NumberInputGroup>
     </NumberInput>
   );

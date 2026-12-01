@@ -16,9 +16,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ui-sdk/solid/select';
-import { For, Show } from 'solid-js';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/solid/tooltip';
+import { For, Show, createSignal } from 'solid-js';
 
 import { FormMessage } from '../components/form-message';
+import { HelpTooltip } from '../components/help-tooltip';
+import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from '../components/icons';
 import type { getPersonalKeys } from './personal-keys.functions';
 import { createPersonalKeysViewModel } from './personal-keys.view-model';
 
@@ -29,17 +32,19 @@ const day = (iso: string) =>
 
 export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> }) {
   const vm = createPersonalKeysViewModel();
+  const [copied, setCopied] = createSignal(false);
 
   return (
     <section class="flex flex-col gap-3" aria-labelledby="keys-heading">
-      <h2 id="keys-heading" class="text-lg font-semibold">
-        Personal keys
-      </h2>
-      <p class="text-sm text-(--ui-muted-foreground)">
-        A Personal key lets an agent or script act as you without signing in. Send it in the
-        x-api-key header; calls that change data also need an Origin header with the address of this
-        site. A key cannot create or revoke keys.
-      </p>
+      <div class="flex items-center gap-1.5">
+        <h2 id="keys-heading" class="text-lg font-semibold">
+          Personal keys
+        </h2>
+        <HelpTooltip label="About personal keys">
+          Lets an agent or script act as you via the x-api-key header (mutations also need Origin).
+          A key cannot create or revoke keys.
+        </HelpTooltip>
+      </div>
       <Show when={props.keys.length > 0}>
         <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
           <For each={props.keys}>
@@ -57,6 +62,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
                   disabled={vm.pending()}
                   onClick={() => vm.openRevoke({ id: key.id, name: key.name })}
                 >
+                  <TrashIcon />
                   Revoke
                 </Button>
               </li>
@@ -103,6 +109,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
           </Select>
         </Field>
         <Button type="submit" disabled={vm.pending()}>
+          <PlusIcon />
           Create key
         </Button>
       </form>
@@ -112,6 +119,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
         open={vm.created() !== null}
         onOpenChange={(open) => {
           if (!open) {
+            setCopied(false);
             vm.dismissCreated();
           }
         }}
@@ -123,10 +131,34 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
             <DialogDescription>
               Finn stores only a hash of it, so this is the only time it is shown.
             </DialogDescription>
-            <Field>
-              <FieldLabel>Personal key</FieldLabel>
-              <Input readonly value={vm.created() ?? ''} class="font-mono" />
-            </Field>
+            <div class="flex items-center gap-2">
+              <Input
+                readonly
+                aria-label="Personal key"
+                value={vm.created() ?? ''}
+                class="flex-1 font-mono"
+              />
+              <Tooltip
+                closeOnPress={false}
+                onOpenChangeComplete={(open) => !open && setCopied(false)}
+              >
+                <TooltipTrigger
+                  aria-label={copied() ? 'Copied' : 'Copy personal key'}
+                  onClick={() => {
+                    const value = vm.created();
+                    if (value) {
+                      void navigator.clipboard?.writeText(value).catch(() => {});
+                      setCopied(true);
+                    }
+                  }}
+                >
+                  <Show when={copied()} fallback={<CopyIcon />}>
+                    <CheckIcon />
+                  </Show>
+                </TooltipTrigger>
+                <TooltipContent>{copied() ? 'Copied' : 'Copy'}</TooltipContent>
+              </Tooltip>
+            </div>
             <div class="flex justify-end">
               <DialogClose data-variant="solid">Done</DialogClose>
             </div>

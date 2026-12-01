@@ -32,13 +32,36 @@ export const accountColors = [
 export type AccountColor = (typeof accountColors)[number];
 export const isAccountColor = isOneOf(accountColors);
 
+export const accountIconLabels: Record<AccountIcon, string> = {
+  bank: 'Bank',
+  wallet: 'Wallet',
+  cash: 'Cash',
+  card: 'Card',
+  phone: 'Phone',
+  'piggy-bank': 'Piggy bank',
+  briefcase: 'Briefcase',
+  gift: 'Gift',
+};
+
+export const accountColorNames: Record<AccountColor, string> = {
+  '#2563eb': 'Blue',
+  '#0891b2': 'Cyan',
+  '#059669': 'Green',
+  '#65a30d': 'Lime',
+  '#d97706': 'Amber',
+  '#dc2626': 'Red',
+  '#db2777': 'Pink',
+  '#7c3aed': 'Violet',
+  '#475569': 'Slate',
+};
+
 type PresetDefinition = {
   readonly name: string;
   readonly icon: AccountIcon;
   readonly color: string;
 };
 
-// Ready-made Accounts. Colours approximate each brand; Finn shows no logos.
+// Ready-made Accounts. Colours approximate each brand.
 const presetDefinitions = {
   bca: { name: 'BCA', icon: 'bank', color: '#0060af' },
   mandiri: { name: 'Mandiri', icon: 'bank', color: '#003d79' },

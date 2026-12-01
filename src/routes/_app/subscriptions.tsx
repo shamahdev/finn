@@ -8,7 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
 import {
@@ -20,15 +20,20 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectItemIcon,
   SelectTrigger,
   SelectValue,
+  SelectValueIcon,
 } from '@ui-sdk/solid/select';
 import { For, Show } from 'solid-js';
 
 import { currencies, formatMoney } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
+import { AccountBadge } from '../../presentation/components/account-badge';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FrequencyField } from '../../presentation/components/frequency-field';
+import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
+import { PencilIcon, PlusIcon, TrashIcon } from '../../presentation/components/icons';
 import { MoneyInput } from '../../presentation/components/money-input';
 import { getSubscriptionsPage } from '../../presentation/subscriptions/subscriptions.functions';
 import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
@@ -52,19 +57,21 @@ function Subscriptions() {
   return (
     <div class="flex flex-col gap-8">
       <div class="flex items-center justify-between">
-        <h1 class="text-2xl font-semibold">Subscriptions</h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-2xl font-semibold">Subscriptions</h1>
+          <HelpTooltip label="About subscriptions">
+            Recorded as an Expense on each due date at midnight in Jakarta.
+          </HelpTooltip>
+        </div>
         <Button
           data-variant="solid"
           disabled={page().accounts.every((a) => a.archived)}
           onClick={() => vm.openNew()}
         >
+          <PlusIcon />
           Add subscription
         </Button>
       </div>
-      <p class="text-sm text-(--ui-muted-foreground)">
-        Finn records each Subscription as an Expense on its due date, every day at midnight in
-        Jakarta.
-      </p>
       <FormMessage error={vm.editing() || vm.deleting() ? '' : vm.error()} />
 
       <Show when={page().subscriptions.length > 0} fallback={<p>No Subscriptions yet.</p>}>
@@ -84,9 +91,11 @@ function Subscriptions() {
                   {formatMoney(subscription.charge, subscription.currency)}
                 </span>
                 <Button disabled={vm.pending()} onClick={() => vm.openEdit(subscription)}>
+                  <PencilIcon />
                   Edit
                 </Button>
                 <Button disabled={vm.pending()} onClick={() => vm.openDelete(subscription)}>
+                  <TrashIcon />
                   Delete
                 </Button>
               </li>
@@ -132,12 +141,21 @@ function Subscriptions() {
                 defaultValue={vm.edited()?.accountId}
               >
                 <SelectTrigger>
+                  <SelectValueIcon />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <For each={vm.accountChoices()}>
                     {(account) => (
                       <SelectItem value={account.id}>
+                        <SelectItemIcon>
+                          <AccountBadge
+                            size="sm"
+                            preset={account.preset}
+                            icon={account.icon}
+                            color={account.color}
+                          />
+                        </SelectItemIcon>
                         {account.name} ({account.currency})
                       </SelectItem>
                     )}
@@ -164,7 +182,10 @@ function Subscriptions() {
               </Select>
             </Field>
             <Field>
-              <FieldLabel>Price currency</FieldLabel>
+              <FieldLabelWithHelp
+                label="Price currency"
+                help="A USD price paid from an IDR Account is converted at the Exchange rate on its due date."
+              />
               <Select value={vm.currency()} onValueChange={(next) => next && vm.setCurrency(next)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -175,10 +196,6 @@ function Subscriptions() {
                   </For>
                 </SelectContent>
               </Select>
-              <FieldDescription>
-                A USD price paid from an IDR Account is converted at the Exchange rate on its due
-                date.
-              </FieldDescription>
             </Field>
             <Show when={vm.currency()} keyed>
               {(currency) => (
@@ -194,7 +211,7 @@ function Subscriptions() {
                     />
                   </Field>
                   <Field>
-                    <FieldLabel>Tax</FieldLabel>
+                    <FieldLabelWithHelp label="Tax" help="Indonesian VAT (PPN) is 11%." />
                     <SegmentedControl
                       value={vm.taxKind()}
                       onValueChange={(next) => next && vm.setTaxKind(next)}
@@ -208,9 +225,9 @@ function Subscriptions() {
                     when={vm.taxKind() === 'percent'}
                     fallback={
                       <Field>
-                        <FieldLabel>Tax amount</FieldLabel>
                         <MoneyInput
                           name="taxAmount"
+                          ariaLabel="Tax amount"
                           min={0}
                           currency={currency}
                           defaultMinorUnits={(() => {
@@ -222,7 +239,6 @@ function Subscriptions() {
                     }
                   >
                     <Field>
-                      <FieldLabel>Tax percentage</FieldLabel>
                       <NumberInput
                         name="taxPercent"
                         min={0}
@@ -236,10 +252,9 @@ function Subscriptions() {
                         })()}
                       >
                         <NumberInputGroup class="w-full">
-                          <NumberInputControl class="w-full" />
+                          <NumberInputControl aria-label="Tax percentage" class="w-full" />
                         </NumberInputGroup>
                       </NumberInput>
-                      <FieldDescription>Indonesian VAT (PPN) is 11%.</FieldDescription>
                     </Field>
                   </Show>
                 </>
@@ -253,11 +268,11 @@ function Subscriptions() {
               )}
             </Show>
             <Field name="start">
-              <FieldLabel>First due date</FieldLabel>
+              <FieldLabelWithHelp
+                label="First due date"
+                help="Due dates are recorded from today on. Earlier ones are not backfilled."
+              />
               <Input type="date" required defaultValue={vm.edited()?.start ?? page().today} />
-              <FieldDescription>
-                Finn records due dates from today on. It does not fill in earlier ones.
-              </FieldDescription>
             </Field>
             <Field name="end">
               <FieldLabel>End date (optional)</FieldLabel>

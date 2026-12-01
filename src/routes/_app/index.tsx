@@ -7,6 +7,7 @@ import { formatMoney } from '../../domain/money/amounts';
 import { periodLabel } from '../../domain/period/period';
 import { AccountBadge } from '../../presentation/components/account-badge';
 import { FormMessage } from '../../presentation/components/form-message';
+import { LogOutIcon } from '../../presentation/components/icons';
 import { getHome } from '../../presentation/home/home.functions';
 import { createHomeViewModel } from '../../presentation/home/home.view-model';
 
@@ -80,6 +81,7 @@ function Home() {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-2xl font-semibold">Hi, {context().user.name}</h1>
         <Button disabled={vm.pending()} onClick={() => vm.signOut()}>
+          <LogOutIcon />
           Sign out
         </Button>
       </div>
@@ -102,7 +104,11 @@ function Home() {
               <For each={home().accounts}>
                 {(account) => (
                   <li class="flex items-center gap-2">
-                    <AccountBadge icon={account.icon} color={account.color} />
+                    <AccountBadge
+                      preset={account.preset}
+                      icon={account.icon}
+                      color={account.color}
+                    />
                     <span class="flex-1">{account.name}</span>
                     <span class="tabular-nums">
                       {formatMoney(account.balance, account.currency)}

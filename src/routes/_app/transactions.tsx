@@ -8,7 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import {
   SegmentedControl,
@@ -19,13 +19,24 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectItemIcon,
   SelectTrigger,
   SelectValue,
+  SelectValueIcon,
 } from '@ui-sdk/solid/select';
 import { For, Show } from 'solid-js';
 
 import { formatMoney } from '../../domain/money/amounts';
+import { AccountBadge } from '../../presentation/components/account-badge';
 import { FormMessage } from '../../presentation/components/form-message';
+import { FieldLabelWithHelp } from '../../presentation/components/help-tooltip';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from '../../presentation/components/icons';
 import { MoneyInput } from '../../presentation/components/money-input';
 import { getTransactionsPage } from '../../presentation/transactions/transactions.functions';
 import { createTransactionsViewModel } from '../../presentation/transactions/transactions.view-model';
@@ -78,7 +89,7 @@ function Transactions() {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
           <Button aria-label="Previous Period" onClick={() => vm.goToPeriod(-1)}>
-            ‹
+            <ChevronLeftIcon />
           </Button>
           <div class="flex flex-col">
             <h1 class="text-2xl font-semibold">{vm.label()}</h1>
@@ -87,7 +98,7 @@ function Transactions() {
             </p>
           </div>
           <Button aria-label="Next Period" onClick={() => vm.goToPeriod(1)}>
-            ›
+            <ChevronRightIcon />
           </Button>
         </div>
         <Button
@@ -95,6 +106,7 @@ function Transactions() {
           disabled={page().accounts.every((a) => a.archived)}
           onClick={() => vm.openNew()}
         >
+          <PlusIcon />
           Record transaction
         </Button>
       </div>
@@ -178,9 +190,11 @@ function Transactions() {
                     }
                   >
                     <Button disabled={vm.pending()} onClick={() => vm.openEdit(transaction)}>
+                      <PencilIcon />
                       Edit
                     </Button>
                     <Button disabled={vm.pending()} onClick={() => vm.openDelete(transaction)}>
+                      <TrashIcon />
                       Delete
                     </Button>
                   </Show>
@@ -216,30 +230,30 @@ function Transactions() {
               when={vm.editedTransaction()?.kind !== 'adjustment'}
               fallback={
                 <Field>
-                  <FieldLabel>Change to the Balance</FieldLabel>
+                  <FieldLabelWithHelp
+                    label="Change to the Balance"
+                    help="Use a negative amount to lower the Balance."
+                  />
                   <MoneyInput
                     name="amount"
                     required
                     currency={vm.currencyOf(vm.accountId())}
                     defaultMinorUnits={vm.editedTransaction()?.amount}
                   />
-                  <FieldDescription>A negative amount lowers the Balance.</FieldDescription>
                 </Field>
               }
             >
-              <Field>
-                <FieldLabel>Kind</FieldLabel>
-                <SegmentedControl
-                  value={vm.kind()}
-                  disabled={vm.editedTransaction() !== null}
-                  onValueChange={(next) => next && vm.setKind(next)}
-                >
-                  <SegmentedControlIndicator />
-                  <SegmentedControlItem value="expense">Expense</SegmentedControlItem>
-                  <SegmentedControlItem value="income">Income</SegmentedControlItem>
-                  <SegmentedControlItem value="transfer">Transfer</SegmentedControlItem>
-                </SegmentedControl>
-              </Field>
+              <SegmentedControl
+                aria-label="Transaction kind"
+                value={vm.kind()}
+                disabled={vm.editedTransaction() !== null}
+                onValueChange={(next) => next && vm.setKind(next)}
+              >
+                <SegmentedControlIndicator />
+                <SegmentedControlItem value="expense">Expense</SegmentedControlItem>
+                <SegmentedControlItem value="income">Income</SegmentedControlItem>
+                <SegmentedControlItem value="transfer">Transfer</SegmentedControlItem>
+              </SegmentedControl>
 
               <Field>
                 <FieldLabel>{vm.kind() === 'transfer' ? 'From' : 'Account'}</FieldLabel>
@@ -249,12 +263,21 @@ function Transactions() {
                   onValueChange={(next) => vm.setAccountId(next)}
                 >
                   <SelectTrigger>
+                    <SelectValueIcon />
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <For each={vm.accountChoices()}>
                       {(account) => (
                         <SelectItem value={account.id}>
+                          <SelectItemIcon>
+                            <AccountBadge
+                              size="sm"
+                              preset={account.preset}
+                              icon={account.icon}
+                              color={account.color}
+                            />
+                          </SelectItemIcon>
                           {account.name} ({account.currency})
                         </SelectItem>
                       )}
@@ -303,12 +326,21 @@ function Transactions() {
                     onValueChange={(next) => vm.setToAccountId(next)}
                   >
                     <SelectTrigger>
+                      <SelectValueIcon />
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <For each={vm.accountChoices()}>
                         {(account) => (
                           <SelectItem value={account.id}>
+                            <SelectItemIcon>
+                              <AccountBadge
+                                size="sm"
+                                preset={account.preset}
+                                icon={account.icon}
+                                color={account.color}
+                              />
+                            </SelectItemIcon>
                             {account.name} ({account.currency})
                           </SelectItem>
                         )}
@@ -336,7 +368,10 @@ function Transactions() {
 
               <Show when={vm.crossCurrency()}>
                 <Field>
-                  <FieldLabel>Amount received</FieldLabel>
+                  <FieldLabelWithHelp
+                    label="Amount received"
+                    help="Prefilled from the latest Exchange rate. Change it to match what the bank paid."
+                  />
                   <Show when={vm.receivedDefault()} keyed>
                     {(received) => (
                       <MoneyInput
@@ -348,15 +383,15 @@ function Transactions() {
                       />
                     )}
                   </Show>
-                  <FieldDescription>
-                    Filled in from the latest Exchange rate. Change it to what the bank paid.
-                  </FieldDescription>
                 </Field>
               </Show>
 
               <Show when={vm.kind() === 'transfer'}>
                 <Field>
-                  <FieldLabel>Fee</FieldLabel>
+                  <FieldLabelWithHelp
+                    label="Fee"
+                    help="Recorded as an Expense in Admin Fees on the sending Account."
+                  />
                   <Show when={vm.currencyOf(vm.accountId())} keyed>
                     {(currency) => (
                       <MoneyInput
@@ -370,9 +405,6 @@ function Transactions() {
                       />
                     )}
                   </Show>
-                  <FieldDescription>
-                    Recorded as an Expense in Admin Fees on the sending Account.
-                  </FieldDescription>
                 </Field>
               </Show>
             </Show>

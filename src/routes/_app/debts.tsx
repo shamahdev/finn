@@ -8,7 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
 import {
@@ -22,18 +22,37 @@ import {
   SelectGroup,
   SelectGroupLabel,
   SelectItem,
+  SelectItemIcon,
   SelectTrigger,
   SelectValue,
+  SelectValueIcon,
 } from '@ui-sdk/solid/select';
 import { For, Show } from 'solid-js';
 
-import { accountColors, accountIcons } from '../../domain/account/account-presets';
+import {
+  accountColorNames,
+  accountColors,
+  accountIconLabels,
+  accountIcons,
+} from '../../domain/account/account-presets';
 import { lenderPresets } from '../../domain/debt/debt-terms';
 import { currencies, formatMoney } from '../../domain/money/amounts';
+import {
+  AccountBadge,
+  AccountIconGlyph,
+  LenderBadge,
+} from '../../presentation/components/account-badge';
+import { FormMessage } from '../../presentation/components/form-message';
+import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
+import {
+  HandCoinsIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  TrashIcon,
+} from '../../presentation/components/icons';
+import { MoneyInput } from '../../presentation/components/money-input';
 import { getDebtsPage } from '../../presentation/debts/debts.functions';
 import { createDebtsViewModel } from '../../presentation/debts/debts.view-model';
-import { FormMessage } from '../../presentation/components/form-message';
-import { MoneyInput } from '../../presentation/components/money-input';
 
 export const Route = createFileRoute('/_app/debts')({
   head: () => ({ meta: [{ title: 'Debts · Finn' }] }),
@@ -58,6 +77,7 @@ const lenderGroups = [
 function PercentInput(props: {
   name: string;
   defaultValue: number;
+  ariaLabel?: string;
   onChange?: (value: number | null) => void;
 }) {
   return (
@@ -72,7 +92,7 @@ function PercentInput(props: {
       onValueChange={(value) => props.onChange?.(value)}
     >
       <NumberInputGroup class="w-full">
-        <NumberInputControl class="w-full" />
+        <NumberInputControl aria-label={props.ariaLabel} class="w-full" />
       </NumberInputGroup>
     </NumberInput>
   );
@@ -87,19 +107,22 @@ function Debts() {
       <div class="flex items-center justify-between">
         <h1 class="text-2xl font-semibold">Debts</h1>
         <Button data-variant="solid" onClick={() => vm.openAdd()}>
+          <PlusIcon />
           Add debt
         </Button>
       </div>
-      <p>
-        Net worth:{' '}
-        <strong class="tabular-nums">
-          {page().view.netWorth === null
-            ? 'unknown until Finn has an IDR/USD Exchange rate'
-            : formatMoney(page().view.netWorth ?? 0, 'IDR')}
-        </strong>
-        <span class="block text-sm text-(--ui-muted-foreground)">
-          Account Balances minus Remaining debt, with USD at the latest Exchange rate.
+      <p class="flex items-center gap-1.5">
+        <span>
+          Net worth:{' '}
+          <strong class="tabular-nums">
+            {page().view.netWorth === null
+              ? 'unknown until Finn has an IDR/USD Exchange rate'
+              : formatMoney(page().view.netWorth ?? 0, 'IDR')}
+          </strong>
         </span>
+        <HelpTooltip label="About net worth">
+          Account Balances minus Remaining debt, with USD converted at the latest Exchange rate.
+        </HelpTooltip>
       </p>
       <FormMessage error={vm.adding() || vm.paying() || vm.deleting() ? '' : vm.error()} />
 
@@ -153,19 +176,23 @@ function Debts() {
             {(debt) => (
               <article class="flex flex-col gap-2 rounded-lg border border-(--ui-border) p-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="font-semibold">
-                    {debt.name}
-                    <Show when={debt.overdue > 0}>
-                      <strong class="ms-2 text-sm text-(--ui-destructive)">
-                        {debt.overdue} overdue
-                      </strong>
-                    </Show>
-                  </h3>
+                  <div class="flex items-center gap-3">
+                    <LenderBadge lender={debt.lender} />
+                    <h3 class="font-semibold">
+                      {debt.name}
+                      <Show when={debt.overdue > 0}>
+                        <strong class="ms-2 text-sm text-(--ui-destructive)">
+                          {debt.overdue} overdue
+                        </strong>
+                      </Show>
+                    </h3>
+                  </div>
                   <span class="text-sm tabular-nums">
                     {formatMoney(debt.remaining, debt.currency)} left of{' '}
                     {formatMoney(debt.total, debt.currency)}
                   </span>
                   <Button disabled={vm.pending()} onClick={() => vm.openDelete(debt)}>
+                    <TrashIcon />
                     Delete
                   </Button>
                 </div>
@@ -180,13 +207,14 @@ function Debts() {
                         </span>
                         <Show
                           when={installment.paidBy === null}
-                          fallback={<span class="w-16 text-end">Paid</span>}
+                          fallback={<span class="w-20 text-end">Paid</span>}
                         >
                           <Button
-                            class="w-16"
+                            class="w-20"
                             disabled={vm.pending()}
                             onClick={() => vm.openPay(debt, installment)}
                           >
+                            <HandCoinsIcon />
                             Pay
                           </Button>
                         </Show>
@@ -218,14 +246,14 @@ function Debts() {
             }}
           >
             <DialogTitle>Add debt</DialogTitle>
-            <DialogDescription>
-              A Debt is not an Account, and taking one on is not a Transaction. Preset rates and
-              fees are starting values: check them against your contract.
-            </DialogDescription>
             <Field>
-              <FieldLabel>Lender</FieldLabel>
+              <FieldLabelWithHelp
+                label="Lender"
+                help="A Debt is not an Account, and taking one on is not a Transaction. Preset terms are starting values; check them against your contract."
+              />
               <Select value={vm.lenderId()} onValueChange={(next) => next && vm.chooseLender(next)}>
                 <SelectTrigger>
+                  <SelectValueIcon />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -234,12 +262,24 @@ function Debts() {
                       <SelectGroup>
                         <SelectGroupLabel>{group.label}</SelectGroupLabel>
                         <For each={group.items}>
-                          {(preset) => <SelectItem value={preset.id}>{preset.name}</SelectItem>}
+                          {(preset) => (
+                            <SelectItem value={preset.id}>
+                              <SelectItemIcon>
+                                <LenderBadge size="sm" lender={{ preset: preset.id }} />
+                              </SelectItemIcon>
+                              {preset.name}
+                            </SelectItem>
+                          )}
                         </For>
                       </SelectGroup>
                     )}
                   </For>
-                  <SelectItem value="custom">Custom lender</SelectItem>
+                  <SelectItem value="custom">
+                    <SelectItemIcon>
+                      <SlidersHorizontalIcon class="size-4" />
+                    </SelectItemIcon>
+                    Custom lender
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </Field>
@@ -254,11 +294,19 @@ function Debts() {
                   <FieldLabel>Icon</FieldLabel>
                   <Select name="icon" defaultValue="wallet">
                     <SelectTrigger>
+                      <SelectValueIcon />
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <For each={accountIcons}>
-                        {(icon) => <SelectItem value={icon}>{icon}</SelectItem>}
+                        {(icon) => (
+                          <SelectItem value={icon}>
+                            <SelectItemIcon>
+                              <AccountIconGlyph icon={icon} class="size-4" />
+                            </SelectItemIcon>
+                            {accountIconLabels[icon]}
+                          </SelectItem>
+                        )}
                       </For>
                     </SelectContent>
                   </Select>
@@ -267,17 +315,20 @@ function Debts() {
                   <FieldLabel>Colour</FieldLabel>
                   <Select name="color" defaultValue={accountColors[8]}>
                     <SelectTrigger>
+                      <SelectValueIcon />
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <For each={accountColors}>
                         {(color) => (
                           <SelectItem value={color}>
-                            <span
-                              class="inline-block size-3 rounded-full"
-                              style={{ 'background-color': color }}
-                            />{' '}
-                            {color}
+                            <SelectItemIcon>
+                              <span
+                                class="inline-block size-3.5 rounded-full"
+                                style={{ 'background-color': color }}
+                              />
+                            </SelectItemIcon>
+                            {accountColorNames[color]}
                           </SelectItem>
                         )}
                       </For>
@@ -322,7 +373,10 @@ function Debts() {
                       />
                     </Field>
                     <Field class="flex-1">
-                      <FieldLabel>Tenor (months)</FieldLabel>
+                      <FieldLabelWithHelp
+                        label="Tenor (months)"
+                        help={`Usual: ${form.terms.tenors.join(', ')}. One time is 1.`}
+                      />
                       <NumberInput
                         name="tenor"
                         required
@@ -335,13 +389,13 @@ function Debts() {
                           <NumberInputControl class="w-full" />
                         </NumberInputGroup>
                       </NumberInput>
-                      <FieldDescription>
-                        Usual: {form.terms.tenors.join(', ')}. One time is 1.
-                      </FieldDescription>
                     </Field>
                   </div>
                   <Field>
-                    <FieldLabel>Admin fee</FieldLabel>
+                    <FieldLabelWithHelp
+                      label="Admin fee"
+                      help="Taken from the amount you receive."
+                    />
                     <SegmentedControl
                       value={vm.feeKind()}
                       onValueChange={(next) => next && vm.setFeeKind(next)}
@@ -355,9 +409,9 @@ function Debts() {
                     when={vm.feeKind() === 'percent'}
                     fallback={
                       <Field>
-                        <FieldLabel>Admin fee amount</FieldLabel>
                         <MoneyInput
                           name="adminFeeAmount"
+                          ariaLabel="Admin fee amount"
                           min={0}
                           currency={form.currency}
                           defaultMinorUnits={form.feeAmount}
@@ -366,9 +420,11 @@ function Debts() {
                     }
                   >
                     <Field>
-                      <FieldLabel>Admin fee percentage</FieldLabel>
-                      <PercentInput name="adminFeePercent" defaultValue={form.feePercent} />
-                      <FieldDescription>Taken from the amount you receive.</FieldDescription>
+                      <PercentInput
+                        name="adminFeePercent"
+                        ariaLabel="Admin fee percentage"
+                        defaultValue={form.feePercent}
+                      />
                     </Field>
                   </Show>
                   <Field>
@@ -399,7 +455,10 @@ function Debts() {
               </Field>
             </div>
             <Field>
-              <FieldLabel>Installment</FieldLabel>
+              <FieldLabelWithHelp
+                label="Installment"
+                help="(principal + principal × rate × tenor) ÷ tenor + monthly fee. Change it to match your bill."
+              />
               <Show when={vm.installmentDefault()} keyed>
                 {(suggested) => (
                   <MoneyInput
@@ -410,15 +469,15 @@ function Debts() {
                   />
                 )}
               </Show>
-              <FieldDescription>
-                (principal + principal × rate × tenor) ÷ tenor + monthly fee. Change it to match
-                your bill.
-              </FieldDescription>
             </Field>
             <Field>
-              <FieldLabel>Disbursed to (optional)</FieldLabel>
+              <FieldLabelWithHelp
+                label="Disbursed to (optional)"
+                help="For a cash loan: records the principal minus the admin fee as an Income in Loan Disbursement."
+              />
               <Select name="disbursedTo" defaultValue="none">
                 <SelectTrigger>
+                  <SelectValueIcon />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -426,16 +485,20 @@ function Debts() {
                   <For each={vm.usableAccounts()}>
                     {(account) => (
                       <SelectItem value={account.id}>
+                        <SelectItemIcon>
+                          <AccountBadge
+                            size="sm"
+                            preset={account.preset}
+                            icon={account.icon}
+                            color={account.color}
+                          />
+                        </SelectItemIcon>
                         {account.name} ({account.currency})
                       </SelectItem>
                     )}
                   </For>
                 </SelectContent>
               </Select>
-              <FieldDescription>
-                For a cash loan: records the principal minus the admin fee as an Income in Loan
-                Disbursement.
-              </FieldDescription>
             </Field>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
@@ -478,12 +541,21 @@ function Debts() {
                   <FieldLabel>Pay from</FieldLabel>
                   <Select name="accountId" required placeholder="Choose an Account">
                     <SelectTrigger>
+                      <SelectValueIcon />
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <For each={vm.usableAccounts()}>
                         {(account) => (
                           <SelectItem value={account.id}>
+                            <SelectItemIcon>
+                              <AccountBadge
+                                size="sm"
+                                preset={account.preset}
+                                icon={account.icon}
+                                color={account.color}
+                              />
+                            </SelectItemIcon>
                             {account.name} ({account.currency})
                           </SelectItem>
                         )}
