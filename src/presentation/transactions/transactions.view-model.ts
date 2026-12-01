@@ -101,9 +101,9 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     page().view.transactions.find((t) => t.kind === 'expense' && t.transferId === transfer.id)
       ?.amount ?? 0;
 
-  const openNew = () => {
+  const openNew = (initialKind: RecordKind = 'expense') => {
     const first = firstUsable(page().accounts);
-    setKind('expense');
+    setKind(initialKind);
     setAccountId(first);
     setToAccountId(firstUsable(page().accounts, first ?? undefined));
     setAmount(null);

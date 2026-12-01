@@ -34,7 +34,7 @@ import {
   SelectValue,
   SelectValueIcon,
 } from '@ui-sdk/solid/select';
-import { For, Show } from 'solid-js';
+import { For, Show, createEffect } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
 import {
@@ -61,7 +61,13 @@ import {
 } from '../../presentation/components/icons';
 import { CurrencyMoneyInput, MoneyInput } from '../../presentation/components/money-input';
 
+type QuickCreateSearch = {
+  new?: '1';
+};
+
 export const Route = createFileRoute('/_app/accounts')({
+  validateSearch: (search: { new?: unknown }): QuickCreateSearch =>
+    search.new === '1' || search.new === true ? { new: '1' } : {},
   head: () => ({ meta: [{ title: 'Accounts' }] }),
   loader: () => getAccountsPage(),
   component: Accounts,
@@ -99,7 +105,19 @@ function AccountRow(props: ParentProps<{ account: AccountView }>) {
 }
 
 function Accounts() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const vm = createAccountsViewModel(Route.useLoaderData());
+
+  createEffect(
+    () => search().new,
+    (requested) => {
+      if (requested === '1') {
+        vm.openAdd();
+        void navigate({ search: {}, replace: true });
+      }
+    },
+  );
 
   return (
     <div class="flex flex-col gap-8">

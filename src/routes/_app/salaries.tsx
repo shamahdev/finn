@@ -29,7 +29,7 @@ import {
   SelectValueIcon,
 } from '@ui-sdk/solid/select';
 import { Switch, SwitchThumb } from '@ui-sdk/solid/switch';
-import { For, Show } from 'solid-js';
+import { For, Show, createEffect } from 'solid-js';
 
 import { formatMoney } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
@@ -43,7 +43,13 @@ import { CurrencyMoneyInput } from '../../presentation/components/money-input';
 import { getSalariesPage } from '../../presentation/salaries/salaries.functions';
 import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
 
+type QuickCreateSearch = {
+  new?: '1';
+};
+
 export const Route = createFileRoute('/_app/salaries')({
+  validateSearch: (search: { new?: unknown }): QuickCreateSearch =>
+    search.new === '1' || search.new === true ? { new: '1' } : {},
   head: () => ({ meta: [{ title: 'Salaries' }] }),
   loader: () => getSalariesPage(),
   component: Salaries,
@@ -60,7 +66,21 @@ const longDate = (date: string) =>
 
 function Salaries() {
   const page = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const vm = createSalariesViewModel(page);
+
+  createEffect(
+    () => search().new,
+    (requested) => {
+      if (requested === '1') {
+        if (page().accounts.some((a) => !a.archived)) {
+          vm.openNew();
+        }
+        void navigate({ search: {}, replace: true });
+      }
+    },
+  );
 
   return (
     <div class="flex flex-col gap-8">

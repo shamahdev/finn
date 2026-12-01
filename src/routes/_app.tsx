@@ -1,5 +1,13 @@
-import { Link, Outlet, createFileRoute, redirect, useRouterState } from '@tanstack/solid-router';
+import {
+  Link,
+  Outlet,
+  createFileRoute,
+  redirect,
+  useNavigate,
+  useRouterState,
+} from '@tanstack/solid-router';
 import { Avatar, AvatarFallback } from '@ui-sdk/solid/avatar';
+import { Button } from '@ui-sdk/solid/button';
 import {
   Drawer,
   DrawerBackdrop,
@@ -8,6 +16,14 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@ui-sdk/solid/drawer';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuItemIcon,
+  MenuSeparator,
+  MenuTrigger,
+} from '@ui-sdk/solid/menu';
 import { Separator } from '@ui-sdk/solid/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/solid/tooltip';
 import { For, Show, createMemo, createSignal } from 'solid-js';
@@ -17,9 +33,11 @@ import { FormMessage } from '../presentation/components/form-message';
 import {
   ArrowLeftRightIcon,
   BanknoteIcon,
+  ChevronDownIcon,
   HomeIcon,
   LogOutIcon,
   MenuIcon,
+  PlusIcon,
   ReceiptTextIcon,
   RepeatIcon,
   SettingsIcon,
@@ -72,9 +90,130 @@ function SidebarContent(props: {
   onSignOut: () => void;
   onNavigate?: () => void;
 }) {
+  const navigate = useNavigate();
+
+  const openQuickAction = (action: () => Promise<void> | void) => {
+    props.onNavigate?.();
+    void action();
+  };
+
   return (
     <div class="flex min-h-0 flex-1 flex-col">
-      <nav aria-label="Main" class="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+      <div class="px-3 pt-4 pb-1">
+        <div class="flex w-full items-stretch">
+          <Button
+            data-variant="solid"
+            class="min-w-0 flex-1 justify-center rounded-e-none border-e-0"
+            onClick={() =>
+              openQuickAction(() =>
+                navigate({ to: '/transactions', search: { period: undefined, new: 'expense' } }),
+              )
+            }
+          >
+            <PlusIcon />
+            <span class="truncate">Record transaction</span>
+          </Button>
+          <Menu>
+            <MenuTrigger
+              data-variant="solid"
+              aria-label="More actions"
+              class="shrink-0 rounded-s-none border-s border-s-(--ui-primary-foreground)/20 px-2.5"
+            >
+              <ChevronDownIcon />
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem
+                onSelect={() =>
+                  openQuickAction(() =>
+                    navigate({
+                      to: '/transactions',
+                      search: { period: undefined, new: 'expense' },
+                    }),
+                  )
+                }
+              >
+                <MenuItemIcon>
+                  <PlusIcon />
+                </MenuItemIcon>
+                Record expense
+              </MenuItem>
+              <MenuItem
+                onSelect={() =>
+                  openQuickAction(() =>
+                    navigate({
+                      to: '/transactions',
+                      search: { period: undefined, new: 'income' },
+                    }),
+                  )
+                }
+              >
+                <MenuItemIcon>
+                  <PlusIcon />
+                </MenuItemIcon>
+                Record income
+              </MenuItem>
+              <MenuItem
+                onSelect={() =>
+                  openQuickAction(() =>
+                    navigate({
+                      to: '/transactions',
+                      search: { period: undefined, new: 'transfer' },
+                    }),
+                  )
+                }
+              >
+                <MenuItemIcon>
+                  <ArrowLeftRightIcon />
+                </MenuItemIcon>
+                Transfer
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem
+                onSelect={() =>
+                  openQuickAction(() => navigate({ to: '/accounts', search: { new: '1' } }))
+                }
+              >
+                <MenuItemIcon>
+                  <WalletCardsIcon />
+                </MenuItemIcon>
+                Add account
+              </MenuItem>
+              <MenuItem
+                onSelect={() =>
+                  openQuickAction(() => navigate({ to: '/subscriptions', search: { new: '1' } }))
+                }
+              >
+                <MenuItemIcon>
+                  <RepeatIcon />
+                </MenuItemIcon>
+                Add subscription
+              </MenuItem>
+              <MenuItem
+                onSelect={() =>
+                  openQuickAction(() => navigate({ to: '/salaries', search: { new: '1' } }))
+                }
+              >
+                <MenuItemIcon>
+                  <BanknoteIcon />
+                </MenuItemIcon>
+                Add salary
+              </MenuItem>
+              <MenuItem
+                onSelect={() =>
+                  openQuickAction(() => navigate({ to: '/debts', search: { new: '1' } }))
+                }
+              >
+                <MenuItemIcon>
+                  <ReceiptTextIcon />
+                </MenuItemIcon>
+                Add debt
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        </div>
+      </div>
+
+      <nav aria-label="Main" class="flex-1 overflow-y-auto overscroll-contain px-3 py-3">
         <For each={navGroups}>
           {(group, index) => (
             <>

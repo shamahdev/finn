@@ -32,7 +32,7 @@ import {
   SelectValueIcon,
 } from '@ui-sdk/solid/select';
 import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
-import { For, Show } from 'solid-js';
+import { For, Show, createEffect } from 'solid-js';
 
 import { formatMoney } from '../../domain/money/amounts';
 import { AccountBadge } from '../../presentation/components/account-badge';
@@ -49,15 +49,32 @@ import {
 import { MoneyInput } from '../../presentation/components/money-input';
 import { getTransactionsPage } from '../../presentation/transactions/transactions.functions';
 import { createTransactionsViewModel } from '../../presentation/transactions/transactions.view-model';
-import type { TransactionView } from '../../presentation/transactions/transactions.view-model';
+import type {
+  RecordKind,
+  TransactionView,
+} from '../../presentation/transactions/transactions.view-model';
+
+type TransactionsSearch = {
+  period?: string;
+  new?: RecordKind;
+};
+
+function parseNewKind(value: unknown): RecordKind | undefined {
+  return value === 'expense' || value === 'income' || value === 'transfer' ? value : undefined;
+}
 
 export const Route = createFileRoute('/_app/transactions')({
-  validateSearch: (search: { period?: unknown }) => ({
-    period:
-      typeof search.period === 'string' && /^\d{4}-\d{2}$/.test(search.period)
-        ? search.period
-        : undefined,
-  }),
+  validateSearch: (search: { period?: unknown; new?: unknown }): TransactionsSearch => {
+    const result: TransactionsSearch = {};
+    if (typeof search.period === 'string' && /^\d{4}-\d{2}$/.test(search.period)) {
+      result.period = search.period;
+    }
+    const kind = parseNewKind(search.new);
+    if (kind) {
+      result.new = kind;
+    }
+    return result;
+  },
   loaderDeps: ({ search }) => ({ period: search.period }),
   loader: ({ deps }) => getTransactionsPage({ data: { period: deps.period } }),
   head: () => ({ meta: [{ title: 'Transactions' }] }),
@@ -73,7 +90,22 @@ const shortDate = (date: string) =>
 
 function Transactions() {
   const page = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const vm = createTransactionsViewModel(page);
+
+  createEffect(
+    () => search().new,
+    (requested) => {
+      if (!requested) {
+        return;
+      }
+      if (page().accounts.some((a) => !a.archived)) {
+        vm.openNew(requested);
+      }
+      void navigate({ search: (prev) => ({ period: prev.period }), replace: true });
+    },
+  );
 
   const describe = (transaction: TransactionView) => {
     switch (transaction.kind) {

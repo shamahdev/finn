@@ -37,7 +37,7 @@ import {
   SelectValue,
   SelectValueIcon,
 } from '@ui-sdk/solid/select';
-import { For, Show } from 'solid-js';
+import { For, Show, createEffect } from 'solid-js';
 
 import {
   accountColorNames,
@@ -66,7 +66,13 @@ import { CurrencyMoneyInput, MoneyInput } from '../../presentation/components/mo
 import { getDebtsPage } from '../../presentation/debts/debts.functions';
 import { createDebtsViewModel } from '../../presentation/debts/debts.view-model';
 
+type QuickCreateSearch = {
+  new?: '1';
+};
+
 export const Route = createFileRoute('/_app/debts')({
+  validateSearch: (search: { new?: unknown }): QuickCreateSearch =>
+    search.new === '1' || search.new === true ? { new: '1' } : {},
   head: () => ({ meta: [{ title: 'Debts' }] }),
   loader: () => getDebtsPage(),
   component: Debts,
@@ -112,7 +118,19 @@ function PercentInput(props: {
 
 function Debts() {
   const page = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const vm = createDebtsViewModel(page);
+
+  createEffect(
+    () => search().new,
+    (requested) => {
+      if (requested === '1') {
+        vm.openAdd();
+        void navigate({ search: {}, replace: true });
+      }
+    },
+  );
 
   return (
     <div class="flex flex-col gap-8">

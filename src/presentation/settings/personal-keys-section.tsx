@@ -29,7 +29,7 @@ import { For, Show } from 'solid-js';
 import { CopyButton } from '../components/copy-button';
 import { FormMessage } from '../components/form-message';
 import { HelpTooltip } from '../components/help-tooltip';
-import { PlusIcon, TrashIcon } from '../components/icons';
+import { PlusIcon, RotateCcwIcon, TrashIcon } from '../components/icons';
 import type { getPersonalKeys } from './personal-keys.functions';
 import { createPersonalKeysViewModel } from './personal-keys.view-model';
 
@@ -65,13 +65,22 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
                     {key.lastRequest ? ` · last used ${day(key.lastRequest)}` : ''}
                   </span>
                 </span>
-                <Button
-                  disabled={vm.pending()}
-                  onClick={() => vm.openRevoke({ id: key.id, name: key.name })}
-                >
-                  <TrashIcon />
-                  Revoke
-                </Button>
+                <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                  <Button
+                    disabled={vm.pending()}
+                    onClick={() => vm.openRoll({ id: key.id, name: key.name })}
+                  >
+                    <RotateCcwIcon />
+                    Roll key
+                  </Button>
+                  <Button
+                    disabled={vm.pending()}
+                    onClick={() => vm.openRevoke({ id: key.id, name: key.name })}
+                  >
+                    <TrashIcon />
+                    Revoke
+                  </Button>
+                </div>
               </li>
             )}
           </For>
@@ -120,7 +129,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
           Create key
         </Button>
       </form>
-      <FormMessage error={vm.created() || vm.revoking() ? '' : vm.error()} />
+      <FormMessage error={vm.created() || vm.rolling() || vm.revoking() ? '' : vm.error()} />
 
       <Dialog
         open={vm.created() !== null}
@@ -152,6 +161,37 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
           </div>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={vm.rolling() !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            vm.closeRoll();
+          }
+        }}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <div class="flex flex-col gap-4">
+            <AlertDialogTitle>Roll {vm.rolling()?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Creates a replacement key with the same name and permissions, then revokes the current
+              key at once.
+            </AlertDialogDescription>
+            <FormMessage error={vm.error()} />
+            <div class="flex justify-end gap-2">
+              <AlertDialogClose>Cancel</AlertDialogClose>
+              <Button
+                data-variant="solid"
+                disabled={vm.pending()}
+                onClick={() => void vm.confirmRoll()}
+              >
+                Roll key
+              </Button>
+            </div>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={vm.revoking() !== null}

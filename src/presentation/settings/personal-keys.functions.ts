@@ -74,6 +74,51 @@ export const createPersonalKey = createServerFn({ method: 'POST' })
     return { ok: true as const, key: created.key };
   });
 
+const computeTtlDays = (createdAt: unknown, expiresAt: unknown): number | null => {
+  if (expiresAt === null || expiresAt === undefined) {
+    return null;
+  }
+  const expiresMs = new Date(String(expiresAt)).getTime();
+  const createdMs =
+    createdAt === null || createdAt === undefined
+      ? Date.now()
+      : new Date(String(createdAt)).getTime();
+  if (!Number.isFinite(expiresMs) || !Number.isFinite(createdMs)) {
+    return 90;
+  }
+  const days = Math.round((expiresMs - createdMs) / 86_400_000);
+  return Math.max(1, Math.min(365, days));
+};
+
+export const rollPersonalKey = createServerFn({ method: 'POST' })
+  .validator((input: typeof IdInput.Encoded) => Schema.decodeUnknownSync(IdInput)(input))
+  .handler(async ({ data }) => {
+    const userId = await requireSessionUserId();
+    const headers = getRequestHeaders();
+    const existingRaw = await createAuth().api.getApiKey({
+      query: { id: data.id },
+      headers,
+    });
+    const existing = Schema.decodeUnknownSync(ListedKey)(existingRaw);
+    const permission: Permission = existing.permissions?.finn?.includes('write')
+      ? 'read-write'
+      : 'read';
+    const ttlDays = computeTtlDays(existing.createdAt, existing.expiresAt);
+    const created = await createAuth().api.createApiKey({
+      body: {
+        name: existing.name ?? 'Unnamed key',
+        userId,
+        permissions: permissionsFor(permission),
+        expiresIn: ttlDays === null ? null : ttlDays * 24 * 60 * 60,
+      },
+    });
+    await createAuth().api.deleteApiKey({
+      body: { keyId: data.id },
+      headers,
+    });
+    return { ok: true as const, key: created.key };
+  });
+
 export const revokePersonalKey = createServerFn({ method: 'POST' })
   .validator((input: typeof IdInput.Encoded) => Schema.decodeUnknownSync(IdInput)(input))
   .handler(async ({ data }) => {
