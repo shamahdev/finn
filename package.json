@@ -22,7 +22,6 @@
   "dependencies": {
     "@better-auth/api-key": "1.7.29",
     "@cloudflare/vite-plugin": "^1.26.0",
-    "@modelcontextprotocol/sdk": "1.32.2",
     "@modelcontextprotocol/server": "2.4.0",
     "@solidjs/web": "^2.0.4",
     "@tailwindcss/vite": "^4.1.18",
