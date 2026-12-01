@@ -55,7 +55,7 @@ import { getDebtsPage } from '../../presentation/debts/debts.functions';
 import { createDebtsViewModel } from '../../presentation/debts/debts.view-model';
 
 export const Route = createFileRoute('/_app/debts')({
-  head: () => ({ meta: [{ title: 'Debts · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Debts' }] }),
   loader: () => getDebtsPage(),
   component: Debts,
 });

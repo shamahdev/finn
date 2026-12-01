@@ -39,7 +39,7 @@ import { getSubscriptionsPage } from '../../presentation/subscriptions/subscript
 import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
 
 export const Route = createFileRoute('/_app/subscriptions')({
-  head: () => ({ meta: [{ title: 'Subscriptions · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Subscriptions' }] }),
   loader: () => getSubscriptionsPage(),
   component: Subscriptions,
 });

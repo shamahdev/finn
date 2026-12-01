@@ -34,7 +34,7 @@ import { getSalariesPage } from '../../presentation/salaries/salaries.functions'
 import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
 
 export const Route = createFileRoute('/_app/salaries')({
-  head: () => ({ meta: [{ title: 'Salaries · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Salaries' }] }),
   loader: () => getSalariesPage(),
   component: Salaries,
 });

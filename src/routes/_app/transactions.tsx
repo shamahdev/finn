@@ -51,7 +51,7 @@ export const Route = createFileRoute('/_app/transactions')({
   }),
   loaderDeps: ({ search }) => ({ period: search.period }),
   loader: ({ deps }) => getTransactionsPage({ data: { period: deps.period } }),
-  head: () => ({ meta: [{ title: 'Transactions · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Transactions' }] }),
   component: Transactions,
 });
 

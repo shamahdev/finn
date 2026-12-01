@@ -15,7 +15,7 @@ import { FieldLabelWithHelp } from '../../presentation/components/help-tooltip';
 import { createSignUpViewModel } from '../../presentation/auth/sign-up.view-model';
 
 export const Route = createFileRoute('/_auth/sign-up')({
-  head: () => ({ meta: [{ title: 'Sign up · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Sign up' }] }),
   loader: () => getSignInOptions(),
   component: SignUp,
 });

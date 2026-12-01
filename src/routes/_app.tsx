@@ -1,18 +1,33 @@
-import { Link, Outlet, createFileRoute, redirect } from '@tanstack/solid-router';
-import { For } from 'solid-js';
+import { Link, Outlet, createFileRoute, redirect, useRouterState } from '@tanstack/solid-router';
+import { Avatar, AvatarFallback } from '@ui-sdk/solid/avatar';
+import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from '@ui-sdk/solid/drawer';
+import { Separator } from '@ui-sdk/solid/separator';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/solid/tooltip';
+import { For, Show, createMemo, createSignal } from 'solid-js';
 
 import { getSessionUser } from '../presentation/auth/auth.functions';
-import { FinnMark } from '../presentation/components/brand-mark';
+import { FormMessage } from '../presentation/components/form-message';
 import {
   ArrowLeftRightIcon,
   BanknoteIcon,
   HomeIcon,
+  LogOutIcon,
+  MenuIcon,
   ReceiptTextIcon,
   RepeatIcon,
   SettingsIcon,
   TagsIcon,
   WalletCardsIcon,
+  XIcon,
 } from '../presentation/components/icons';
+import { createHomeViewModel } from '../presentation/home/home.view-model';
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
@@ -28,44 +43,170 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-const links = [
-  { to: '/', label: 'Home', icon: HomeIcon },
-  { to: '/transactions', label: 'Transactions', icon: ArrowLeftRightIcon },
-  { to: '/accounts', label: 'Accounts', icon: WalletCardsIcon },
-  { to: '/subscriptions', label: 'Subscriptions', icon: RepeatIcon },
-  { to: '/salaries', label: 'Salaries', icon: BanknoteIcon },
-  { to: '/debts', label: 'Debts', icon: ReceiptTextIcon },
-  { to: '/categories', label: 'Categories', icon: TagsIcon },
-  { to: '/settings', label: 'Settings', icon: SettingsIcon },
+const navGroups = [
+  [
+    { to: '/', label: 'Dashboard', icon: HomeIcon },
+    { to: '/transactions', label: 'Transactions', icon: ArrowLeftRightIcon },
+    { to: '/accounts', label: 'Accounts', icon: WalletCardsIcon },
+  ],
+  [
+    { to: '/subscriptions', label: 'Subscriptions', icon: RepeatIcon },
+    { to: '/salaries', label: 'Salaries', icon: BanknoteIcon },
+    { to: '/debts', label: 'Debts', icon: ReceiptTextIcon },
+  ],
+  [
+    { to: '/categories', label: 'Categories', icon: TagsIcon },
+    { to: '/settings', label: 'Settings', icon: SettingsIcon },
+  ],
 ] as const;
 
-function AppLayout() {
+const allLinks = navGroups.flat();
+
+const initialsOf = (name: string) => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const first = parts[0]?.[0] ?? '';
+  const second = parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : (parts[0]?.[1] ?? '');
+  return (first + second).toUpperCase() || '?';
+};
+
+function SidebarContent(props: {
+  user: { name: string; email: string };
+  pending: boolean;
+  error: string;
+  onSignOut: () => void;
+  onNavigate?: () => void;
+}) {
   return (
-    <div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
-      <nav aria-label="Main" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link to="/" class="inline-flex items-center gap-2 text-lg font-semibold no-underline">
-          <FinnMark />
-          <span>Finn</span>
-        </Link>
-        <For each={links}>
-          {(link) => {
-            const Icon = link.icon;
-            return (
-              <Link
-                to={link.to}
-                activeOptions={{ exact: true }}
-                class="inline-flex items-center gap-1.5 text-sm underline-offset-4 hover:underline data-[status=active]:font-semibold"
-              >
-                <Icon class="size-4" />
-                <span>{link.label}</span>
-              </Link>
-            );
-          }}
+    <div class="flex min-h-0 flex-1 flex-col">
+      <nav aria-label="Main" class="flex-1 overflow-y-auto px-3 py-4">
+        <For each={navGroups}>
+          {(group, index) => (
+            <>
+              <Show when={index() > 0}>
+                <Separator class="my-3" />
+              </Show>
+              <ul class="flex flex-col gap-0.5">
+                <For each={group}>
+                  {(link) => {
+                    const Icon = link.icon;
+                    return (
+                      <li>
+                        <Link
+                          to={link.to}
+                          activeOptions={{ exact: true }}
+                          onClick={() => props.onNavigate?.()}
+                          class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:font-semibold data-[status=active]:text-(--ui-foreground)"
+                        >
+                          <Icon class="size-4 shrink-0" />
+                          <span>{link.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  }}
+                </For>
+              </ul>
+            </>
+          )}
         </For>
       </nav>
-      <main>
-        <Outlet />
-      </main>
+
+      <div class="flex flex-col gap-2 border-t border-(--ui-border) p-3">
+        <FormMessage error={props.error} />
+        <div class="flex items-center gap-2.5">
+          <Avatar class="size-8 shrink-0 rounded-full">
+            <AvatarFallback>
+              <span aria-hidden="true">{initialsOf(props.user.name)}</span>
+            </AvatarFallback>
+          </Avatar>
+          <div class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate text-sm font-medium">{props.user.name}</span>
+            <span class="truncate text-xs text-(--ui-muted-foreground)">{props.user.email}</span>
+          </div>
+          <Tooltip>
+            <TooltipTrigger
+              aria-label="Sign out"
+              disabled={props.pending}
+              onClick={() => props.onSignOut()}
+              class="border-0 bg-transparent text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+            >
+              <LogOutIcon />
+            </TooltipTrigger>
+            <TooltipContent>Sign out</TooltipContent>
+          </Tooltip>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AppLayout() {
+  const context = Route.useRouteContext();
+  const vm = createHomeViewModel();
+  const [drawerOpen, setDrawerOpen] = createSignal(false);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const currentTitle = createMemo(
+    () => allLinks.find((item) => item.to === pathname())?.label ?? 'Dashboard',
+  );
+
+  return (
+    <div class="min-h-dvh bg-(--ui-background) text-(--ui-foreground) md:flex">
+      <aside
+        aria-label="Sidebar"
+        class="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-e md:border-(--ui-border)"
+      >
+        <SidebarContent
+          user={context().user}
+          pending={vm.pending()}
+          error={vm.error()}
+          onSignOut={() => void vm.signOut()}
+        />
+      </aside>
+
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-background) px-4 py-2.5 md:hidden">
+          <div class="flex items-center gap-2.5">
+            <Drawer side="left" preventEdgeSwipe open={drawerOpen()} onOpenChange={setDrawerOpen}>
+              <DrawerTrigger aria-label="Open navigation">
+                <MenuIcon />
+              </DrawerTrigger>
+              <DrawerBackdrop />
+              <DrawerContent class="flex h-full w-68 flex-col gap-0 p-0">
+                <div class="flex items-center justify-between border-b border-(--ui-border) px-4 py-3">
+                  <DrawerTitle class="text-sm font-semibold">Menu</DrawerTitle>
+                  <DrawerClose
+                    aria-label="Close navigation"
+                    class="border-0 bg-transparent text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                  >
+                    <XIcon />
+                  </DrawerClose>
+                </div>
+                <SidebarContent
+                  user={context().user}
+                  pending={vm.pending()}
+                  error={vm.error()}
+                  onSignOut={() => {
+                    setDrawerOpen(false);
+                    void vm.signOut();
+                  }}
+                  onNavigate={() => setDrawerOpen(false)}
+                />
+              </DrawerContent>
+            </Drawer>
+            <span class="text-sm font-semibold">{currentTitle()}</span>
+          </div>
+          <Avatar class="size-7 shrink-0 rounded-full">
+            <AvatarFallback>
+              <span aria-hidden="true">{initialsOf(context().user.name)}</span>
+            </AvatarFallback>
+          </Avatar>
+        </header>
+
+        <main class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div class="mx-auto max-w-5xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

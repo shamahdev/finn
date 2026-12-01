@@ -16,7 +16,7 @@ export const Route = createFileRoute('/_auth/verify')({
       throw redirect({ to: '/sign-in' });
     }
   },
-  head: () => ({ meta: [{ title: 'Verify your email · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Verify your email' }] }),
   component: Verify,
 });
 

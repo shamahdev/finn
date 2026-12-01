@@ -1,18 +1,3 @@
-export function FinnMark(props: { class?: string }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      class={props.class ?? 'size-6 shrink-0'}
-    >
-      <rect width="32" height="32" rx="8" fill="currentColor" />
-      <path d="M10 9h12v3.5H13.8v3.2h6.8v3.4h-6.8V23H10V9Z" fill="var(--ui-background)" />
-      <circle cx="21.5" cy="21" r="2.2" fill="#10b981" />
-    </svg>
-  );
-}
-
 export function GoogleLogo(props: { class?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" class={props.class ?? 'size-4 shrink-0'}>

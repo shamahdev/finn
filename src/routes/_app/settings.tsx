@@ -21,7 +21,7 @@ import { getSettings } from '../../presentation/settings/settings.functions';
 import { createSettingsViewModel } from '../../presentation/settings/settings.view-model';
 
 export const Route = createFileRoute('/_app/settings')({
-  head: () => ({ meta: [{ title: 'Settings · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Settings' }] }),
   loader: async () => {
     const [settings, keys, passkeys] = await Promise.all([
       getSettings(),

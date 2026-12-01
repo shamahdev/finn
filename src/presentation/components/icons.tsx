@@ -204,3 +204,18 @@ export const HandCoinsIcon = (props: IconProps) => (
     <circle cx="6" cy="5" r="3" />
   </SvgIcon>
 );
+
+export const MenuIcon = (props: IconProps) => (
+  <SvgIcon class={props.class}>
+    <line x1="4" x2="20" y1="12" y2="12" />
+    <line x1="4" x2="20" y1="6" y2="6" />
+    <line x1="4" x2="20" y1="18" y2="18" />
+  </SvgIcon>
+);
+
+export const XIcon = (props: IconProps) => (
+  <SvgIcon class={props.class}>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </SvgIcon>
+);

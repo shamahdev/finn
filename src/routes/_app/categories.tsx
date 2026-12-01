@@ -28,7 +28,7 @@ import { FormMessage } from '../../presentation/components/form-message';
 import { LockIcon, PencilIcon, PlusIcon, TrashIcon } from '../../presentation/components/icons';
 
 export const Route = createFileRoute('/_app/categories')({
-  head: () => ({ meta: [{ title: 'Categories · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Categories' }] }),
   loader: () => getCategories(),
   component: Categories,
 });
