@@ -1,6 +1,6 @@
 ---
 name: finn
-description: Connects to and operates Finn (a personal finance tracker for Indonesia) through its stateless MCP server at /mcp or Personal key API. Covers browserless sign-up, email verification, Personal key authentication, Accounts, Categories, Transactions, Subscriptions, Salaries, Debts, and Net worth. Use when an agent needs to register on Finn, connect with a Personal key, or query and record personal finance data.
+description: Connects to and operates Finn through its stateless MCP server at /mcp or Personal key API. Covers browserless sign-up, email verification, Personal key authentication, Accounts, Categories and Subcategories, Budgets, Transactions, Subscriptions, Salaries, Debts, and Net worth. Use when an agent needs to register on Finn, connect with a Personal key, or query and record personal finance data.
 ---
 
 # Using Finn
@@ -83,8 +83,9 @@ Notes on Personal keys:
 
 - `whoami` (): Returns `userId` and `access` (`read` or `write`).
 - `list_accounts` (): Lists Accounts with `balance` in minor units.
-- `list_categories` (): Lists expense and income Categories, including hidden ones.
-- `period_summary` (`period?`): Shows Transactions and per-Category totals for `YYYY-MM` (named for the month the Period ends in). Omit `period` for the current Period.
+- `list_categories` (): Lists expense and income Categories and Subcategories (`parentId` is `null` for top-level Categories), including hidden ones.
+- `period_summary` (`period?`): Shows Transactions and per-Category totals (with `parentId`) for `YYYY-MM` (named for the month the Period ends in). Omit `period` for the current Period.
+- `list_budgets` (`period?`): Lists Budgets for `YYYY-MM` (limits, spent, remaining, status, and unbudgeted spending) in minor units. Omit `period` for the current Period.
 - `list_subscriptions` (): Lists Subscriptions with price and next due date.
 - `list_salaries` (): Lists Salaries with next Payday.
 - `list_debts` (): Lists Debts, Installments, Remaining debt, Overdue counts, Payday groupings, and Net worth.
@@ -97,7 +98,9 @@ Notes on Personal keys:
   - `preset`: `bca`, `mandiri`, `bri`, `bni`, `bsi`, `jago`, `seabank`, `blu`, `jenius`, `gopay`, `ovo`, `dana`, `shopeepay`, `linkaja`, `cash`.
   - Custom `icon`: `bank`, `wallet`, `cash`, `card`, `phone`, `piggy-bank`, `briefcase`, `gift`.
   - Custom `color`: `#2563eb`, `#0891b2`, `#059669`, `#65a30d`, `#d97706`, `#dc2626`, `#db2777`, `#7c3aed`, `#475569`.
-- `add_category` (`name`, `kind`): Adds a custom `expense` or `income` Category.
+- `add_category` (`name`, `kind`, `parentId?`): Adds a custom `expense` or `income` Category, or a Subcategory when `parentId` points to a top-level Category of the same kind.
+- `set_budget` (`categoryId`, `amount`, `currency?`, `effectiveFrom?`): Sets a spending Budget on an expense Category or Subcategory from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. Past Periods are read-only.
+- `remove_budget` (`categoryId`, `effectiveFrom?`): Removes a Budget on an expense Category or Subcategory from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. Past Periods are read-only.
 - `record_transaction` (`kind`, `accountId`, `amount`, `categoryId?`, `toAccountId?`, `toAmount?`, `fee?`, `date?`, `note?`):
   - `kind`: `expense`, `income`, or `transfer`.
   - Pass `categoryId` for `expense` or `income`.

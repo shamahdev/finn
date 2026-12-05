@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'driz
 import { Effect, Layer, Option, Schema } from 'effect';
 
 import { AccountRepository } from '../../application/account/account-repository';
+import { BudgetRepository } from '../../application/budget/budget-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
 import { DebtRepository } from '../../application/debt/debt-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
@@ -16,6 +17,8 @@ import {
   AccountPresetId,
 } from '../../domain/account/account';
 import type { Account } from '../../domain/account/account';
+import { BudgetEntryId } from '../../domain/budget/budget';
+import type { BudgetEntry } from '../../domain/budget/budget';
 import { CategoryId } from '../../domain/category/category';
 import { DebtId, InstallmentId } from '../../domain/debt/debt';
 import type { DebtWithInstallments, Installment, Lender } from '../../domain/debt/debt';
@@ -30,6 +33,7 @@ import { defaultUserSettings } from '../../domain/user-settings/user-settings';
 import { Database } from '../db/database';
 import {
   account,
+  budget,
   category,
   debt,
   exchangeRate,
@@ -43,6 +47,7 @@ import {
 const toCategory = (row: typeof category.$inferSelect) => ({
   id: CategoryId.make(row.id),
   userId: UserId.make(row.userId),
+  parentId: row.parentId === null ? null : CategoryId.make(row.parentId),
   name: row.name,
   kind: row.kind,
   system: row.system,
@@ -74,11 +79,13 @@ export const DrizzleCategoryRepository = Layer.effect(CategoryRepository)(
             .from(category)
             .where(and(eq(category.userId, userId), eq(category.id, id))),
         ).pipe(Effect.map(([row]) => Option.map(Option.fromNullishOr(row), toCategory))),
+      countChildren: (parentId) =>
+        Effect.promise(() => db.$count(category, eq(category.parentId, parentId))),
       update: (updated) =>
         Effect.promise(() =>
           db
             .update(category)
-            .set({ name: updated.name, hidden: updated.hidden })
+            .set({ name: updated.name, hidden: updated.hidden, parentId: updated.parentId })
             .where(eq(category.id, updated.id)),
         ).pipe(Effect.asVoid),
       remove: (removed) =>
@@ -100,7 +107,11 @@ export const DrizzleUserSettingsRepository = Layer.effect(UserSettingsRepository
             .values(settings)
             .onConflictDoUpdate({
               target: userSettings.userId,
-              set: { currency: settings.currency, periodStartDay: settings.periodStartDay },
+              set: {
+                currency: settings.currency,
+                periodStartDay: settings.periodStartDay,
+                budgetWarningThreshold: settings.budgetWarningThreshold,
+              },
             }),
         ).pipe(Effect.asVoid),
       get: (userId) =>
@@ -109,10 +120,51 @@ export const DrizzleUserSettingsRepository = Layer.effect(UserSettingsRepository
         ).pipe(
           Effect.map(([row]) =>
             row
-              ? { userId, currency: row.currency, periodStartDay: row.periodStartDay }
+              ? {
+                  userId,
+                  currency: row.currency,
+                  periodStartDay: row.periodStartDay,
+                  budgetWarningThreshold: row.budgetWarningThreshold,
+                }
               : defaultUserSettings(userId),
           ),
         ),
+    };
+  }),
+);
+
+const toBudgetEntry = (row: typeof budget.$inferSelect): BudgetEntry => ({
+  id: BudgetEntryId.make(row.id),
+  userId: UserId.make(row.userId),
+  categoryId: CategoryId.make(row.categoryId),
+  effectiveFrom: row.effectiveFrom,
+  currency: row.currency,
+  amount: row.amount,
+});
+
+export const DrizzleBudgetRepository = Layer.effect(BudgetRepository)(
+  Effect.gen(function* () {
+    const db = yield* Database;
+    return {
+      listFor: (userId) =>
+        Effect.promise(() =>
+          db
+            .select()
+            .from(budget)
+            .where(eq(budget.userId, userId))
+            .orderBy(asc(budget.effectiveFrom)),
+        ).pipe(Effect.map((rows) => rows.map(toBudgetEntry))),
+      upsert: (entry) =>
+        Effect.promise(() =>
+          db
+            .insert(budget)
+            .values(entry)
+            .onConflictDoUpdate({
+              target: [budget.categoryId, budget.effectiveFrom],
+              set: { amount: entry.amount, currency: entry.currency },
+            })
+            .returning(),
+        ).pipe(Effect.map(([row]) => toBudgetEntry(row))),
     };
   }),
 );
@@ -589,6 +641,7 @@ export const DrizzleRepositories = (db: typeof Database.Service) =>
   Layer.mergeAll(
     DrizzleCategoryRepository,
     DrizzleUserSettingsRepository,
+    DrizzleBudgetRepository,
     DrizzleAccountRepository,
     DrizzleExchangeRateRepository,
     DrizzleTransactionRepository,

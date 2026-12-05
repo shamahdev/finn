@@ -15,6 +15,7 @@ export const CategoryName = Schema.Trim.check(
 
 export const NewCategory = Schema.Struct({
   userId: UserId,
+  parentId: Schema.NullOr(CategoryId),
   name: Schema.NonEmptyString,
   kind: CategoryKind,
   system: Schema.Boolean,
@@ -24,6 +25,7 @@ export type NewCategory = typeof NewCategory.Type;
 export const Category = Schema.Struct({
   id: CategoryId,
   userId: UserId,
+  parentId: Schema.NullOr(CategoryId),
   name: Schema.NonEmptyString,
   kind: CategoryKind,
   system: Schema.Boolean,
@@ -47,8 +49,20 @@ const systemExpenseNames = [
 const systemIncomeNames = ['Salary', 'Bonus', 'Gift', 'Loan Disbursement', 'Other'];
 
 export const systemCategoriesFor = (userId: UserId): ReadonlyArray<NewCategory> => [
-  ...systemExpenseNames.map((name) => ({ userId, name, kind: 'expense' as const, system: true })),
-  ...systemIncomeNames.map((name) => ({ userId, name, kind: 'income' as const, system: true })),
+  ...systemExpenseNames.map((name) => ({
+    userId,
+    parentId: null,
+    name,
+    kind: 'expense' as const,
+    system: true,
+  })),
+  ...systemIncomeNames.map((name) => ({
+    userId,
+    parentId: null,
+    name,
+    kind: 'income' as const,
+    system: true,
+  })),
 ];
 
 export class CategoryNotFound extends Data.TaggedError('CategoryNotFound') {
@@ -59,7 +73,19 @@ export class CategoryNotFound extends Data.TaggedError('CategoryNotFound') {
 
 export class SystemCategoryLocked extends Data.TaggedError('SystemCategoryLocked') {
   override get message() {
-    return 'System categories cannot be renamed or deleted. You can hide them instead.';
+    return 'System categories cannot be renamed, moved, or deleted. You can hide them instead.';
+  }
+}
+
+export class InvalidParentCategory extends Data.TaggedError('InvalidParentCategory') {
+  override get message() {
+    return 'Choose a top-level Category of the same kind.';
+  }
+}
+
+export class CategoryHasSubcategories extends Data.TaggedError('CategoryHasSubcategories') {
+  override get message() {
+    return 'This Category still has Subcategories. Move or delete them first.';
   }
 }
 

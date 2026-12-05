@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 
 import { listAccounts } from '../account/manage-accounts';
+import { budgetPeriodView } from '../budget/manage-budgets';
 import { listCategories } from '../category/manage-categories';
 import { debtsView } from '../debt/manage-debts';
 import { listSalaries } from '../salary/manage-salaries';
@@ -12,6 +13,7 @@ import type { UserId } from '../../domain/user/user';
 // two always agree.
 export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: string) {
   const period = yield* periodView(userId, undefined, today);
+  const budgets = yield* budgetPeriodView(userId, undefined, today);
   const accounts = (yield* listAccounts(userId)).filter((a) => !a.archived);
   const categories = yield* listCategories(userId);
   const debts = yield* debtsView(userId, today);
@@ -22,10 +24,16 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
   const salaries = yield* listSalaries(userId);
   return {
     period: period.period,
-    totals: period.totals.map((t) => ({
-      ...t,
-      name: categories.find((c) => c.id === t.categoryId)?.name ?? 'Deleted Category',
-    })),
+    totals: period.totals.map((t) => {
+      const cat = categories.find((c) => c.id === t.categoryId);
+      return {
+        ...t,
+        parentId: cat?.parentId ?? null,
+        name: cat?.name ?? 'Deleted Category',
+      };
+    }),
+    categories,
+    budgets,
     accounts,
     netWorth: debts.netWorth,
     paydayGroups: debts.groupedBy === 'payday' ? debts.groups.slice(0, 3) : [],

@@ -31,3 +31,5 @@ All prose (docs, ADRs, `GLOSSARY.md`, issues, PR bodies, UI copy) follows [acade
 ## Checks
 
 A lefthook pre-commit hook runs `pnpm typecheck`, `oxlint` and `oxfmt --check` on staged files. Run `pnpm format` and `pnpm lint:fix` to fix what it reports. Lint rules come from `@cloudflare/oxlint-config`, with its React-only rules turned off for Solid in `oxlint.config.ts`.
+
+End-to-end tests use e2e; read .agents/skills/e2e/SKILL.md before writing or running one.

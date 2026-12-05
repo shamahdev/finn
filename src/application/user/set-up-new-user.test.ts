@@ -41,6 +41,7 @@ describe('setUpNewUser', () => {
         userId,
         currency: 'IDR',
         periodStartDay: 1,
+        budgetWarningThreshold: 80,
       });
     }).pipe(Effect.provide(repositories.layer));
   });

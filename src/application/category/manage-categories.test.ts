@@ -11,6 +11,7 @@ import {
   addCategory,
   deleteCategory,
   listCategories,
+  moveCategory,
   renameCategory,
   setCategoryHidden,
 } from './manage-categories';
@@ -140,6 +141,62 @@ describe('Categories', () => {
       const refused = yield* Effect.flip(renameCategory(userId, theirs.id, 'Mine'));
 
       expect(refused._tag).toBe('CategoryNotFound');
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('adds Subcategories under System or custom parents and enforces 2-level depth', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      yield* setUpNewUser(userId);
+      const food = named(repositories.categories, 'Food & Drinks');
+      const salary = named(repositories.categories, 'Salary');
+
+      const coffee = yield* addCategory(userId, {
+        name: 'Coffee',
+        kind: 'expense',
+        parentId: food.id,
+      });
+      expect(coffee.parentId).toBe(food.id);
+
+      const thirdLevel = yield* Effect.flip(
+        addCategory(userId, { name: 'Espresso', kind: 'expense', parentId: coffee.id }),
+      );
+      expect(thirdLevel._tag).toBe('InvalidParentCategory');
+
+      const wrongKind = yield* Effect.flip(
+        addCategory(userId, { name: 'Side hustle', kind: 'expense', parentId: salary.id }),
+      );
+      expect(wrongKind._tag).toBe('InvalidParentCategory');
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('moves custom Categories and blocks deleting a parent with Subcategories', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      yield* setUpNewUser(userId);
+      const food = named(repositories.categories, 'Food & Drinks');
+      const transport = named(repositories.categories, 'Transport');
+      const pets = yield* addCategory(userId, { name: 'Pets', kind: 'expense' });
+      const petFood = yield* addCategory(userId, {
+        name: 'Pet Food',
+        kind: 'expense',
+        parentId: pets.id,
+      });
+
+      const deleteWithChild = yield* Effect.flip(deleteCategory(userId, pets.id, Option.none()));
+      expect(deleteWithChild._tag).toBe('CategoryHasSubcategories');
+
+      const nestParentWithChild = yield* Effect.flip(moveCategory(userId, pets.id, food.id));
+      expect(nestParentWithChild._tag).toBe('CategoryHasSubcategories');
+
+      const moveSystem = yield* Effect.flip(moveCategory(userId, transport.id, food.id));
+      expect(moveSystem._tag).toBe('SystemCategoryLocked');
+
+      yield* moveCategory(userId, petFood.id, null);
+      expect(named(repositories.categories, 'Pet Food').parentId).toBeNull();
+
+      yield* moveCategory(userId, pets.id, food.id);
+      expect(named(repositories.categories, 'Pets').parentId).toBe(food.id);
     }).pipe(Effect.provide(repositories.layer));
   });
 });

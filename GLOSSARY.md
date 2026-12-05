@@ -53,10 +53,18 @@ _Avoid_: Incoming
 A **Transaction** that moves money from one **Account** to another **Account** that belongs to the same **User**. It changes neither income nor spending.
 
 **Category**:
-A label that groups **Expenses** or **Incomes**. Every **Category** is either an expense **Category** or an income **Category**, never both.
+A top-level label that groups **Expenses** or **Incomes**. Every **Category** is either an expense **Category** or an income **Category**, never both, and may contain **Subcategories** of the same kind.
+
+**Subcategory**:
+A child **Category** nested one level beneath a top-level **Category**. It inherits its parent's kind and cannot have children of its own.
+_Avoid_: Child category, nested category
 
 **System category**:
-A **Category** that Finn provides to every **User**. It cannot be edited or deleted, only hidden.
+A top-level **Category** that Finn provides to every **User**. It cannot be renamed or deleted, only hidden, though a **User** may add custom **Subcategories** under it.
+
+**Budget**:
+A spending limit on an expense **Category** or **Subcategory** for a **Period**, set in one currency and carrying forward to future **Periods** until changed or removed. It does not roll over unspent or overspent amounts between **Periods**.
+_Avoid_: Spending limit, allowance, envelope
 
 ### Schedules
 

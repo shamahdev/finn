@@ -1,0 +1,356 @@
+// Plain helpers with no Effect import, so client code can share types (ADR 0004).
+
+import type { CategoryLike } from '../category/category-tree';
+import { buildCategoryTree, categoryMap } from '../category/category-tree';
+import { convertAmount } from '../money/amounts';
+import type { Currency } from '../money/amounts';
+import type { Period } from '../period/period';
+
+export type BudgetStatus = 'on_track' | 'near_limit' | 'over_budget';
+
+export type BudgetEntryLike = {
+  readonly categoryId: string;
+  readonly effectiveFrom: string;
+  readonly currency: Currency | null;
+  readonly amount: number | null;
+};
+
+export type ActiveBudget = {
+  readonly amount: number;
+  readonly currency: Currency;
+  readonly effectiveFrom: string;
+};
+
+export type BudgetExpenseInput = {
+  readonly categoryId: string;
+  readonly amount: number;
+  readonly currency: Currency;
+  readonly date: string;
+};
+
+export type ExchangeRateValue = { readonly idrPerUsd: number };
+
+export type BudgetItemView = {
+  readonly categoryId: string;
+  readonly parentId: string | null;
+  readonly name: string;
+  readonly hidden: boolean;
+  readonly limit: number;
+  readonly currency: Currency;
+  readonly effectiveFrom: string;
+  readonly spent: number | null;
+  readonly remaining: number | null;
+  readonly percent: number | null;
+  readonly status: BudgetStatus | null;
+};
+
+export type BudgetBranchView = {
+  readonly categoryId: string;
+  readonly name: string;
+  readonly hidden: boolean;
+  readonly parentBudget: BudgetItemView | null;
+  readonly children: ReadonlyArray<BudgetItemView>;
+  readonly childrenBudgetTotal: number | null;
+  readonly childrenExceedParent: boolean;
+};
+
+export type UnbudgetedExpenseView = {
+  readonly categoryId: string;
+  readonly parentId: string | null;
+  readonly name: string;
+  readonly parentName: string | null;
+  readonly currency: Currency;
+  readonly spent: number;
+};
+
+export type BudgetPeriodView = {
+  readonly period: Period;
+  readonly currentPeriodKey: string;
+  readonly isPastPeriod: boolean;
+  readonly defaultCurrency: Currency;
+  readonly warningThreshold: number;
+  readonly totalBudgeted: number | null;
+  readonly totalSpent: number | null;
+  readonly totalRemaining: number | null;
+  readonly totalPercent: number | null;
+  readonly totalStatus: BudgetStatus | null;
+  readonly branches: ReadonlyArray<BudgetBranchView>;
+  readonly unbudgeted: ReadonlyArray<UnbudgetedExpenseView>;
+};
+
+export const budgetStatus = (
+  spent: number,
+  limit: number,
+  warningThreshold: number,
+): BudgetStatus => {
+  if (spent > limit) {
+    return 'over_budget';
+  }
+  if (spent * 100 >= limit * warningThreshold) {
+    return 'near_limit';
+  }
+  return 'on_track';
+};
+
+export const resolveEffectiveBudget = (
+  entries: ReadonlyArray<BudgetEntryLike>,
+  categoryId: string,
+  periodKey: string,
+): ActiveBudget | null => {
+  let latest: BudgetEntryLike | null = null;
+  for (const entry of entries) {
+    if (entry.categoryId !== categoryId || entry.effectiveFrom > periodKey) {
+      continue;
+    }
+    if (latest === null || entry.effectiveFrom > latest.effectiveFrom) {
+      latest = entry;
+    }
+  }
+  if (latest === null || latest.amount === null || latest.currency === null) {
+    return null;
+  }
+  return {
+    amount: latest.amount,
+    currency: latest.currency,
+    effectiveFrom: latest.effectiveFrom,
+  };
+};
+
+const sumExpensesInCurrency = (
+  expenses: ReadonlyArray<BudgetExpenseInput>,
+  targetCurrency: Currency,
+  rateForDate: (date: string) => ExchangeRateValue | null,
+): number | null => {
+  let total = 0;
+  for (const expense of expenses) {
+    if (expense.currency === targetCurrency) {
+      total += expense.amount;
+      continue;
+    }
+    const rate = rateForDate(expense.date);
+    if (rate === null) {
+      return null;
+    }
+    total += convertAmount(expense.amount, expense.currency, targetCurrency, rate);
+  }
+  return total;
+};
+
+const buildBudgetItem = (
+  category: CategoryLike,
+  active: ActiveBudget,
+  expenses: ReadonlyArray<BudgetExpenseInput>,
+  rateForDate: (date: string) => ExchangeRateValue | null,
+  warningThreshold: number,
+): BudgetItemView => {
+  const spent = sumExpensesInCurrency(expenses, active.currency, rateForDate);
+  const remaining = spent === null ? null : active.amount - spent;
+  const percent = spent === null ? null : Math.round((spent / active.amount) * 100);
+  const status = spent === null ? null : budgetStatus(spent, active.amount, warningThreshold);
+  return {
+    categoryId: category.id,
+    parentId: category.parentId,
+    name: category.name,
+    hidden: category.hidden,
+    limit: active.amount,
+    currency: active.currency,
+    effectiveFrom: active.effectiveFrom,
+    spent,
+    remaining,
+    percent,
+    status,
+  };
+};
+
+export const computeBudgetPeriodView = (input: {
+  readonly period: Period;
+  readonly currentPeriodKey: string;
+  readonly categories: ReadonlyArray<CategoryLike>;
+  readonly entries: ReadonlyArray<BudgetEntryLike>;
+  readonly expenses: ReadonlyArray<BudgetExpenseInput>;
+  readonly rateForDate: (date: string) => ExchangeRateValue | null;
+  readonly latestRate: ExchangeRateValue | null;
+  readonly defaultCurrency: Currency;
+  readonly warningThreshold: number;
+}): BudgetPeriodView => {
+  const expenseCategories = input.categories.filter((c) => c.kind === 'expense');
+  const byId = categoryMap(expenseCategories);
+  const tree = buildCategoryTree(expenseCategories);
+
+  const expensesByCategory = new Map<string, Array<BudgetExpenseInput>>();
+  for (const expense of input.expenses) {
+    const list = expensesByCategory.get(expense.categoryId) ?? [];
+    list.push(expense);
+    expensesByCategory.set(expense.categoryId, list);
+  }
+
+  const activeByCategory = new Map<string, ActiveBudget>();
+  for (const category of expenseCategories) {
+    const active = resolveEffectiveBudget(input.entries, category.id, input.period.key);
+    if (active !== null) {
+      activeByCategory.set(category.id, active);
+    }
+  }
+
+  const branches: Array<BudgetBranchView> = [];
+  let totalBudgeted: number | null = 0;
+  const coveredExpenses: Array<BudgetExpenseInput> = [];
+
+  const addToTotalBudgeted = (amount: number, currency: Currency) => {
+    if (totalBudgeted === null) {
+      return;
+    }
+    if (currency === input.defaultCurrency) {
+      totalBudgeted += amount;
+      return;
+    }
+    if (input.latestRate === null) {
+      totalBudgeted = null;
+      return;
+    }
+    totalBudgeted += convertAmount(amount, currency, input.defaultCurrency, input.latestRate);
+  };
+
+  for (const node of tree) {
+    const parentActive = activeByCategory.get(node.category.id) ?? null;
+    const branchExpenses = [
+      ...(expensesByCategory.get(node.category.id) ?? []),
+      ...node.children.flatMap((child) => expensesByCategory.get(child.id) ?? []),
+    ];
+
+    const parentBudget =
+      parentActive === null
+        ? null
+        : buildBudgetItem(
+            node.category,
+            parentActive,
+            branchExpenses,
+            input.rateForDate,
+            input.warningThreshold,
+          );
+
+    const budgetedChildren: Array<BudgetItemView> = [];
+    for (const child of node.children) {
+      const childActive = activeByCategory.get(child.id);
+      if (!childActive) {
+        continue;
+      }
+      budgetedChildren.push(
+        buildBudgetItem(
+          child,
+          childActive,
+          expensesByCategory.get(child.id) ?? [],
+          input.rateForDate,
+          input.warningThreshold,
+        ),
+      );
+    }
+
+    if (parentBudget === null && budgetedChildren.length === 0) {
+      continue;
+    }
+
+    // Avoid double-counting: a budgeted parent supplies the limit for its whole branch.
+    if (parentBudget !== null) {
+      addToTotalBudgeted(parentBudget.limit, parentBudget.currency);
+      coveredExpenses.push(...branchExpenses);
+    } else {
+      for (const childBudget of budgetedChildren) {
+        addToTotalBudgeted(childBudget.limit, childBudget.currency);
+        coveredExpenses.push(...(expensesByCategory.get(childBudget.categoryId) ?? []));
+      }
+    }
+
+    let childrenBudgetTotal: number | null = null;
+    if (parentBudget !== null && budgetedChildren.length > 0) {
+      let sum: number | null = 0;
+      for (const childBudget of budgetedChildren) {
+        if (sum === null) {
+          break;
+        }
+        if (childBudget.currency === parentBudget.currency) {
+          sum += childBudget.limit;
+        } else if (input.latestRate === null) {
+          sum = null;
+        } else {
+          sum += convertAmount(
+            childBudget.limit,
+            childBudget.currency,
+            parentBudget.currency,
+            input.latestRate,
+          );
+        }
+      }
+      childrenBudgetTotal = sum;
+    }
+
+    branches.push({
+      categoryId: node.category.id,
+      name: node.category.name,
+      hidden: node.category.hidden,
+      parentBudget,
+      children: budgetedChildren,
+      childrenBudgetTotal,
+      childrenExceedParent:
+        parentBudget !== null &&
+        childrenBudgetTotal !== null &&
+        childrenBudgetTotal > parentBudget.limit,
+    });
+  }
+
+  // Expenses not covered by their own Budget or their parent's Budget.
+  const unbudgetedTotals = new Map<string, UnbudgetedExpenseView>();
+  for (const expense of input.expenses) {
+    const category = byId.get(expense.categoryId);
+    if (!category) {
+      continue;
+    }
+    const coveredBySelf = activeByCategory.has(category.id);
+    const coveredByParent = category.parentId !== null && activeByCategory.has(category.parentId);
+    if (coveredBySelf || coveredByParent) {
+      continue;
+    }
+    const key = `${category.id}:${expense.currency}`;
+    const existing = unbudgetedTotals.get(key);
+    const parentName =
+      category.parentId !== null ? (byId.get(category.parentId)?.name ?? null) : null;
+    unbudgetedTotals.set(key, {
+      categoryId: category.id,
+      parentId: category.parentId,
+      name: category.name,
+      parentName,
+      currency: expense.currency,
+      spent: (existing?.spent ?? 0) + expense.amount,
+    });
+  }
+
+  const totalSpent =
+    branches.length === 0
+      ? 0
+      : sumExpensesInCurrency(coveredExpenses, input.defaultCurrency, input.rateForDate);
+  const totalRemaining =
+    totalBudgeted === null || totalSpent === null ? null : totalBudgeted - totalSpent;
+  const totalPercent =
+    totalBudgeted === null || totalSpent === null || totalBudgeted === 0
+      ? null
+      : Math.round((totalSpent / totalBudgeted) * 100);
+  const totalStatus =
+    totalBudgeted === null || totalSpent === null || totalBudgeted === 0
+      ? null
+      : budgetStatus(totalSpent, totalBudgeted, input.warningThreshold);
+
+  return {
+    period: input.period,
+    currentPeriodKey: input.currentPeriodKey,
+    isPastPeriod: input.period.key < input.currentPeriodKey,
+    defaultCurrency: input.defaultCurrency,
+    warningThreshold: input.warningThreshold,
+    totalBudgeted: branches.length === 0 ? 0 : totalBudgeted,
+    totalSpent,
+    totalRemaining,
+    totalPercent,
+    totalStatus,
+    branches,
+    unbudgeted: [...unbudgetedTotals.values()].sort((a, b) => b.spent - a.spent),
+  };
+};

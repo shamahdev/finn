@@ -34,8 +34,11 @@ import {
 import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
 import { For, Show, createEffect } from 'solid-js';
 
+import { categoryDisplayName, categoryMap } from '../../domain/category/category-tree';
 import { formatMoney } from '../../domain/money/amounts';
 import { AccountBadge } from '../../presentation/components/account-badge';
+import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
+import { CategorySelect } from '../../presentation/components/category-select';
 import { DateField } from '../../presentation/components/date-field';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp } from '../../presentation/components/help-tooltip';
@@ -107,6 +110,8 @@ function Transactions() {
     },
   );
 
+  const categoriesById = () => categoryMap(page().categories);
+
   const describe = (transaction: TransactionView) => {
     switch (transaction.kind) {
       case 'transfer':
@@ -114,8 +119,10 @@ function Transactions() {
       case 'adjustment':
         return 'Balance adjustment';
       case 'expense':
-      case 'income':
-        return vm.categoryNamed(transaction.categoryId)?.name ?? 'Deleted Category';
+      case 'income': {
+        const category = categoriesById().get(transaction.categoryId);
+        return category ? categoryDisplayName(category, categoriesById()) : 'Deleted Category';
+      }
     }
   };
 
@@ -173,21 +180,12 @@ function Transactions() {
               <h2 id={`${section.kind}-totals`} class="text-lg font-semibold">
                 {section.title}
               </h2>
-              <Show
-                when={vm.totals(section.kind).length > 0}
-                fallback={<p class="text-sm text-(--ui-muted-foreground)">Nothing this Period.</p>}
-              >
-                <ul class="flex flex-col gap-1">
-                  <For each={vm.totals(section.kind)}>
-                    {(total) => (
-                      <li class="flex justify-between gap-4 text-sm">
-                        <span>{total.name}</span>
-                        <span class="tabular-nums">{formatMoney(total.total, total.currency)}</span>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </Show>
+              <CategoryBreakdown
+                compact
+                items={vm.totals(section.kind)}
+                categories={page().categories}
+                emptyText="Nothing this Period."
+              />
             </section>
           )}
         </For>
@@ -338,8 +336,10 @@ function Transactions() {
                   <Field>
                     <FieldLabel>Category</FieldLabel>
                     <Show when={vm.kind()} keyed>
-                      {(_kind) => (
-                        <Select
+                      {(kind) => (
+                        <CategorySelect
+                          categories={page().categories}
+                          kind={kind === 'income' ? 'income' : 'expense'}
                           name="categoryId"
                           required
                           placeholder="Choose one"
@@ -347,18 +347,7 @@ function Transactions() {
                             const edited = vm.editedTransaction();
                             return edited && 'categoryId' in edited ? edited.categoryId : undefined;
                           })()}
-                        >
-                          <SelectTrigger class="w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <For each={vm.categoryChoices()}>
-                              {(category) => (
-                                <SelectItem value={category.id}>{category.name}</SelectItem>
-                              )}
-                            </For>
-                          </SelectContent>
-                        </Select>
+                        />
                       )}
                     </Show>
                   </Field>

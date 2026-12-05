@@ -6,6 +6,7 @@ import type { Effect as EffectType } from 'effect';
 import { z } from 'zod';
 
 import { addAccount, listAccounts } from '../../application/account/manage-accounts';
+import { budgetPeriodView, removeBudget, setBudget } from '../../application/budget/manage-budgets';
 import { addCategory, listCategories } from '../../application/category/manage-categories';
 import { addDebt, debtsView, netWorth, payInstallment } from '../../application/debt/manage-debts';
 import { addSalary, listSalaries } from '../../application/salary/manage-salaries';
@@ -234,7 +235,7 @@ const createFinnMcpServer = (caller: Caller) => {
 
   authed(
     'list_categories',
-    'Lists expense and income Categories, including hidden ones.',
+    'Lists expense and income Categories and Subcategories (parentId is null for top-level Categories), including hidden ones.',
     'read',
     {},
     (userId) => listCategories(userId),
@@ -242,10 +243,19 @@ const createFinnMcpServer = (caller: Caller) => {
 
   authed(
     'add_category',
-    'Adds a custom Category.',
+    'Adds a custom Category, or a Subcategory when parentId is given.',
     'write',
-    { name: z.string().min(1).max(50), kind: z.enum(['expense', 'income']) },
-    (userId, input) => addCategory(userId, input),
+    {
+      name: z.string().min(1).max(50),
+      kind: z.enum(['expense', 'income']),
+      parentId: z.string().optional().describe('Optional top-level Category id of the same kind.'),
+    },
+    (userId, input) =>
+      addCategory(userId, {
+        name: input.name,
+        kind: input.kind,
+        parentId: input.parentId ? CategoryId.make(input.parentId) : null,
+      }),
   );
 
   authed(
@@ -314,7 +324,88 @@ const createFinnMcpServer = (caller: Caller) => {
         .regex(/^\d{4}-\d{2}$/)
         .optional(),
     },
-    (userId, input) => periodView(userId, input.period, today()),
+    (userId, input) =>
+      Effect.gen(function* () {
+        const [view, categories] = yield* Effect.all([
+          periodView(userId, input.period, today()),
+          listCategories(userId),
+        ]);
+        const byId = new Map(categories.map((c) => [c.id, c]));
+        return {
+          ...view,
+          totals: view.totals.map((t) => ({
+            ...t,
+            parentId: byId.get(t.categoryId)?.parentId ?? null,
+          })),
+        };
+      }),
+  );
+
+  authed(
+    'list_budgets',
+    `Lists Budgets for one Period (limits, spent, remaining, status, and unbudgeted spending) in minor units. period is YYYY-MM; omit it for the current Period.`,
+    'read',
+    {
+      period: z
+        .string()
+        .regex(/^\d{4}-\d{2}$/)
+        .optional(),
+    },
+    (userId, input) => budgetPeriodView(userId, input.period, today()),
+  );
+
+  authed(
+    'set_budget',
+    `Sets a spending Budget on an expense Category or Subcategory from effectiveFrom (YYYY-MM, defaults to current Period) onward. ${amountNote}`,
+    'write',
+    {
+      categoryId: z.string(),
+      amount: z.number().positive(),
+      currency: z.enum(currencies).default('IDR'),
+      effectiveFrom: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+        .optional()
+        .describe(
+          'YYYY-MM Period key; defaults to the current Period. Past Periods are read-only.',
+        ),
+    },
+    (userId, input) =>
+      setBudget(
+        userId,
+        {
+          categoryId: CategoryId.make(input.categoryId),
+          amount: toMinorUnits(input.amount, input.currency),
+          currency: input.currency,
+          effectiveFrom: input.effectiveFrom,
+        },
+        today(),
+      ),
+  );
+
+  authed(
+    'remove_budget',
+    'Removes a Budget on an expense Category or Subcategory from effectiveFrom (YYYY-MM, defaults to current Period) onward.',
+    'write',
+    {
+      categoryId: z.string(),
+      effectiveFrom: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+        .optional()
+        .describe(
+          'YYYY-MM Period key; defaults to the current Period. Past Periods are read-only.',
+        ),
+    },
+    (userId, input) =>
+      removeBudget(
+        userId,
+        {
+          categoryId: CategoryId.make(input.categoryId),
+          effectiveFrom: input.effectiveFrom,
+        },
+        today(),
+      ),
   );
 
   authed(

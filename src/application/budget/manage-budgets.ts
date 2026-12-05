@@ -1,0 +1,151 @@
+import { Effect, Option } from 'effect';
+
+import {
+  BudgetCategoryNotExpense,
+  InvalidBudgetAmount,
+  PastPeriodReadOnly,
+} from '../../domain/budget/budget';
+import { computeBudgetPeriodView } from '../../domain/budget/budget-summary';
+import type { ExchangeRateValue } from '../../domain/budget/budget-summary';
+import { CategoryNotFound } from '../../domain/category/category';
+import type { CategoryId } from '../../domain/category/category';
+import type { Currency } from '../../domain/money/money';
+import { periodNamed, periodOf } from '../../domain/period/period';
+import type { UserId } from '../../domain/user/user';
+import { AccountRepository } from '../account/account-repository';
+import { CategoryRepository } from '../category/category-repository';
+import { ExchangeRateRepository } from '../exchange-rate/exchange-rate-ports';
+import { TransactionRepository } from '../transaction/transaction-repository';
+import { UserSettingsRepository } from '../user-settings/user-settings-repository';
+import { BudgetRepository } from './budget-repository';
+
+const findOwnedExpenseCategory = Effect.fn('findOwnedExpenseCategory')(function* (
+  userId: UserId,
+  categoryId: CategoryId,
+) {
+  const categories = yield* CategoryRepository;
+  const found = yield* categories.find(userId, categoryId);
+  const category = yield* Option.match(found, {
+    onNone: () => Effect.fail(new CategoryNotFound()),
+    onSome: Effect.succeed,
+  });
+  if (category.kind !== 'expense') {
+    return yield* Effect.fail(new BudgetCategoryNotExpense());
+  }
+  return category;
+});
+
+export const budgetPeriodView = Effect.fn('budgetPeriodView')(function* (
+  userId: UserId,
+  periodKey: string | undefined,
+  today: string,
+) {
+  const settingsRepo = yield* UserSettingsRepository;
+  const categoriesRepo = yield* CategoryRepository;
+  const budgetsRepo = yield* BudgetRepository;
+  const accountsRepo = yield* AccountRepository;
+  const transactionsRepo = yield* TransactionRepository;
+  const ratesRepo = yield* ExchangeRateRepository;
+
+  const settings = yield* settingsRepo.get(userId);
+  const currentPeriod = periodOf(today, settings.periodStartDay);
+  const period = periodKey ? periodNamed(periodKey, settings.periodStartDay) : currentPeriod;
+
+  const [categories, entries, accounts, transactions, latestRateOption] = yield* Effect.all([
+    categoriesRepo.listFor(userId),
+    budgetsRepo.listFor(userId),
+    accountsRepo.listFor(userId),
+    transactionsRepo.listBetween(userId, period.start, period.end),
+    ratesRepo.latest(),
+  ]);
+
+  const latestRate: ExchangeRateValue | null = Option.getOrNull(latestRateOption);
+  const accountCurrency = new Map(accounts.map((a) => [a.id, a.currency]));
+  const expenses = transactions.flatMap((t) => {
+    if (t.kind !== 'expense') {
+      return [];
+    }
+    const currency = accountCurrency.get(t.accountId);
+    if (!currency) {
+      return [];
+    }
+    return [{ categoryId: t.categoryId, amount: t.amount, currency, date: t.date }];
+  });
+
+  const uniqueDates = [...new Set(expenses.map((e) => e.date))];
+  const rateByDate = new Map<string, ExchangeRateValue | null>();
+  for (const date of uniqueDates) {
+    const rate = yield* ratesRepo.onOrBefore(date);
+    rateByDate.set(
+      date,
+      Option.getOrElse(rate, () => latestRate),
+    );
+  }
+
+  return computeBudgetPeriodView({
+    period,
+    currentPeriodKey: currentPeriod.key,
+    categories,
+    entries,
+    expenses,
+    rateForDate: (date) => rateByDate.get(date) ?? latestRate,
+    latestRate,
+    defaultCurrency: settings.currency,
+    warningThreshold: settings.budgetWarningThreshold,
+  });
+});
+
+export const setBudget = Effect.fn('setBudget')(function* (
+  userId: UserId,
+  input: {
+    readonly categoryId: CategoryId;
+    readonly amount: number;
+    readonly currency: Currency;
+    readonly effectiveFrom?: string;
+  },
+  today: string,
+) {
+  if (!Number.isInteger(input.amount) || input.amount <= 0) {
+    return yield* Effect.fail(new InvalidBudgetAmount());
+  }
+  const category = yield* findOwnedExpenseCategory(userId, input.categoryId);
+  const settings = yield* (yield* UserSettingsRepository).get(userId);
+  const currentPeriodKey = periodOf(today, settings.periodStartDay).key;
+  const effectiveFrom = input.effectiveFrom ?? currentPeriodKey;
+  if (effectiveFrom < currentPeriodKey) {
+    return yield* Effect.fail(new PastPeriodReadOnly());
+  }
+  const budgets = yield* BudgetRepository;
+  return yield* budgets.upsert({
+    userId,
+    categoryId: category.id,
+    effectiveFrom,
+    amount: input.amount,
+    currency: input.currency,
+  });
+});
+
+export const removeBudget = Effect.fn('removeBudget')(function* (
+  userId: UserId,
+  input: {
+    readonly categoryId: CategoryId;
+    readonly effectiveFrom?: string;
+  },
+  today: string,
+) {
+  const category = yield* findOwnedExpenseCategory(userId, input.categoryId);
+  const settings = yield* (yield* UserSettingsRepository).get(userId);
+  const currentPeriodKey = periodOf(today, settings.periodStartDay).key;
+  const effectiveFrom = input.effectiveFrom ?? currentPeriodKey;
+  if (effectiveFrom < currentPeriodKey) {
+    return yield* Effect.fail(new PastPeriodReadOnly());
+  }
+  const budgets = yield* BudgetRepository;
+  return yield* budgets.upsert({
+    userId,
+    categoryId: category.id,
+    effectiveFrom,
+    amount: null,
+    currency: null,
+  });
+});

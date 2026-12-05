@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/solid-router';
+import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldLabel } from '@ui-sdk/solid/field';
+import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
 import {
   Select,
   SelectContent,
@@ -133,6 +135,42 @@ function Settings() {
                 </SelectContent>
               </Select>
             </Field>
+            <form
+              class="flex w-full max-w-xs items-end gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const value = Number(
+                  new FormData(event.currentTarget).get('budgetWarningThreshold'),
+                );
+                if (Number.isInteger(value) && value >= 1 && value <= 100) {
+                  void vm.changeBudgetWarningThreshold(value);
+                }
+              }}
+            >
+              <Field class="min-w-0 flex-1">
+                <FieldLabelWithHelp
+                  label="Budget warning threshold"
+                  help="Budgets switch to Near limit once spending reaches this percentage of the limit (1 to 100)."
+                />
+                <NumberInput
+                  name="budgetWarningThreshold"
+                  min={1}
+                  max={100}
+                  step={1}
+                  defaultValue={settings().budgetWarningThreshold}
+                >
+                  <NumberInputGroup class="w-full">
+                    <NumberInputControl
+                      aria-label="Budget warning threshold percent"
+                      class="w-full"
+                    />
+                  </NumberInputGroup>
+                </NumberInput>
+              </Field>
+              <Button type="submit" disabled={vm.pending()}>
+                Save
+              </Button>
+            </form>
             <FormMessage error={vm.error()} notice={vm.notice()} />
             <section class="flex flex-col gap-1" aria-labelledby="rate-heading">
               <div class="flex items-center gap-1.5">

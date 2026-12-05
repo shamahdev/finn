@@ -148,13 +148,14 @@ export const category = pgTable(
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    parentId: uuid().references((): AnyPgColumn => category.id, { onDelete: 'restrict' }),
     name: text().notNull(),
     kind: categoryKind().notNull(),
     system: boolean().notNull().default(false),
     hidden: boolean().notNull().default(false),
     ...timestamps,
   },
-  (table) => [index().on(table.userId)],
+  (table) => [index().on(table.userId), index().on(table.parentId)],
 );
 
 export const currency = pgEnum('currency', ['IDR', 'USD']);
@@ -167,9 +168,39 @@ export const userSettings = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     currency: currency().notNull(),
     periodStartDay: smallint().notNull(),
+    budgetWarningThreshold: smallint().notNull().default(80),
     ...timestamps,
   },
-  (table) => [check('period_start_day_range', sql`${table.periodStartDay} between 1 and 31`)],
+  (table) => [
+    check('period_start_day_range', sql`${table.periodStartDay} between 1 and 31`),
+    check('budget_warning_threshold_range', sql`${table.budgetWarningThreshold} between 1 and 100`),
+  ],
+);
+
+// Effective-from Period entries (ADR 0006). Null amount/currency marks a removal.
+export const budget = pgTable(
+  'budget',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    categoryId: uuid()
+      .notNull()
+      .references(() => category.id, { onDelete: 'cascade' }),
+    effectiveFrom: text().notNull(),
+    currency: currency(),
+    amount: bigint({ mode: 'number' }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('budget_category_effective_from').on(table.categoryId, table.effectiveFrom),
+    index().on(table.userId),
+    check(
+      'budget_amount_and_currency',
+      sql`(${table.amount} is null and ${table.currency} is null) or (${table.amount} is not null and ${table.amount} > 0 and ${table.currency} is not null)`,
+    ),
+  ],
 );
 
 // Amounts are integers in the currency's minor unit (ADR 0005).
@@ -366,6 +397,7 @@ export const schema = {
   passkey,
   category,
   userSettings,
+  budget,
   account,
   exchangeRate,
   transaction,

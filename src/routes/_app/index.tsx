@@ -6,10 +6,12 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
 import { For, Show, createMemo } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
+import type { BudgetItemView, BudgetStatus } from '../../domain/budget/budget-summary';
 import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel } from '../../domain/period/period';
 import { AccountBadge } from '../../presentation/components/account-badge';
+import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
 import { PlusIcon } from '../../presentation/components/icons';
 import { getHome } from '../../presentation/home/home.functions';
@@ -82,45 +84,29 @@ function SectionCard(
   );
 }
 
-function CategoryBreakdown(props: { items: ReadonlyArray<TotalItem>; emptyText: string }) {
-  const totalsByCurrency = createMemo(() => {
-    const map = new Map<Currency, number>();
-    for (const item of props.items) {
-      map.set(item.currency, (map.get(item.currency) ?? 0) + item.total);
-    }
-    return map;
-  });
+const budgetSeverity = (status: BudgetStatus | null) => {
+  switch (status) {
+    case 'over_budget':
+      return 3;
+    case 'near_limit':
+      return 2;
+    case 'on_track':
+      return 1;
+    default:
+      return 0;
+  }
+};
 
-  const sorted = createMemo(() => [...props.items].sort((a, b) => b.total - a.total));
-
-  return (
-    <Show
-      when={sorted().length > 0}
-      fallback={<p class="text-sm text-(--ui-muted-foreground)">{props.emptyText}</p>}
-    >
-      <ul class="flex flex-col gap-3">
-        <For each={sorted()}>
-          {(item) => (
-            <li>
-              <Meter
-                value={item.total}
-                min={0}
-                max={totalsByCurrency().get(item.currency) || 1}
-                format={() => formatMoney(item.total, item.currency)}
-              >
-                <MeterLabel>{item.name}</MeterLabel>
-                <MeterValue class="tabular-nums" />
-                <MeterTrack>
-                  <MeterIndicator />
-                </MeterTrack>
-              </Meter>
-            </li>
-          )}
-        </For>
-      </ul>
-    </Show>
-  );
-}
+const budgetMeterClass = (status: BudgetStatus | null) => {
+  switch (status) {
+    case 'over_budget':
+      return 'bg-(--ui-destructive)';
+    case 'near_limit':
+      return 'bg-amber-500';
+    default:
+      return '';
+  }
+};
 
 function Home() {
   const home = Route.useLoaderData();
@@ -128,6 +114,20 @@ function Home() {
   const incomes = createMemo(() => home().totals.filter((t) => t.kind === 'income'));
   const expenseSummary = createMemo(() => formatCurrencySummary(sumByCurrency(expenses())));
   const incomeSummary = createMemo(() => formatCurrencySummary(sumByCurrency(incomes())));
+
+  const topBudgets = createMemo<ReadonlyArray<BudgetItemView>>(() => {
+    const items = home().budgets.branches.flatMap((b) => [
+      ...(b.parentBudget ? [b.parentBudget] : []),
+      ...b.children,
+    ]);
+    return [...items]
+      .sort(
+        (a, b) =>
+          budgetSeverity(b.status) - budgetSeverity(a.status) ||
+          (b.percent ?? -1) - (a.percent ?? -1),
+      )
+      .slice(0, 4);
+  });
 
   return (
     <div class="flex flex-col gap-6">
@@ -189,10 +189,18 @@ function Home() {
               <TabsTab value="income">Income</TabsTab>
             </TabsList>
             <TabsPanel value="expense">
-              <CategoryBreakdown items={expenses()} emptyText="No spending this period." />
+              <CategoryBreakdown
+                items={expenses()}
+                categories={home().categories}
+                emptyText="No spending this period."
+              />
             </TabsPanel>
             <TabsPanel value="income">
-              <CategoryBreakdown items={incomes()} emptyText="No income this period." />
+              <CategoryBreakdown
+                items={incomes()}
+                categories={home().categories}
+                emptyText="No income this period."
+              />
             </TabsPanel>
           </Tabs>
         </SectionCard>
@@ -256,6 +264,67 @@ function Home() {
           </Show>
         </section>
       </div>
+
+      <SectionCard title="Budgets" to="/budgets" linkLabel="Manage" id="home-budgets">
+        <Show
+          when={home().budgets.branches.length > 0}
+          fallback={
+            <p class="text-sm text-(--ui-muted-foreground)">
+              No Budgets set for this Period.{' '}
+              <Link to="/budgets" search={{}} class="underline">
+                Set a budget
+              </Link>
+              .
+            </p>
+          }
+        >
+          <div class="flex flex-col gap-3">
+            <Show when={(home().budgets.totalBudgeted ?? 0) > 0}>
+              <Meter
+                value={Math.min(home().budgets.totalSpent ?? 0, home().budgets.totalBudgeted ?? 1)}
+                min={0}
+                max={home().budgets.totalBudgeted ?? 1}
+                format={() =>
+                  home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
+                    ? 'Unavailable'
+                    : `${formatMoney(home().budgets.totalSpent ?? 0, home().budgets.defaultCurrency)} / ${formatMoney(home().budgets.totalBudgeted ?? 0, home().budgets.defaultCurrency)}`
+                }
+              >
+                <MeterLabel class="text-sm font-medium">Total budgeted</MeterLabel>
+                <MeterValue class="text-sm tabular-nums" />
+                <MeterTrack>
+                  <MeterIndicator class={budgetMeterClass(home().budgets.totalStatus)} />
+                </MeterTrack>
+              </Meter>
+            </Show>
+            <Separator />
+            <ul class="grid gap-3 sm:grid-cols-2">
+              <For each={topBudgets()}>
+                {(item) => (
+                  <li>
+                    <Meter
+                      value={Math.min(item.spent ?? 0, item.limit)}
+                      min={0}
+                      max={item.limit}
+                      format={() =>
+                        item.spent === null
+                          ? 'Unavailable'
+                          : `${formatMoney(item.spent, item.currency)} / ${formatMoney(item.limit, item.currency)}`
+                      }
+                    >
+                      <MeterLabel class="text-xs font-medium">{item.name}</MeterLabel>
+                      <MeterValue class="text-xs tabular-nums" />
+                      <MeterTrack>
+                        <MeterIndicator class={budgetMeterClass(item.status)} />
+                      </MeterTrack>
+                    </Meter>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </div>
+        </Show>
+      </SectionCard>
 
       <div class="grid gap-6 md:grid-cols-2">
         <SectionCard title="Upcoming Paydays" to="/debts" id="home-paydays">

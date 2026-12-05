@@ -2,7 +2,6 @@
 
 These features are out of v1. None of them have been grilled yet, so each needs a design session before any work starts.
 
-- Budgets and spending limits per Category or Period
 - Reports and charts beyond Period totals per Category
 - Attachments and receipts on Transactions
 - Importing bank statements

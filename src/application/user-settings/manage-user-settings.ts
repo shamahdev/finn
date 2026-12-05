@@ -27,3 +27,12 @@ export const setPeriodStartDay = Effect.fn('setPeriodStartDay')(function* (
   const current = yield* settings.get(userId);
   yield* settings.save({ ...current, periodStartDay });
 });
+
+export const setBudgetWarningThreshold = Effect.fn('setBudgetWarningThreshold')(function* (
+  userId: UserId,
+  budgetWarningThreshold: number,
+) {
+  const settings = yield* UserSettingsRepository;
+  const current = yield* settings.get(userId);
+  yield* settings.save({ ...current, budgetWarningThreshold });
+});

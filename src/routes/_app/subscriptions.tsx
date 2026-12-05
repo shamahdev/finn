@@ -38,6 +38,7 @@ import { For, Show, createEffect } from 'solid-js';
 import { formatMoney } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
 import { AccountBadge } from '../../presentation/components/account-badge';
+import { CategorySelect } from '../../presentation/components/category-select';
 import { DateField } from '../../presentation/components/date-field';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FrequencyField } from '../../presentation/components/frequency-field';
@@ -197,21 +198,14 @@ function Subscriptions() {
             </Field>
             <Field>
               <FieldLabel>Category</FieldLabel>
-              <Select
+              <CategorySelect
+                categories={page().categories}
+                kind="expense"
                 name="categoryId"
                 required
                 placeholder="Choose one"
                 defaultValue={vm.edited()?.categoryId}
-              >
-                <SelectTrigger class="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={vm.categoryChoices()}>
-                    {(category) => <SelectItem value={category.id}>{category.name}</SelectItem>}
-                  </For>
-                </SelectContent>
-              </Select>
+              />
             </Field>
             <CurrencyMoneyInput
               name="basePrice"

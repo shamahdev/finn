@@ -9,6 +9,7 @@ import {
   removeCategory,
   updateCategoryHidden,
   updateCategoryName,
+  updateCategoryParent,
 } from './categories.functions';
 import type { getCategories } from './categories.functions';
 
@@ -17,6 +18,8 @@ export type CategoryView = Awaited<ReturnType<typeof getCategories>>[number];
 export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<CategoryView>>) {
   const router = useRouter();
   const action = createFormAction();
+  const [addingUnder, setAddingUnder] = createSignal<CategoryView | null>(null);
+  const [moving, setMoving] = createSignal<CategoryView | null>(null);
   const [renaming, setRenaming] = createSignal<CategoryView | null>(null);
   const [deleting, setDeleting] = createSignal<CategoryView | null>(null);
   const [needsReplacement, setNeedsReplacement] = createSignal(false);
@@ -32,10 +35,59 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
   const add = (form: HTMLFormElement, kind: CategoryKind) => {
     const name = String(new FormData(form).get('name')).trim();
     return action.run(
-      () => createCategory({ data: { name, kind } }),
+      () => createCategory({ data: { name, kind, parentId: null } }),
       async (result) => {
         if (result.ok) {
           form.reset();
+        }
+        await refresh(result);
+      },
+    );
+  };
+
+  const startAddSubcategory = (parent: CategoryView) => setAddingUnder(parent);
+  const cancelAddSubcategory = () => setAddingUnder(null);
+
+  const confirmAddSubcategory = (name: string) => {
+    const parent = addingUnder();
+    if (!parent) {
+      return;
+    }
+    return action.run(
+      () =>
+        createCategory({
+          data: { name: name.trim(), kind: parent.kind, parentId: parent.id },
+        }),
+      async (result) => {
+        if (result.ok) {
+          setAddingUnder(null);
+        }
+        await refresh(result);
+      },
+    );
+  };
+
+  const startMove = (category: CategoryView) => setMoving(category);
+  const cancelMove = () => setMoving(null);
+
+  const parentChoicesForMoving = () => {
+    const category = moving();
+    if (!category) {
+      return [];
+    }
+    return ofKind(category.kind).filter((c) => c.parentId === null && c.id !== category.id);
+  };
+
+  const confirmMove = (parentId: string | null) => {
+    const category = moving();
+    if (!category) {
+      return;
+    }
+    return action.run(
+      () => updateCategoryParent({ data: { id: category.id, parentId } }),
+      async (result) => {
+        if (result.ok) {
+          setMoving(null);
         }
         await refresh(result);
       },
@@ -102,6 +154,15 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     error: action.error,
     ofKind,
     add,
+    addingUnder,
+    startAddSubcategory,
+    cancelAddSubcategory,
+    confirmAddSubcategory,
+    moving,
+    startMove,
+    cancelMove,
+    parentChoicesForMoving,
+    confirmMove,
     setHidden,
     renaming,
     startRename,

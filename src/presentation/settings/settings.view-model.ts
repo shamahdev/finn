@@ -3,7 +3,11 @@ import { createSignal } from 'solid-js';
 
 import type { Currency } from '../../domain/money/amounts';
 import { createFormAction } from '../components/create-form-action';
-import { updateDefaultCurrency, updatePeriodStartDay } from './settings.functions';
+import {
+  updateBudgetWarningThreshold,
+  updateDefaultCurrency,
+  updatePeriodStartDay,
+} from './settings.functions';
 
 export function createSettingsViewModel() {
   const router = useRouter();
@@ -36,5 +40,25 @@ export function createSettingsViewModel() {
     );
   };
 
-  return { pending: action.pending, error: action.error, notice, changeCurrency, changeStartDay };
+  const changeBudgetWarningThreshold = (budgetWarningThreshold: number) => {
+    setNotice('');
+    return action.run(
+      () => updateBudgetWarningThreshold({ data: { budgetWarningThreshold } }),
+      async (result) => {
+        if (result.ok) {
+          setNotice(`Budgets now warn at ${budgetWarningThreshold}% spent.`);
+          await router.invalidate();
+        }
+      },
+    );
+  };
+
+  return {
+    pending: action.pending,
+    error: action.error,
+    notice,
+    changeCurrency,
+    changeStartDay,
+    changeBudgetWarningThreshold,
+  };
 }

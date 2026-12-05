@@ -42,6 +42,7 @@ import {
   ReceiptTextIcon,
   RepeatIcon,
   SettingsIcon,
+  TargetIcon,
   WalletCardsIcon,
   XIcon,
 } from '../presentation/components/icons';
@@ -65,6 +66,7 @@ const navGroups = [
   [
     { to: '/', label: 'Dashboard', icon: HomeIcon },
     { to: '/transactions', label: 'Transactions', icon: ArrowLeftRightIcon },
+    { to: '/budgets', label: 'Budgets', icon: TargetIcon },
     { to: '/accounts', label: 'Accounts', icon: WalletCardsIcon },
   ],
   [

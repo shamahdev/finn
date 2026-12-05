@@ -1,7 +1,9 @@
 import { Effect, Option } from 'effect';
 
 import {
+  CategoryHasSubcategories,
   CategoryNotFound,
+  InvalidParentCategory,
   InvalidReplacement,
   ReplacementRequired,
   SystemCategoryLocked,
@@ -29,6 +31,24 @@ const findCustom = Effect.fn('findCustomCategory')(function* (userId: UserId, id
   return category;
 });
 
+const validateParent = Effect.fn('validateParentCategory')(function* (
+  userId: UserId,
+  parentId: CategoryId,
+  kind: CategoryKind,
+  selfId?: CategoryId,
+) {
+  if (selfId !== undefined && parentId === selfId) {
+    return yield* Effect.fail(new InvalidParentCategory());
+  }
+  const parent = yield* findOwned(userId, parentId).pipe(
+    Effect.catchTag('CategoryNotFound', () => Effect.fail(new InvalidParentCategory())),
+  );
+  if (parent.parentId !== null || parent.kind !== kind) {
+    return yield* Effect.fail(new InvalidParentCategory());
+  }
+  return parent;
+});
+
 export const listCategories = Effect.fn('listCategories')(function* (userId: UserId) {
   const categories = yield* CategoryRepository;
   return yield* categories.listFor(userId);
@@ -36,10 +56,24 @@ export const listCategories = Effect.fn('listCategories')(function* (userId: Use
 
 export const addCategory = Effect.fn('addCategory')(function* (
   userId: UserId,
-  input: { readonly name: string; readonly kind: CategoryKind },
+  input: {
+    readonly name: string;
+    readonly kind: CategoryKind;
+    readonly parentId?: CategoryId | null;
+  },
 ) {
   const categories = yield* CategoryRepository;
-  return yield* categories.add({ userId, name: input.name, kind: input.kind, system: false });
+  const parentId = input.parentId ?? null;
+  if (parentId !== null) {
+    yield* validateParent(userId, parentId, input.kind);
+  }
+  return yield* categories.add({
+    userId,
+    parentId,
+    name: input.name,
+    kind: input.kind,
+    system: false,
+  });
 });
 
 export const renameCategory = Effect.fn('renameCategory')(function* (
@@ -50,6 +84,23 @@ export const renameCategory = Effect.fn('renameCategory')(function* (
   const categories = yield* CategoryRepository;
   const category = yield* findCustom(userId, id);
   yield* categories.update({ ...category, name });
+});
+
+export const moveCategory = Effect.fn('moveCategory')(function* (
+  userId: UserId,
+  id: CategoryId,
+  parentId: CategoryId | null,
+) {
+  const categories = yield* CategoryRepository;
+  const category = yield* findCustom(userId, id);
+  if (parentId !== null) {
+    const childCount = yield* categories.countChildren(category.id);
+    if (childCount > 0) {
+      return yield* Effect.fail(new CategoryHasSubcategories());
+    }
+    yield* validateParent(userId, parentId, category.kind, category.id);
+  }
+  yield* categories.update({ ...category, parentId });
 });
 
 export const setCategoryHidden = Effect.fn('setCategoryHidden')(function* (
@@ -71,6 +122,10 @@ export const deleteCategory = Effect.fn('deleteCategory')(function* (
   const transactions = yield* TransactionRepository;
   const subscriptions = yield* SubscriptionRepository;
   const category = yield* findCustom(userId, id);
+  const childCount = yield* categories.countChildren(category.id);
+  if (childCount > 0) {
+    return yield* Effect.fail(new CategoryHasSubcategories());
+  }
   const transactionCount =
     (yield* transactions.countInCategory(category.id)) +
     (yield* subscriptions.countInCategory(category.id));

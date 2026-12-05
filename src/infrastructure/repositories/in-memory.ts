@@ -1,6 +1,7 @@
 import { Effect, Layer, Option } from 'effect';
 
 import { AccountRepository } from '../../application/account/account-repository';
+import { BudgetRepository } from '../../application/budget/budget-repository';
 import { CategoryRepository } from '../../application/category/category-repository';
 import { DebtRepository } from '../../application/debt/debt-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
@@ -10,6 +11,8 @@ import { TransactionRepository } from '../../application/transaction/transaction
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
 import { AccountId } from '../../domain/account/account';
 import type { Account, NewAccount } from '../../domain/account/account';
+import { BudgetEntryId } from '../../domain/budget/budget';
+import type { BudgetEntry } from '../../domain/budget/budget';
 import { CategoryId } from '../../domain/category/category';
 import type { Category, NewCategory } from '../../domain/category/category';
 import { DebtId, InstallmentId } from '../../domain/debt/debt';
@@ -39,6 +42,7 @@ const removeFrom = <T extends { id: string }>(items: Array<T>, removed: T) => {
 export const makeInMemoryRepositories = () => {
   const categories: Array<Category> = [];
   const settings = new Map<string, UserSettings>();
+  const budgets: Array<BudgetEntry> = [];
   const accounts: Array<Account> = [];
   const exchangeRates: Array<ExchangeRate> = [];
   const transactions: Array<Transaction> = [];
@@ -68,8 +72,47 @@ export const makeInMemoryRepositories = () => {
         Effect.sync(() =>
           Option.fromNullishOr(categories.find((c) => c.userId === userId && c.id === id)),
         ),
+      countChildren: (parentId) =>
+        Effect.sync(() => categories.filter((c) => c.parentId === parentId).length),
       update: (updated) => Effect.sync(() => replace(categories, updated)),
-      remove: (removed) => Effect.sync(() => removeFrom(categories, removed)),
+      remove: (removed) =>
+        Effect.sync(() => {
+          removeFrom(categories, removed);
+          for (let i = budgets.length - 1; i >= 0; i--) {
+            if (budgets[i].categoryId === removed.id) {
+              budgets.splice(i, 1);
+            }
+          }
+        }),
+    }),
+    Layer.succeed(BudgetRepository, {
+      listFor: (userId) =>
+        Effect.sync(() =>
+          budgets
+            .filter((b) => b.userId === userId)
+            .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom)),
+        ),
+      upsert: (entry) =>
+        Effect.sync(() => {
+          const existingIndex = budgets.findIndex(
+            (b) => b.categoryId === entry.categoryId && b.effectiveFrom === entry.effectiveFrom,
+          );
+          if (existingIndex >= 0) {
+            const updated: BudgetEntry = {
+              ...budgets[existingIndex],
+              amount: entry.amount,
+              currency: entry.currency,
+            };
+            budgets[existingIndex] = updated;
+            return updated;
+          }
+          const created: BudgetEntry = {
+            ...entry,
+            id: BudgetEntryId.make(`budget-${nextId++}`),
+          };
+          budgets.push(created);
+          return created;
+        }),
     }),
     Layer.succeed(UserSettingsRepository, {
       save: (saved) => Effect.sync(() => void settings.set(saved.userId, saved)),
@@ -292,6 +335,7 @@ export const makeInMemoryRepositories = () => {
   return {
     categories,
     settings,
+    budgets,
     accounts,
     exchangeRates,
     transactions,

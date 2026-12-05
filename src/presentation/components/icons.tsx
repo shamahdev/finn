@@ -234,3 +234,18 @@ export const CalendarIcon = (props: IconProps) => (
     <path d="M3 10h18" />
   </SvgIcon>
 );
+
+export const TargetIcon = (props: IconProps) => (
+  <SvgIcon class={props.class}>
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" />
+  </SvgIcon>
+);
+
+export const CornerDownRightIcon = (props: IconProps) => (
+  <SvgIcon class={props.class}>
+    <polyline points="15 10 20 15 15 20" />
+    <path d="M4 4v7a4 4 0 0 0 4 4h12" />
+  </SvgIcon>
+);

@@ -3,6 +3,10 @@
     "codegraph": {
       "command": "codegraph",
       "args": ["serve", "--mcp"]
+    },
+    "e2e": {
+      "command": "pnpm",
+      "args": ["exec", "e2e", "mcp"]
     }
   }
 }

@@ -64,6 +64,13 @@
       "when": 1796043224635,
       "tag": "0008_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796469106722,
+      "tag": "0009_budgets_and_category_trees",
+      "breakpoints": true
     }
   ]
 }
