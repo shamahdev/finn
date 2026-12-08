@@ -314,7 +314,7 @@ function AppLayout() {
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-background) px-[max(1rem,env(safe-area-inset-left,0px))] pt-[max(0.625rem,env(safe-area-inset-top,0px))] pb-2.5 md:hidden">
+        <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-background) ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pt-[max(0.625rem,env(safe-area-inset-top,0px))] pb-2.5 md:hidden">
           <div class="flex min-w-0 items-center gap-2.5">
             <Drawer side="left" preventEdgeSwipe open={drawerOpen()} onOpenChange={setDrawerOpen}>
               <DrawerTrigger aria-label="Open navigation">

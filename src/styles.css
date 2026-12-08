@@ -41,6 +41,21 @@ body {
   margin: 0;
 }
 
+@layer base {
+  h1,
+  h2,
+  h3,
+  [data-slot='dialog-title'],
+  [data-slot='alert-dialog-title'],
+  [data-slot='drawer-title'] {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
 button,
 a,
 [role='button'],
@@ -91,6 +106,34 @@ button,
     [data-slot='toolbar-button']
   ):not([data-disabled]):active {
   transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    [data-slot='button'],
+    [data-slot='dialog-close'],
+    [data-slot='alert-dialog-close'],
+    [data-slot='drawer-trigger'],
+    [data-slot='drawer-close'],
+    [data-slot='segmented-control-item'],
+    [data-slot='tabs-tab'],
+    [data-slot='toolbar-button']
+  ) {
+    transition: none;
+  }
+
+  :is(
+      [data-slot='button'],
+      [data-slot='dialog-close'],
+      [data-slot='alert-dialog-close'],
+      [data-slot='drawer-trigger'],
+      [data-slot='drawer-close'],
+      [data-slot='segmented-control-item'],
+      [data-slot='tabs-tab'],
+      [data-slot='toolbar-button']
+    ):not([data-disabled]):active {
+    transform: none;
+  }
 }
 
 [data-slot='select-trigger'] {

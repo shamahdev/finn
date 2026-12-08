@@ -183,7 +183,7 @@ function Settings() {
               </div>
               <Show when={settings().exchangeRate} fallback={<p>No IDR/USD rate yet.</p>}>
                 {(rate) => (
-                  <p>
+                  <p class="tabular-nums">
                     US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')} (
                     {new Date(`${rate().date}T00:00:00Z`).toLocaleDateString('en-GB', {
                       dateStyle: 'medium',

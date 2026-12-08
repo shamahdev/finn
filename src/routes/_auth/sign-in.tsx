@@ -45,7 +45,7 @@ function SignIn() {
                   type="email"
                   autocomplete="email"
                   pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
-                  value={vm.email()}
+                  defaultValue={vm.email()}
                   required
                 />
                 <FieldError match="valueMissing">Enter your email address.</FieldError>

@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/solid-router';
+import { Link, createFileRoute } from '@tanstack/solid-router';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -162,7 +162,12 @@ function Transactions() {
         </Button>
       </div>
       <Show when={page().accounts.length === 0}>
-        <p>Add an Account first, then record its Transactions here.</p>
+        <p class="text-sm text-(--ui-muted-foreground)">
+          Add an Account first, then record its Transactions here.{' '}
+          <Link to="/accounts" search={{ new: '1' }} class="text-(--ui-foreground) underline">
+            Add account
+          </Link>
+        </p>
       </Show>
       <FormMessage error={vm.editing() || vm.deleting() ? '' : vm.error()} />
 
