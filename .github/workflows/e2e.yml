@@ -37,6 +37,15 @@ jobs:
       - name: Install browsers
         run: pnpm exec e2e-web install chromium --with-deps
 
+      - name: Prepare local D1 database and dev vars
+        run: |
+          cat <<'EOF' > .dev.vars
+          BETTER_AUTH_SECRET=ci-test-secret-0123456789abcdef0123456789abcdef
+          BETTER_AUTH_URL=http://localhost:3000
+          RESEND_API_KEY=re_test
+          EOF
+          pnpm db:migrate -y
+
       - name: Run e2e
         run: pnpm exec e2e run --reporter list,junit
 
