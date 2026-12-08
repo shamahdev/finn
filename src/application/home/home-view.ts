@@ -12,16 +12,24 @@ import type { UserId } from '../../domain/user/user';
 // Every figure comes from the same use case as its detail screen, so the
 // two always agree.
 export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: string) {
-  const period = yield* periodView(userId, undefined, today);
-  const budgets = yield* budgetPeriodView(userId, undefined, today);
-  const accounts = (yield* listAccounts(userId)).filter((a) => !a.archived);
-  const categories = yield* listCategories(userId);
-  const debts = yield* debtsView(userId, today);
-  const subscriptions = (yield* listSubscriptions(userId))
+  const [period, budgets, allAccounts, categories, debts, allSubscriptions, salaries] =
+    yield* Effect.all(
+      [
+        periodView(userId, undefined, today),
+        budgetPeriodView(userId, undefined, today),
+        listAccounts(userId),
+        listCategories(userId),
+        debtsView(userId, today),
+        listSubscriptions(userId),
+        listSalaries(userId),
+      ],
+      { concurrency: 'unbounded' },
+    );
+  const accounts = allAccounts.filter((a) => !a.archived);
+  const subscriptions = allSubscriptions
     .filter((s) => s.nextDue !== null)
     .sort((a, b) => (a.nextDue ?? '').localeCompare(b.nextDue ?? ''))
     .slice(0, 5);
-  const salaries = yield* listSalaries(userId);
   return {
     period: period.period,
     totals: period.totals.map((t) => {

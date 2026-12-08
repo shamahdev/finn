@@ -260,8 +260,10 @@ export const periodView = Effect.fn('periodView')(function* (
   const transactions = yield* TransactionRepository;
   const { periodStartDay } = yield* settings.get(userId);
   const period = key ? periodNamed(key, periodStartDay) : periodOf(today, periodStartDay);
-  const accounts = yield* listAccounts(userId);
-  const inPeriod = yield* transactions.listBetween(userId, period.start, period.end);
+  const [accounts, inPeriod] = yield* Effect.all(
+    [listAccounts(userId), transactions.listBetween(userId, period.start, period.end)],
+    { concurrency: 'unbounded' },
+  );
   const currencyOf = (accountId: AccountId) =>
     accounts.find((a) => a.id === accountId)?.currency ?? 'IDR';
   return {

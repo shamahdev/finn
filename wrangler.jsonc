@@ -4,11 +4,12 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
+  "placement": { "mode": "smart" },
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "finn",
-      "database_id": "140bffbb-2f4a-4261-bebb-277d3df6b222",
+      "database_name": "finn-apac",
+      "database_id": "ef98dd83-dddf-41fd-b751-224071b34d56",
       "migrations_dir": "drizzle",
     },
   ],

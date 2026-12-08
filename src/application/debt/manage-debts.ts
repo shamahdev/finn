@@ -190,7 +190,10 @@ export const deleteDebt = Effect.fn('deleteDebt')(function* (userId: UserId, id:
 export const netWorth = Effect.fn('netWorth')(function* (userId: UserId) {
   const debts = yield* DebtRepository;
   const rates = yield* ExchangeRateRepository;
-  const rate = yield* rates.latest();
+  const [rate, allAccounts, allDebts] = yield* Effect.all(
+    [rates.latest(), listAccounts(userId), debts.listFor(userId)],
+    { concurrency: 'unbounded' },
+  );
   const toIdr = (amount: number, currency: Currency) =>
     currency === 'IDR'
       ? amount
@@ -198,11 +201,11 @@ export const netWorth = Effect.fn('netWorth')(function* (userId: UserId) {
         ? convertAmount(amount, currency, 'IDR', rate.value)
         : null;
   let total: number | null = 0;
-  for (const account of yield* listAccounts(userId)) {
+  for (const account of allAccounts) {
     const value = toIdr(account.balance, account.currency);
     total = total === null || value === null ? null : total + value;
   }
-  for (const debt of yield* debts.listFor(userId)) {
+  for (const debt of allDebts) {
     const value = toIdr(remainingDebt(debt.installments), debt.currency);
     total = total === null || value === null ? null : total - value;
   }
@@ -213,7 +216,10 @@ export const debtsView = Effect.fn('debtsView')(function* (userId: UserId, today
   const debts = yield* DebtRepository;
   const salaries = yield* SalaryRepository;
   const settings = yield* UserSettingsRepository;
-  const all = yield* debts.listFor(userId);
+  const [all, allSalaries, userSettings, currentNetWorth] = yield* Effect.all(
+    [debts.listFor(userId), salaries.listFor(userId), settings.get(userId), netWorth(userId)],
+    { concurrency: 'unbounded' },
+  );
   const unpaid = all.flatMap((debt) =>
     debt.installments
       .filter((i) => i.paidBy === null)
@@ -229,11 +235,11 @@ export const debtsView = Effect.fn('debtsView')(function* (userId: UserId, today
   const last = dueDates.at(-1);
   const paydays =
     first && last
-      ? (yield* salaries.listFor(userId)).flatMap((salary) =>
+      ? allSalaries.flatMap((salary) =>
           paydaysBetween(salary, addDays(first, -400), last).map((payday) => payday.date),
         )
       : [];
-  const { periodStartDay } = yield* settings.get(userId);
+  const { periodStartDay } = userSettings;
   return {
     debts: all.map((debt) => ({
       ...debt,
@@ -243,6 +249,6 @@ export const debtsView = Effect.fn('debtsView')(function* (userId: UserId, today
     })),
     groups: groupByPayday(unpaid, paydays, periodStartDay),
     groupedBy: paydays.length > 0 ? ('payday' as const) : ('period' as const),
-    netWorth: yield* netWorth(userId),
+    netWorth: currentNetWorth,
   };
 });

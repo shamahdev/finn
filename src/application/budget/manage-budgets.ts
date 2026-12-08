@@ -51,13 +51,16 @@ export const budgetPeriodView = Effect.fn('budgetPeriodView')(function* (
   const currentPeriod = periodOf(today, settings.periodStartDay);
   const period = periodKey ? periodNamed(periodKey, settings.periodStartDay) : currentPeriod;
 
-  const [categories, entries, accounts, transactions, latestRateOption] = yield* Effect.all([
-    categoriesRepo.listFor(userId),
-    budgetsRepo.listFor(userId),
-    accountsRepo.listFor(userId),
-    transactionsRepo.listBetween(userId, period.start, period.end),
-    ratesRepo.latest(),
-  ]);
+  const [categories, entries, accounts, transactions, latestRateOption] = yield* Effect.all(
+    [
+      categoriesRepo.listFor(userId),
+      budgetsRepo.listFor(userId),
+      accountsRepo.listFor(userId),
+      transactionsRepo.listBetween(userId, period.start, period.end),
+      ratesRepo.latest(),
+    ],
+    { concurrency: 'unbounded' },
+  );
 
   const latestRate: ExchangeRateValue | null = Option.getOrNull(latestRateOption);
   const accountCurrency = new Map(accounts.map((a) => [a.id, a.currency]));
@@ -73,14 +76,20 @@ export const budgetPeriodView = Effect.fn('budgetPeriodView')(function* (
   });
 
   const uniqueDates = [...new Set(expenses.map((e) => e.date))];
-  const rateByDate = new Map<string, ExchangeRateValue | null>();
-  for (const date of uniqueDates) {
-    const rate = yield* ratesRepo.onOrBefore(date);
-    rateByDate.set(
-      date,
-      Option.getOrElse(rate, () => latestRate),
-    );
-  }
+  const rateEntries = yield* Effect.all(
+    uniqueDates.map((date) =>
+      ratesRepo
+        .onOrBefore(date)
+        .pipe(
+          Effect.map((rate): readonly [string, ExchangeRateValue | null] => [
+            date,
+            Option.getOrElse(rate, () => latestRate),
+          ]),
+        ),
+    ),
+    { concurrency: 'unbounded' },
+  );
+  const rateByDate = new Map<string, ExchangeRateValue | null>(rateEntries);
 
   return computeBudgetPeriodView({
     period,

@@ -23,6 +23,12 @@ export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: 'sqlite', schema }),
+    session: {
+      cookieCache: {
+        enabled: true,
+        maxAge: 5 * 60,
+      },
+    },
     account: {
       modelName: 'authAccount',
       // Google confirms the email it returns, so signing in with Google links

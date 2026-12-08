@@ -39,8 +39,10 @@ const lookOf = (look: AccountLook) =>
 export const listAccounts = Effect.fn('listAccounts')(function* (userId: UserId) {
   const accounts = yield* AccountRepository;
   const transactions = yield* TransactionRepository;
-  const all = yield* accounts.listFor(userId);
-  const totals = yield* transactions.totalsByAccount(userId);
+  const [all, totals] = yield* Effect.all(
+    [accounts.listFor(userId), transactions.totalsByAccount(userId)],
+    { concurrency: 'unbounded' },
+  );
   return all.map((account): AccountWithBalance => ({
     ...account,
     balance: account.startingBalance + (totals.get(account.id) ?? 0),
