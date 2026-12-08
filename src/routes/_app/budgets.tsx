@@ -255,7 +255,7 @@ function BudgetsPage() {
 
       <section
         aria-labelledby="budget-summary-heading"
-        class="flex flex-col gap-4 rounded-lg border border-(--ui-border) p-4 sm:p-5"
+        class="flex flex-col gap-4 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs sm:p-5"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="budget-summary-heading" class="text-base font-semibold">
@@ -326,7 +326,7 @@ function BudgetsPage() {
         <Show
           when={view().branches.length > 0}
           fallback={
-            <div class="rounded-lg border border-(--ui-border) p-6 text-center text-sm text-(--ui-muted-foreground)">
+            <div class="rounded-xl border border-(--ui-border) bg-(--ui-surface) p-6 text-center text-sm text-(--ui-muted-foreground) shadow-2xs">
               <p>No Budgets set for {periodLabel(view().period)}.</p>
               <Show when={!view().isPastPeriod}>
                 <Button
@@ -344,7 +344,7 @@ function BudgetsPage() {
           <div class="flex flex-col gap-3">
             <For each={view().branches}>
               {(branch) => (
-                <div class="flex flex-col gap-3 rounded-lg border border-(--ui-border) p-4">
+                <div class="flex flex-col gap-3 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
                   <Show
                     when={branch.parentBudget}
                     fallback={
@@ -414,7 +414,7 @@ function BudgetsPage() {
           <h2 id="unbudgeted-heading" class="text-lg font-semibold">
             Unbudgeted spending
           </h2>
-          <ul class="divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
+          <ul class="divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
             <For each={view().unbudgeted}>
               {(item) => (
                 <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">

@@ -41,7 +41,7 @@ export function PasskeysSection(props: { passkeys: ReadonlyArray<Passkey> }) {
         </HelpTooltip>
       </div>
       <Show when={props.passkeys.length > 0}>
-        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
+        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
           <For each={props.passkeys}>
             {(passkey) => (
               <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">

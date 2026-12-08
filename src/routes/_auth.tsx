@@ -19,7 +19,9 @@ function AuthLayout() {
       <div class="flex items-center">
         <FinnWordmark class="h-4 w-auto shrink-0 text-(--ui-foreground)" label="Finn" />
       </div>
-      <Outlet />
+      <div class="flex flex-col gap-5 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-6 shadow-xs">
+        <Outlet />
+      </div>
     </main>
   );
 }

@@ -30,6 +30,7 @@ import { For, Show, createMemo, createSignal } from 'solid-js';
 
 import { getSessionUser } from '../presentation/auth/auth.functions';
 import { FinnLogomark, FinnWordmark } from '../presentation/components/brand-mark';
+import { CommandPalette } from '../presentation/components/command-palette';
 import { FormMessage } from '../presentation/components/form-message';
 import {
   ArrowLeftRightIcon,
@@ -41,6 +42,7 @@ import {
   PlusIcon,
   ReceiptTextIcon,
   RepeatIcon,
+  SearchIcon,
   SettingsIcon,
   TargetIcon,
   WalletCardsIcon,
@@ -91,6 +93,7 @@ function SidebarContent(props: {
   pending: boolean;
   error: string;
   onSignOut: () => void;
+  onOpenCommand: () => void;
   onNavigate?: () => void;
   showBrand?: boolean;
 }) {
@@ -114,7 +117,30 @@ function SidebarContent(props: {
           </Link>
         </div>
       </Show>
-      <div class={props.showBrand ? 'px-3 pt-3 pb-1' : 'px-3 pt-4 pb-1'}>
+      <div
+        class={
+          props.showBrand
+            ? 'flex flex-col gap-2 px-3 pt-3 pb-1'
+            : 'flex flex-col gap-2 px-3 pt-4 pb-1'
+        }
+      >
+        <button
+          type="button"
+          onClick={() => {
+            props.onNavigate?.();
+            props.onOpenCommand();
+          }}
+          class="flex h-8 w-full items-center gap-2 rounded-md border border-(--ui-border) bg-(--ui-surface) px-2.5 text-xs text-(--ui-muted-foreground) shadow-2xs transition-colors hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
+        >
+          <SearchIcon class="size-3.5 shrink-0" />
+          <span class="min-w-0 flex-1 truncate text-start">Search or jump...</span>
+          <kbd
+            aria-hidden="true"
+            class="hidden rounded border border-(--ui-border) bg-(--ui-background) px-1 py-0.5 font-sans text-[10px] font-medium text-(--ui-muted-foreground) sm:inline-block"
+          >
+            ⌘K
+          </kbd>
+        </button>
         <div class="flex w-full items-stretch">
           <Button
             data-variant="solid"
@@ -245,7 +271,7 @@ function SidebarContent(props: {
                           to={link.to}
                           activeOptions={{ exact: true }}
                           onClick={() => props.onNavigate?.()}
-                          class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:font-semibold data-[status=active]:text-(--ui-foreground)"
+                          class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-surface) data-[status=active]:font-medium data-[status=active]:text-(--ui-foreground) data-[status=active]:shadow-2xs data-[status=active]:ring-1 data-[status=active]:ring-(--ui-border)"
                         >
                           <Icon class="size-4 shrink-0" />
                           <span>{link.label}</span>
@@ -293,35 +319,46 @@ function AppLayout() {
   const context = Route.useRouteContext();
   const vm = createHomeViewModel();
   const [drawerOpen, setDrawerOpen] = createSignal(false);
+  const [commandOpen, setCommandOpen] = createSignal(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isLoading = useRouterState({ select: (state) => state.isLoading });
   const currentTitle = createMemo(
     () => allLinks.find((item) => item.to === pathname())?.label ?? 'Dashboard',
   );
 
   return (
     <div class="min-h-dvh bg-(--ui-background) text-(--ui-foreground) md:flex">
+      <Show when={isLoading()}>
+        <div
+          aria-hidden="true"
+          class="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 bg-(--ui-foreground)/75"
+        />
+      </Show>
+      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+
       <aside
         aria-label="Sidebar"
-        class="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-e md:border-(--ui-border)"
+        class="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-e md:border-(--ui-border) md:bg-(--ui-sidebar)"
       >
         <SidebarContent
           user={context().user}
           pending={vm.pending()}
           error={vm.error()}
           onSignOut={() => void vm.signOut()}
+          onOpenCommand={() => setCommandOpen(true)}
           showBrand
         />
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-background) ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pt-[max(0.625rem,env(safe-area-inset-top,0px))] pb-2.5 md:hidden">
+        <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-(--ui-border) bg-(--ui-background)/95 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pt-[max(0.625rem,env(safe-area-inset-top,0px))] pb-2.5 backdrop-blur-xs md:hidden">
           <div class="flex min-w-0 items-center gap-2.5">
             <Drawer side="left" preventEdgeSwipe open={drawerOpen()} onOpenChange={setDrawerOpen}>
               <DrawerTrigger aria-label="Open navigation">
                 <MenuIcon />
               </DrawerTrigger>
               <DrawerBackdrop />
-              <DrawerContent class="flex h-full w-68 flex-col gap-0 p-0">
+              <DrawerContent class="flex h-full w-68 flex-col gap-0 bg-(--ui-sidebar) p-0">
                 <div class="flex items-center justify-between border-b border-(--ui-border) px-4 py-3">
                   <DrawerTitle class="flex items-center">
                     <Link
@@ -349,6 +386,7 @@ function AppLayout() {
                     setDrawerOpen(false);
                     void vm.signOut();
                   }}
+                  onOpenCommand={() => setCommandOpen(true)}
                   onNavigate={() => setDrawerOpen(false)}
                 />
               </DrawerContent>
@@ -363,11 +401,20 @@ function AppLayout() {
             <span aria-hidden="true" class="h-3.5 w-px shrink-0 bg-(--ui-border)" />
             <span class="truncate text-sm font-semibold">{currentTitle()}</span>
           </div>
-          <Avatar class="size-7 shrink-0 rounded-full">
-            <AvatarFallback>
-              <span aria-hidden="true">{initialsOf(context().user.name)}</span>
-            </AvatarFallback>
-          </Avatar>
+          <div class="flex items-center gap-2">
+            <Button
+              aria-label="Open command menu"
+              class="border-0 bg-transparent px-2 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+              onClick={() => setCommandOpen(true)}
+            >
+              <SearchIcon />
+            </Button>
+            <Avatar class="size-7 shrink-0 rounded-full">
+              <AvatarFallback>
+                <span aria-hidden="true">{initialsOf(context().user.name)}</span>
+              </AvatarFallback>
+            </Avatar>
+          </div>
         </header>
 
         <main class="min-w-0 flex-1 px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8">

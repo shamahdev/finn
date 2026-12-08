@@ -206,7 +206,7 @@ function Transactions() {
             <p class="text-sm text-(--ui-muted-foreground)">No Transactions this Period.</p>
           }
         >
-          <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
+          <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
             <For each={page().view.transactions}>
               {(transaction) => (
                 <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">

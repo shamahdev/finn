@@ -4,19 +4,22 @@
 
 :root {
   color-scheme: light;
-  --ui-background: #f6f5f1;
-  --ui-foreground: #1e1d1a;
-  --ui-muted: #ebe9e2;
-  --ui-muted-foreground: #5f5d57;
-  --ui-border: #dfddd4;
-  --ui-input: #8a877e;
-  --ui-primary: #262522;
-  --ui-primary-foreground: #f6f5f1;
+  --ui-background: #faf9f6;
+  --ui-sidebar: #f3f2ee;
+  --ui-surface: #ffffff;
+  --ui-foreground: #191815;
+  --ui-muted: #eeece6;
+  --ui-muted-foreground: #66635c;
+  --ui-border: #e6e4dc;
+  --ui-input: #9a968c;
+  --ui-primary: #1f1e1b;
+  --ui-primary-foreground: #faf9f6;
   --ui-destructive: #c4322b;
   --ui-ring: #e2e0d7;
   --ui-ring-border: #6b6961;
-  --ui-overlay: rgb(26 25 22 / 0.45);
-  --ui-radius: 0.375rem;
+  --ui-overlay: rgb(25 24 21 / 0.4);
+  --ui-radius: 0.4375rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 * {
@@ -39,6 +42,11 @@ body,
 
 body {
   margin: 0;
+  font-family:
+    'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 @layer base {
@@ -89,10 +97,10 @@ button,
   [data-slot='toolbar-button']
 ) {
   transition:
-    transform 100ms ease-out,
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+    transform 120ms var(--ease-out),
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
 }
 
 :is(

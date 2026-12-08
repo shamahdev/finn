@@ -74,7 +74,7 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
             <h2 id={`${section.kind}-heading`} class="text-lg font-semibold">
               {section.title}
             </h2>
-            <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
+            <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
               <For each={buildCategoryTree(vm.ofKind(section.kind))}>
                 {(node) => (
                   <>

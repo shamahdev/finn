@@ -134,7 +134,7 @@ function Accounts() {
         when={vm.active().length > 0}
         fallback={<p>No Accounts yet. Add a bank, an e-wallet or cash to start.</p>}
       >
-        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
+        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
           <For each={vm.active()}>
             {(account) => (
               <AccountRow account={account}>
@@ -161,7 +161,7 @@ function Accounts() {
           <h2 id="archived-heading" class="text-lg font-semibold">
             Archived accounts
           </h2>
-          <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
+          <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
             <For each={vm.archived()}>
               {(account) => (
                 <AccountRow account={account}>

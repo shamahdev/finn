@@ -13,7 +13,7 @@ import { periodLabel } from '../../domain/period/period';
 import { AccountBadge } from '../../presentation/components/account-badge';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
-import { PlusIcon } from '../../presentation/components/icons';
+import { ArrowRightIcon, PlusIcon } from '../../presentation/components/icons';
 import { getHome } from '../../presentation/home/home.functions';
 
 export const Route = createFileRoute('/_app/')({
@@ -68,15 +68,19 @@ function SectionCard(
 ) {
   return (
     <section
-      class={`min-w-0 flex flex-col gap-3 rounded-lg border border-(--ui-border) p-4 sm:p-5 ${props.class ?? ''}`}
+      class={`flex min-w-0 flex-col gap-4 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs sm:p-5 ${props.class ?? ''}`}
       aria-labelledby={props.id}
     >
       <div class="flex items-center justify-between gap-2">
-        <h2 id={props.id} class="text-base font-semibold">
+        <h2 id={props.id} class="text-sm font-semibold">
           {props.title}
         </h2>
-        <Link to={props.to} class="text-sm underline underline-offset-4">
-          {props.linkLabel ?? 'View all'}
+        <Link
+          to={props.to}
+          class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+        >
+          <span>{props.linkLabel ?? 'View all'}</span>
+          <ArrowRightIcon class="size-3" />
         </Link>
       </div>
       {props.children}
@@ -170,19 +174,40 @@ function Home() {
         </Show>
       </div>
 
-      <div class="grid gap-6 lg:grid-cols-12">
-        <SectionCard title="Cashflow" to="/transactions" id="home-period" class="lg:col-span-7">
-          <div class="flex flex-wrap gap-6 text-sm">
-            <div class="flex flex-col">
-              <span class="text-(--ui-muted-foreground)">Spending</span>
-              <span class="text-lg font-semibold tabular-nums">{expenseSummary()}</span>
-            </div>
-            <div class="flex flex-col">
-              <span class="text-(--ui-muted-foreground)">Income</span>
-              <span class="text-lg font-semibold tabular-nums">{incomeSummary()}</span>
-            </div>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Net worth</span>
+            <HelpTooltip label="About net worth">
+              Account Balances minus Remaining debt, with USD at the latest Exchange rate.
+            </HelpTooltip>
           </div>
+          <p class="truncate text-xl font-semibold tabular-nums">
+            {home().netWorth === null ? 'Unavailable' : formatMoney(home().netWorth ?? 0, 'IDR')}
+          </p>
+        </div>
+        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+          <span class="text-xs font-medium text-(--ui-muted-foreground)">Spending</span>
+          <p class="truncate text-xl font-semibold tabular-nums">{expenseSummary()}</p>
+        </div>
+        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+          <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
+          <p class="truncate text-xl font-semibold tabular-nums">{incomeSummary()}</p>
+        </div>
+        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+          <span class="text-xs font-medium text-(--ui-muted-foreground)">Budgeted</span>
+          <p class="truncate text-xl font-semibold tabular-nums">
+            {(home().budgets.totalBudgeted ?? 0) > 0
+              ? home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
+                ? 'Unavailable'
+                : `${Math.round(((home().budgets.totalSpent ?? 0) / (home().budgets.totalBudgeted ?? 1)) * 100)}% used`
+              : 'None set'}
+          </p>
+        </div>
+      </div>
 
+      <div class="grid gap-5 lg:grid-cols-12">
+        <SectionCard title="Cashflow" to="/transactions" id="home-period" class="lg:col-span-7">
           <Tabs defaultValue="expense">
             <TabsList aria-label="Cashflow breakdown">
               <TabsTab value="expense">Spending</TabsTab>
@@ -205,33 +230,13 @@ function Home() {
           </Tabs>
         </SectionCard>
 
-        <section
-          class="min-w-0 flex flex-col gap-4 rounded-lg border border-(--ui-border) p-4 sm:p-5 lg:col-span-5"
-          aria-labelledby="home-accounts"
+        <SectionCard
+          title="Accounts"
+          to="/accounts"
+          linkLabel="Manage"
+          id="home-accounts"
+          class="lg:col-span-5"
         >
-          <div class="flex flex-col gap-1">
-            <div class="flex items-center gap-1.5">
-              <span class="text-sm text-(--ui-muted-foreground)">Net worth</span>
-              <HelpTooltip label="About net worth">
-                Account Balances minus Remaining debt, with USD at the latest Exchange rate.
-              </HelpTooltip>
-            </div>
-            <p class="text-2xl font-semibold tabular-nums">
-              {home().netWorth === null ? 'Unavailable' : formatMoney(home().netWorth ?? 0, 'IDR')}
-            </p>
-          </div>
-
-          <Separator />
-
-          <div class="flex items-center justify-between gap-2">
-            <h2 id="home-accounts" class="text-base font-semibold">
-              Accounts
-            </h2>
-            <Link to="/accounts" class="text-sm underline underline-offset-4">
-              Manage
-            </Link>
-          </div>
-
           <Show
             when={home().accounts.length > 0}
             fallback={
@@ -244,10 +249,10 @@ function Home() {
               </p>
             }
           >
-            <ul class="flex flex-col gap-2.5 text-sm">
+            <ul class="flex flex-col gap-0.5 text-sm">
               <For each={home().accounts}>
                 {(account) => (
-                  <li class="flex items-center gap-3">
+                  <li class="-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-(--ui-muted)/60">
                     <AccountBadge
                       preset={account.preset}
                       icon={account.icon}
@@ -262,7 +267,7 @@ function Home() {
               </For>
             </ul>
           </Show>
-        </section>
+        </SectionCard>
       </div>
 
       <SectionCard title="Budgets" to="/budgets" linkLabel="Manage" id="home-budgets">
@@ -326,7 +331,7 @@ function Home() {
         </Show>
       </SectionCard>
 
-      <div class="grid gap-6 md:grid-cols-2">
+      <div class="grid gap-5 md:grid-cols-2">
         <SectionCard title="Upcoming Paydays" to="/debts" id="home-paydays">
           <Show
             when={home().nextPaydays.length > 0}
@@ -384,10 +389,10 @@ function Home() {
             when={home().subscriptions.length > 0}
             fallback={<p class="text-sm text-(--ui-muted-foreground)">No Subscriptions due.</p>}
           >
-            <ul class="flex flex-col gap-2 text-sm">
+            <ul class="flex flex-col gap-0.5 text-sm">
               <For each={home().subscriptions}>
                 {(subscription) => (
-                  <li class="flex items-center justify-between gap-4">
+                  <li class="-mx-2 flex items-center justify-between gap-4 rounded-md px-2 py-1.5 transition-colors hover:bg-(--ui-muted)/60">
                     <div class="flex min-w-0 flex-col">
                       <span class="truncate font-medium">{subscription.name}</span>
                       <span class="text-xs text-(--ui-muted-foreground)">

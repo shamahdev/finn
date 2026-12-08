@@ -104,7 +104,7 @@ function Salaries() {
       <FormMessage error={vm.editing() || vm.deleting() ? '' : vm.error()} />
 
       <Show when={page().salaries.length > 0} fallback={<p>No Salaries yet.</p>}>
-        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-lg border border-(--ui-border)">
+        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
           <For each={page().salaries}>
             {(salary) => (
               <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">

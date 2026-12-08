@@ -209,7 +209,7 @@ function Debts() {
               const paidInstallments = () =>
                 debt.installments.filter((installment) => installment.paidBy !== null).length;
               return (
-                <article class="flex flex-col gap-3 rounded-lg border border-(--ui-border) p-4">
+                <article class="flex flex-col gap-3 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
                   <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex min-w-0 flex-1 items-center gap-3">
                       <LenderBadge lender={debt.lender} />
