@@ -3,11 +3,15 @@ import { env } from 'cloudflare:workers';
 import { getRequestHeaders } from '@tanstack/solid-start/server';
 import { Schema } from 'effect';
 
-import { Email, Password, VerificationCode } from '../../domain/user/user';
-import { createAuth } from '../../infrastructure/auth/auth';
+import { Email, VerificationCode } from '../../domain/user/user';
+import { createAuth, findEmailAuthMethods } from '../../infrastructure/auth/auth';
 import { describeAuthError } from '../../infrastructure/auth/auth-errors';
 
 export type AuthResult = { ok: true } | { ok: false; unverified?: true; message: string };
+export type EmailAuthMethods = { hasPassword: boolean; hasPasskey: boolean };
+export type EmailLookupResult =
+  | { ok: true; methods: EmailAuthMethods }
+  | { ok: false; message: string };
 
 const toResult = async <T>(action: () => Promise<T>): Promise<AuthResult> => {
   try {
@@ -26,11 +30,6 @@ const toResult = async <T>(action: () => Promise<T>): Promise<AuthResult> => {
   }
 };
 
-const SignUpInput = Schema.Struct({
-  name: Schema.NonEmptyString,
-  email: Email,
-  password: Password,
-});
 const SignInInput = Schema.Struct({ email: Email, password: Schema.NonEmptyString });
 const VerifyInput = Schema.Struct({ email: Email, otp: VerificationCode });
 const EmailInput = Schema.Struct({ email: Email });
@@ -44,16 +43,55 @@ export const getSessionUser = createServerFn({ method: 'GET' }).handler(async ()
   return { id, name, email, emailVerified };
 });
 
-export const signUp = createServerFn({ method: 'POST' })
-  .validator((input: typeof SignUpInput.Encoded) => Schema.decodeUnknownSync(SignUpInput)(input))
-  .handler(({ data }) =>
-    toResult(() => createAuth().api.signUpEmail({ body: data, headers: getRequestHeaders() })),
-  );
+export const getEmailAuthMethods = createServerFn({ method: 'POST' })
+  .validator((input: typeof EmailInput.Encoded) => Schema.decodeUnknownSync(EmailInput)(input))
+  .handler(async ({ data }): Promise<EmailLookupResult> => {
+    const methods = await findEmailAuthMethods(data.email);
+    if (!methods.exists) {
+      return { ok: false, message: 'No account found for that email. Sign up instead.' };
+    }
+    return {
+      ok: true,
+      methods: { hasPassword: methods.hasPassword, hasPasskey: methods.hasPasskey },
+    };
+  });
+
+export const startSignUpOtp = createServerFn({ method: 'POST' })
+  .validator((input: typeof EmailInput.Encoded) => Schema.decodeUnknownSync(EmailInput)(input))
+  .handler(async ({ data }): Promise<AuthResult> => {
+    const methods = await findEmailAuthMethods(data.email);
+    if (methods.exists) {
+      return { ok: false, message: 'That email is already registered. Sign in instead.' };
+    }
+    return toResult(() =>
+      createAuth().api.sendVerificationOTP({
+        body: { email: data.email, type: 'sign-in' },
+        headers: getRequestHeaders(),
+      }),
+    );
+  });
 
 export const signIn = createServerFn({ method: 'POST' })
   .validator((input: typeof SignInInput.Encoded) => Schema.decodeUnknownSync(SignInInput)(input))
   .handler(({ data }) =>
     toResult(() => createAuth().api.signInEmail({ body: data, headers: getRequestHeaders() })),
+  );
+
+export const sendSignInOtp = createServerFn({ method: 'POST' })
+  .validator((input: typeof EmailInput.Encoded) => Schema.decodeUnknownSync(EmailInput)(input))
+  .handler(({ data }) =>
+    toResult(() =>
+      createAuth().api.sendVerificationOTP({
+        body: { email: data.email, type: 'sign-in' },
+        headers: getRequestHeaders(),
+      }),
+    ),
+  );
+
+export const signInWithOtp = createServerFn({ method: 'POST' })
+  .validator((input: typeof VerifyInput.Encoded) => Schema.decodeUnknownSync(VerifyInput)(input))
+  .handler(({ data }) =>
+    toResult(() => createAuth().api.signInEmailOTP({ body: data, headers: getRequestHeaders() })),
   );
 
 export const verifyEmail = createServerFn({ method: 'POST' })

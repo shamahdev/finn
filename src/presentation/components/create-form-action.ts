@@ -29,5 +29,5 @@ export function createFormAction() {
     }
   };
 
-  return { pending, error, run };
+  return { pending, error, clear: () => setError(''), run };
 }

@@ -5,6 +5,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { tanstackStartCookies } from 'better-auth/tanstack-start/solid';
 import { env } from 'cloudflare:workers';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { Effect } from 'effect';
 
 import { setUpNewUser } from '../../application/user/set-up-new-user';
@@ -13,6 +14,47 @@ import { createDb } from '../db/database';
 import { schema } from '../db/schema';
 import { sendVerificationCode } from '../email/resend';
 import { DrizzleRepositories } from '../repositories/drizzle';
+
+export type EmailAuthMethods = {
+  exists: boolean;
+  hasPassword: boolean;
+  hasPasskey: boolean;
+};
+
+export const findEmailAuthMethods = async (email: string): Promise<EmailAuthMethods> => {
+  const db = createDb(env.DB);
+  const [found] = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.email, email.toLowerCase()))
+    .limit(1);
+  if (!found) {
+    return { exists: false, hasPassword: false, hasPasskey: false };
+  }
+  const [credentials, passkeys] = await Promise.all([
+    db
+      .select({ id: schema.authAccount.id })
+      .from(schema.authAccount)
+      .where(
+        and(
+          eq(schema.authAccount.userId, found.id),
+          eq(schema.authAccount.providerId, 'credential'),
+          isNotNull(schema.authAccount.password),
+        ),
+      )
+      .limit(1),
+    db
+      .select({ id: schema.passkey.id })
+      .from(schema.passkey)
+      .where(eq(schema.passkey.userId, found.id))
+      .limit(1),
+  ]);
+  return {
+    exists: true,
+    hasPassword: credentials.length > 0,
+    hasPasskey: passkeys.length > 0,
+  };
+};
 
 // `cookies: false` for callers outside a TanStack Start request, such as the
 // MCP Durable Object, where there is no response to set cookies on.
@@ -60,6 +102,12 @@ export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
     databaseHooks: {
       user: {
         create: {
+          before: async (user) => ({
+            data: {
+              ...user,
+              name: user.name?.trim() || user.email.split('@')[0] || 'User',
+            },
+          }),
           after: (user) =>
             Effect.runPromise(
               setUpNewUser(UserId.make(user.id)).pipe(Effect.provide(DrizzleRepositories(db))),
@@ -71,8 +119,13 @@ export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
       emailOTP({
         otpLength: 6,
         overrideDefaultEmailVerification: true,
-        sendVerificationOTP: ({ email, otp }) =>
-          sendVerificationCode({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM }, email, otp),
+        sendVerificationOTP: ({ email, otp, type }) =>
+          sendVerificationCode(
+            { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM },
+            email,
+            otp,
+            type === 'sign-in' ? 'sign-in' : 'email-verification',
+          ),
       }),
       // Personal keys. They never stand in for a session, so a key cannot reach
       // the key or auth endpoints; server functions check them in requireUserId.

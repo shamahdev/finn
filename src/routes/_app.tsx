@@ -55,7 +55,7 @@ export const Route = createFileRoute('/_app')({
       throw redirect({ to: '/sign-in' });
     }
     if (!user.emailVerified) {
-      throw redirect({ to: '/verify', search: { email: user.email } });
+      throw redirect({ to: '/verify', search: { email: user.email, mode: 'verify' } });
     }
     return { user };
   },

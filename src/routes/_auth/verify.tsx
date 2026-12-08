@@ -4,25 +4,29 @@ import { Field, FieldError } from '@ui-sdk/solid/field';
 import { OTPInput, OTPInputGroup, OTPInputSlot } from '@ui-sdk/solid/otp-input';
 import { For } from 'solid-js';
 
-import { FormMessage } from '../../presentation/components/form-message';
 import { createVerifyViewModel } from '../../presentation/auth/verify.view-model';
+import { FormMessage } from '../../presentation/components/form-message';
 
 export const Route = createFileRoute('/_auth/verify')({
-  validateSearch: (search: { email?: unknown }) => ({
+  validateSearch: (search: { email?: unknown; mode?: unknown }) => ({
     email: typeof search.email === 'string' ? search.email : '',
+    mode: search.mode === 'sign-in' ? ('sign-in' as const) : ('verify' as const),
   }),
   beforeLoad: ({ search }) => {
     if (!search.email) {
       throw redirect({ to: '/sign-in' });
     }
   },
-  head: () => ({ meta: [{ title: 'Verify your email · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Check your email · Finn' }] }),
   component: Verify,
 });
 
 function Verify() {
   const search = Route.useSearch();
-  const vm = createVerifyViewModel(() => search().email);
+  const vm = createVerifyViewModel(
+    () => search().email,
+    () => search().mode,
+  );
 
   return (
     <>
@@ -48,7 +52,7 @@ function Verify() {
         </Field>
         <FormMessage error={vm.error()} notice={vm.notice()} />
         <Button type="submit" data-variant="solid" disabled={vm.pending()}>
-          Verify
+          {vm.submitLabel()}
         </Button>
         <Button disabled={vm.pending()} onClick={() => vm.resend()}>
           Send a new code
