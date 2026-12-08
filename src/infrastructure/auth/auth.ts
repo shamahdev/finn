@@ -17,12 +17,12 @@ import { DrizzleRepositories } from '../repositories/drizzle';
 // `cookies: false` for callers outside a TanStack Start request, such as the
 // MCP Durable Object, where there is no response to set cookies on.
 export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
-  const db = createDb(env.HYPERDRIVE.connectionString);
+  const db = createDb(env.DB);
 
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
-    database: drizzleAdapter(db, { provider: 'pg', schema }),
+    database: drizzleAdapter(db, { provider: 'sqlite', schema }),
     account: {
       modelName: 'authAccount',
       // Google confirms the email it returns, so signing in with Google links
@@ -55,10 +55,8 @@ export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
       user: {
         create: {
           after: (user) =>
-            db.transaction((tx) =>
-              Effect.runPromise(
-                setUpNewUser(UserId.make(user.id)).pipe(Effect.provide(DrizzleRepositories(tx))),
-              ),
+            Effect.runPromise(
+              setUpNewUser(UserId.make(user.id)).pipe(Effect.provide(DrizzleRepositories(db))),
             ),
         },
       },

@@ -1,20 +1,15 @@
-import type { PgDatabase } from 'drizzle-orm/pg-core';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import type { NodePgQueryResultHKT } from 'drizzle-orm/node-postgres';
+import { drizzle } from 'drizzle-orm/d1';
+import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import { Context } from 'effect';
-import { Pool } from 'pg';
 
 import { schema } from './schema';
 
-export type Db = PgDatabase<NodePgQueryResultHKT, typeof schema>;
+export type Db = DrizzleD1Database<typeof schema>;
 
 export class Database extends Context.Service<Database, Db>()('Database') {}
 
-// Workers cannot share sockets between requests, so each request gets its own
-// pool. Hyperdrive keeps the real connections to Neon warm.
-export const createDb = (connectionString: string) =>
-  drizzle({
-    client: new Pool({ connectionString, max: 5 }),
+export const createDb = (d1: D1Database) =>
+  drizzle(d1, {
     schema,
     casing: 'snake_case',
   });

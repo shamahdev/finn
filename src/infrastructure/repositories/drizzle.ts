@@ -381,23 +381,21 @@ export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
       // Mirrors balanceEffects in the domain: Expenses and sent Transfers subtract.
       totalsByAccount: (userId) =>
         Effect.promise(() =>
-          db.execute<{ account_id: string; total: string }>(sql`
-            select account_id, sum(total)::text as total from (
+          db.all<{ account_id: string; total: number }>(sql`
+            select account_id, sum(total) as total from (
               select ${transaction.accountId} as account_id,
                 case when ${transaction.kind} in ('expense', 'transfer')
                   then -${transaction.amount} else ${transaction.amount} end as total
               from ${transaction} where ${transaction.userId} = ${userId}
               union all
-              select ${transaction.toAccountId}, ${transaction.toAmount}
+              select ${transaction.toAccountId} as account_id, ${transaction.toAmount} as total
               from ${transaction}
               where ${transaction.userId} = ${userId} and ${transaction.kind} = 'transfer'
             ) effects group by account_id`),
         ).pipe(
           Effect.map(
-            (result) =>
-              new Map(
-                result.rows.map((row) => [AccountId.make(row.account_id), Number(row.total)]),
-              ),
+            (rows) =>
+              new Map(rows.map((row) => [AccountId.make(row.account_id), Number(row.total)])),
           ),
         ),
       countInCategory: (categoryId) =>
@@ -605,8 +603,19 @@ export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
     return {
       add: (added, installments) =>
         Effect.promise(async () => {
-          const [row] = await db.insert(debt).values(added).returning();
-          await db.insert(installment).values(installments.map((i) => ({ ...i, debtId: row.id })));
+          const id = crypto.randomUUID();
+          const insertDebt = db
+            .insert(debt)
+            .values({ ...added, id })
+            .returning();
+          if (installments.length === 0) {
+            const [row] = await insertDebt;
+            return row;
+          }
+          const [[row]] = await db.batch([
+            insertDebt,
+            db.insert(installment).values(installments.map((i) => ({ ...i, debtId: id }))),
+          ]);
           return row;
         }).pipe(
           Effect.flatMap((row) => withInstallments([row])),

@@ -20,10 +20,7 @@ export const runDailyJobs = () =>
       yield* postDueSalaries(today);
     }).pipe(
       Effect.provide(
-        Layer.mergeAll(
-          DrizzleRepositories(createDb(env.HYPERDRIVE.connectionString)),
-          FrankfurterExchangeRateSource,
-        ),
+        Layer.mergeAll(DrizzleRepositories(createDb(env.DB)), FrankfurterExchangeRateSource),
       ),
     ),
   );
