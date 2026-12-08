@@ -8,6 +8,7 @@
     {
       "binding": "DB",
       "database_name": "finn",
+      "database_id": "140bffbb-2f4a-4261-bebb-277d3df6b222",
       "migrations_dir": "drizzle",
     },
   ],
