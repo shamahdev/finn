@@ -1,75 +1,12 @@
 {
   "version": "7",
-  "dialect": "postgresql",
+  "dialect": "sqlite",
   "entries": [
     {
       "idx": 0,
-      "version": "7",
-      "when": 1796034461559,
-      "tag": "0000_foundation",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796037617253,
-      "tag": "0001_accounts",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1796038299691,
-      "tag": "0002_exchange_rates",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1796038891367,
-      "tag": "0003_transactions",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1796039777234,
-      "tag": "0004_subscriptions",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1796040224978,
-      "tag": "0005_salaries",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1796040963233,
-      "tag": "0006_debts",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1796041686741,
-      "tag": "0007_personal_keys",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1796043224635,
-      "tag": "0008_passkeys",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "7",
-      "when": 1796469106722,
-      "tag": "0009_budgets_and_category_trees",
+      "version": "6",
+      "when": 1796699103717,
+      "tag": "0000_init",
       "breakpoints": true
     }
   ]

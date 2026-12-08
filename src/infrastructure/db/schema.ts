@@ -1,47 +1,46 @@
 import { sql } from 'drizzle-orm';
-import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 import {
-  bigint,
-  boolean,
   check,
-  date,
-  doublePrecision,
   index,
-  pgEnum,
-  pgTable,
-  smallint,
-  text,
   integer,
-  jsonb,
-  timestamp,
+  real,
+  sqliteTable,
+  text,
   uniqueIndex,
-  uuid,
-} from 'drizzle-orm/pg-core';
+} from 'drizzle-orm/sqlite-core';
+
+const uuidPrimaryKey = () =>
+  text()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
 
 const timestamps = {
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp({ withTimezone: true })
+  createdAt: integer({ mode: 'timestamp_ms' })
     .notNull()
-    .defaultNow()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer({ mode: 'timestamp_ms' })
+    .notNull()
+    .$defaultFn(() => new Date())
     .$onUpdate(() => new Date()),
 };
 
 // Better Auth tables. Its "account" model is renamed to auth_account so it
 // cannot be confused with an Account (see GLOSSARY.md).
-export const user = pgTable('user', {
+export const user = sqliteTable('user', {
   id: text().primaryKey(),
   name: text().notNull(),
   email: text().notNull().unique(),
-  emailVerified: boolean().notNull().default(false),
+  emailVerified: integer({ mode: 'boolean' }).notNull().default(false),
   image: text(),
   ...timestamps,
 });
 
-export const session = pgTable(
+export const session = sqliteTable(
   'session',
   {
     id: text().primaryKey(),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    expiresAt: integer({ mode: 'timestamp_ms' }).notNull(),
     token: text().notNull().unique(),
     ipAddress: text(),
     userAgent: text(),
@@ -50,10 +49,10 @@ export const session = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     ...timestamps,
   },
-  (table) => [index().on(table.userId)],
+  (table) => [index('session_user_id_idx').on(table.userId)],
 );
 
-export const authAccount = pgTable(
+export const authAccount = sqliteTable(
   'auth_account',
   {
     id: text().primaryKey(),
@@ -65,29 +64,29 @@ export const authAccount = pgTable(
     accessToken: text(),
     refreshToken: text(),
     idToken: text(),
-    accessTokenExpiresAt: timestamp({ withTimezone: true }),
-    refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+    accessTokenExpiresAt: integer({ mode: 'timestamp_ms' }),
+    refreshTokenExpiresAt: integer({ mode: 'timestamp_ms' }),
     scope: text(),
     password: text(),
     ...timestamps,
   },
-  (table) => [index().on(table.userId)],
+  (table) => [index('auth_account_user_id_idx').on(table.userId)],
 );
 
-export const verification = pgTable(
+export const verification = sqliteTable(
   'verification',
   {
     id: text().primaryKey(),
     identifier: text().notNull(),
     value: text().notNull(),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    expiresAt: integer({ mode: 'timestamp_ms' }).notNull(),
     ...timestamps,
   },
-  (table) => [index().on(table.identifier)],
+  (table) => [index('verification_identifier_idx').on(table.identifier)],
 );
 
 // Better Auth's API-key plugin. A row is a Personal key; `key` holds only its hash.
-export const apikey = pgTable(
+export const apikey = sqliteTable(
   'apikey',
   {
     id: text().primaryKey(),
@@ -101,25 +100,29 @@ export const apikey = pgTable(
     key: text().notNull(),
     refillInterval: integer(),
     refillAmount: integer(),
-    lastRefillAt: timestamp({ withTimezone: true }),
-    enabled: boolean().default(true),
-    rateLimitEnabled: boolean().default(true),
+    lastRefillAt: integer({ mode: 'timestamp_ms' }),
+    enabled: integer({ mode: 'boolean' }).default(true),
+    rateLimitEnabled: integer({ mode: 'boolean' }).default(true),
     rateLimitTimeWindow: integer(),
     rateLimitMax: integer(),
     requestCount: integer().default(0),
     remaining: integer(),
-    lastRequest: timestamp({ withTimezone: true }),
-    expiresAt: timestamp({ withTimezone: true }),
-    createdAt: timestamp({ withTimezone: true }).notNull(),
-    updatedAt: timestamp({ withTimezone: true }).notNull(),
+    lastRequest: integer({ mode: 'timestamp_ms' }),
+    expiresAt: integer({ mode: 'timestamp_ms' }),
+    createdAt: integer({ mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer({ mode: 'timestamp_ms' }).notNull(),
     permissions: text(),
     metadata: text(),
   },
-  (table) => [index().on(table.referenceId), index().on(table.key), index().on(table.configId)],
+  (table) => [
+    index('apikey_reference_id_idx').on(table.referenceId),
+    index('apikey_key_idx').on(table.key),
+    index('apikey_config_id_idx').on(table.configId),
+  ],
 );
 
 // Better Auth's passkey plugin: one row per registered passkey.
-export const passkey = pgTable(
+export const passkey = sqliteTable(
   'passkey',
   {
     id: text().primaryKey(),
@@ -131,44 +134,50 @@ export const passkey = pgTable(
     credentialID: text('credential_id').notNull(),
     counter: integer().notNull(),
     deviceType: text().notNull(),
-    backedUp: boolean().notNull(),
+    backedUp: integer({ mode: 'boolean' }).notNull(),
     transports: text(),
-    createdAt: timestamp({ withTimezone: true }),
+    createdAt: integer({ mode: 'timestamp_ms' }),
     aaguid: text(),
   },
-  (table) => [index().on(table.userId), index().on(table.credentialID)],
+  (table) => [
+    index('passkey_user_id_idx').on(table.userId),
+    index('passkey_credential_id_idx').on(table.credentialID),
+  ],
 );
 
-export const categoryKind = pgEnum('category_kind', ['expense', 'income']);
+const categoryKinds = ['expense', 'income'] as const;
 
-export const category = pgTable(
+export const category = sqliteTable(
   'category',
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuidPrimaryKey(),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    parentId: uuid().references((): AnyPgColumn => category.id, { onDelete: 'restrict' }),
+    parentId: text().references((): AnySQLiteColumn => category.id, { onDelete: 'restrict' }),
     name: text().notNull(),
-    kind: categoryKind().notNull(),
-    system: boolean().notNull().default(false),
-    hidden: boolean().notNull().default(false),
+    kind: text({ enum: categoryKinds }).notNull(),
+    system: integer({ mode: 'boolean' }).notNull().default(false),
+    hidden: integer({ mode: 'boolean' }).notNull().default(false),
     ...timestamps,
   },
-  (table) => [index().on(table.userId), index().on(table.parentId)],
+  (table) => [
+    index('category_user_id_idx').on(table.userId),
+    index('category_parent_id_idx').on(table.parentId),
+  ],
 );
 
-export const currency = pgEnum('currency', ['IDR', 'USD']);
+const currencies = ['IDR', 'USD'] as const;
 
-export const userSettings = pgTable(
+export const userSettings = sqliteTable(
   'user_settings',
   {
     userId: text()
       .primaryKey()
       .references(() => user.id, { onDelete: 'cascade' }),
-    currency: currency().notNull(),
-    periodStartDay: smallint().notNull(),
-    budgetWarningThreshold: smallint().notNull().default(80),
+    currency: text({ enum: currencies }).notNull(),
+    periodStartDay: integer().notNull(),
+    budgetWarningThreshold: integer().notNull().default(80),
     ...timestamps,
   },
   (table) => [
@@ -178,24 +187,24 @@ export const userSettings = pgTable(
 );
 
 // Effective-from Period entries (ADR 0006). Null amount/currency marks a removal.
-export const budget = pgTable(
+export const budget = sqliteTable(
   'budget',
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuidPrimaryKey(),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    categoryId: uuid()
+    categoryId: text()
       .notNull()
       .references(() => category.id, { onDelete: 'cascade' }),
     effectiveFrom: text().notNull(),
-    currency: currency(),
-    amount: bigint({ mode: 'number' }),
+    currency: text({ enum: currencies }),
+    amount: integer(),
     ...timestamps,
   },
   (table) => [
     uniqueIndex('budget_category_effective_from').on(table.categoryId, table.effectiveFrom),
-    index().on(table.userId),
+    index('budget_user_id_idx').on(table.userId),
     check(
       'budget_amount_and_currency',
       sql`(${table.amount} is null and ${table.currency} is null) or (${table.amount} is not null and ${table.amount} > 0 and ${table.currency} is not null)`,
@@ -204,10 +213,10 @@ export const budget = pgTable(
 );
 
 // Amounts are integers in the currency's minor unit (ADR 0005).
-export const account = pgTable(
+export const account = sqliteTable(
   'account',
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuidPrimaryKey(),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
@@ -215,121 +224,124 @@ export const account = pgTable(
     preset: text(),
     icon: text().notNull(),
     color: text().notNull(),
-    currency: currency().notNull(),
-    startingBalance: bigint({ mode: 'number' }).notNull().default(0),
-    archived: boolean().notNull().default(false),
+    currency: text({ enum: currencies }).notNull(),
+    startingBalance: integer().notNull().default(0),
+    archived: integer({ mode: 'boolean' }).notNull().default(false),
     ...timestamps,
   },
-  (table) => [index().on(table.userId)],
+  (table) => [index('account_user_id_idx').on(table.userId)],
 );
 
 // Shared by all Users. One row per date that Frankfurter published.
-export const exchangeRate = pgTable('exchange_rate', {
-  date: date({ mode: 'string' }).primaryKey(),
-  idrPerUsd: doublePrecision().notNull(),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+export const exchangeRate = sqliteTable('exchange_rate', {
+  date: text().primaryKey(),
+  idrPerUsd: real().notNull(),
+  createdAt: integer({ mode: 'timestamp_ms' })
+    .notNull()
+    .$defaultFn(() => new Date()),
 });
 
-export const frequencyUnit = pgEnum('frequency_unit', ['day', 'week', 'month', 'year']);
+const frequencyUnits = ['day', 'week', 'month', 'year'] as const;
 
 // `tax` is { kind: 'percent', basisPoints } or { kind: 'fixed', amount }.
-export const subscription = pgTable(
+export const subscription = sqliteTable(
   'subscription',
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuidPrimaryKey(),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     name: text().notNull(),
-    accountId: uuid()
+    accountId: text()
       .notNull()
       .references(() => account.id, { onDelete: 'cascade' }),
-    categoryId: uuid()
+    categoryId: text()
       .notNull()
       .references(() => category.id),
-    currency: currency().notNull(),
-    basePrice: bigint({ mode: 'number' }).notNull(),
-    tax: jsonb()
+    currency: text({ enum: currencies }).notNull(),
+    basePrice: integer().notNull(),
+    tax: text({ mode: 'json' })
       .$type<{ kind: 'percent'; basisPoints: number } | { kind: 'fixed'; amount: number }>()
       .notNull(),
-    frequencyUnit: frequencyUnit().notNull(),
+    frequencyUnit: text({ enum: frequencyUnits }).notNull(),
     frequencyEvery: integer().notNull(),
-    start: date({ mode: 'string' }).notNull(),
-    end: date({ mode: 'string' }),
-    postedThrough: date({ mode: 'string' }).notNull(),
+    start: text().notNull(),
+    end: text(),
+    postedThrough: text().notNull(),
     ...timestamps,
   },
-  (table) => [index().on(table.userId), index().on(table.postedThrough)],
+  (table) => [
+    index('subscription_user_id_idx').on(table.userId),
+    index('subscription_posted_through_idx').on(table.postedThrough),
+  ],
 );
 
 // `amount` is take-home pay. `posted_through` is a scheduled date, before
 // any move to the Friday before a weekend.
-export const salary = pgTable(
+export const salary = sqliteTable(
   'salary',
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuidPrimaryKey(),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     name: text().notNull(),
-    accountId: uuid()
+    accountId: text()
       .notNull()
       .references(() => account.id, { onDelete: 'cascade' }),
-    currency: currency().notNull(),
-    amount: bigint({ mode: 'number' }).notNull(),
-    frequencyUnit: frequencyUnit().notNull(),
+    currency: text({ enum: currencies }).notNull(),
+    amount: integer().notNull(),
+    frequencyUnit: text({ enum: frequencyUnits }).notNull(),
     frequencyEvery: integer().notNull(),
-    start: date({ mode: 'string' }).notNull(),
-    end: date({ mode: 'string' }),
-    moveWeekendToFriday: boolean().notNull().default(true),
-    postedThrough: date({ mode: 'string' }).notNull(),
+    start: text().notNull(),
+    end: text(),
+    moveWeekendToFriday: integer({ mode: 'boolean' }).notNull().default(true),
+    postedThrough: text().notNull(),
     ...timestamps,
   },
-  (table) => [index().on(table.userId), index().on(table.postedThrough)],
+  (table) => [
+    index('salary_user_id_idx').on(table.userId),
+    index('salary_posted_through_idx').on(table.postedThrough),
+  ],
 );
 
-export const transactionKind = pgEnum('transaction_kind', [
-  'expense',
-  'income',
-  'transfer',
-  'adjustment',
-]);
+const transactionKinds = ['expense', 'income', 'transfer', 'adjustment'] as const;
 
 // One row per Transaction (GLOSSARY). `amount` leaves or enters `account_id`;
 // a Transfer also puts `to_amount` into `to_account_id`. An Adjustment's
 // amount is signed. A Transfer fee is an Expense whose `transfer_id` points at
 // its Transfer.
-export const transaction = pgTable(
+export const transaction = sqliteTable(
   'transaction',
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuidPrimaryKey(),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    kind: transactionKind().notNull(),
-    date: date({ mode: 'string' }).notNull(),
+    kind: text({ enum: transactionKinds }).notNull(),
+    date: text().notNull(),
     note: text().notNull().default(''),
-    accountId: uuid()
+    accountId: text()
       .notNull()
       .references(() => account.id, { onDelete: 'cascade' }),
-    amount: bigint({ mode: 'number' }).notNull(),
-    categoryId: uuid().references(() => category.id, { onDelete: 'cascade' }),
-    transferId: uuid().references((): AnyPgColumn => transaction.id, { onDelete: 'cascade' }),
-    toAccountId: uuid().references(() => account.id, { onDelete: 'cascade' }),
-    toAmount: bigint({ mode: 'number' }),
-    subscriptionId: uuid().references(() => subscription.id, { onDelete: 'set null' }),
-    salaryId: uuid().references(() => salary.id, { onDelete: 'set null' }),
-    scheduledFor: date({ mode: 'string' }),
+    amount: integer().notNull(),
+    categoryId: text().references(() => category.id, { onDelete: 'cascade' }),
+    transferId: text().references((): AnySQLiteColumn => transaction.id, { onDelete: 'cascade' }),
+    toAccountId: text().references(() => account.id, { onDelete: 'cascade' }),
+    toAmount: integer(),
+    subscriptionId: text().references(() => subscription.id, { onDelete: 'set null' }),
+    salaryId: text().references(() => salary.id, { onDelete: 'set null' }),
+    scheduledFor: text(),
     ...timestamps,
   },
   (table) => [
     uniqueIndex('transaction_subscription_posting').on(table.subscriptionId, table.scheduledFor),
     uniqueIndex('transaction_salary_posting').on(table.salaryId, table.scheduledFor),
-    index().on(table.userId, table.date),
-    index().on(table.accountId),
-    index().on(table.toAccountId),
-    index().on(table.categoryId),
-    index().on(table.transferId),
+    index('transaction_user_id_date_idx').on(table.userId, table.date),
+    index('transaction_account_id_idx').on(table.accountId),
+    index('transaction_to_account_id_idx').on(table.toAccountId),
+    index('transaction_category_id_idx').on(table.categoryId),
+    index('transaction_transfer_id_idx').on(table.transferId),
     check(
       'transaction_kind_columns',
       sql`case ${table.kind}
@@ -343,49 +355,52 @@ export const transaction = pgTable(
 
 // A Debt is not an Account, and taking one on is not a Transaction (ADR 0001).
 // `lender` is { preset } or { name, icon, color }; `admin_fee` is a Fee.
-export const debt = pgTable(
+export const debt = sqliteTable(
   'debt',
   {
-    id: uuid().primaryKey().defaultRandom(),
+    id: uuidPrimaryKey(),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    lender: jsonb()
+    lender: text({ mode: 'json' })
       .$type<{ preset: string } | { name: string; icon: string; color: string }>()
       .notNull(),
     name: text().notNull(),
-    currency: currency().notNull(),
-    principal: bigint({ mode: 'number' }).notNull(),
+    currency: text({ enum: currencies }).notNull(),
+    principal: integer().notNull(),
     monthlyRateBasisPoints: integer().notNull(),
-    adminFee: jsonb()
+    adminFee: text({ mode: 'json' })
       .$type<{ kind: 'percent'; basisPoints: number } | { kind: 'fixed'; amount: number }>()
       .notNull(),
-    monthlyFee: bigint({ mode: 'number' }).notNull(),
+    monthlyFee: integer().notNull(),
     tenor: integer().notNull(),
-    dueDay: smallint().notNull(),
-    start: date({ mode: 'string' }).notNull(),
-    disbursedTo: uuid().references(() => account.id, { onDelete: 'set null' }),
+    dueDay: integer().notNull(),
+    start: text().notNull(),
+    disbursedTo: text().references(() => account.id, { onDelete: 'set null' }),
     ...timestamps,
   },
-  (table) => [index().on(table.userId)],
+  (table) => [index('debt_user_id_idx').on(table.userId)],
 );
 
 // Deleting the payment Expense sets `paid_by` to null, so the Installment is
 // unpaid again.
-export const installment = pgTable(
+export const installment = sqliteTable(
   'installment',
   {
-    id: uuid().primaryKey().defaultRandom(),
-    debtId: uuid()
+    id: uuidPrimaryKey(),
+    debtId: text()
       .notNull()
       .references(() => debt.id, { onDelete: 'cascade' }),
     number: integer().notNull(),
-    dueDate: date({ mode: 'string' }).notNull(),
-    amount: bigint({ mode: 'number' }).notNull(),
-    paidBy: uuid().references(() => transaction.id, { onDelete: 'set null' }),
+    dueDate: text().notNull(),
+    amount: integer().notNull(),
+    paidBy: text().references(() => transaction.id, { onDelete: 'set null' }),
     ...timestamps,
   },
-  (table) => [index().on(table.debtId), uniqueIndex().on(table.paidBy)],
+  (table) => [
+    index('installment_debt_id_idx').on(table.debtId),
+    uniqueIndex('installment_paid_by_unique').on(table.paidBy),
+  ],
 );
 
 export const schema = {

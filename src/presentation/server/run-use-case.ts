@@ -11,31 +11,19 @@ export type ActionResult<A = undefined> =
 
 export type AppServices = Layer.Success<ReturnType<typeof DrizzleRepositories>>;
 
-// Runs a use case in one database transaction. A failed use case rolls back
-// and returns its error's tag and message, so the View can react to it.
+// Runs a use case against D1. A failed use case returns its error's tag and
+// message, so the View can react to it.
 export const runUseCase = async <A, E extends { readonly _tag: string; readonly message: string }>(
   useCase: Effect.Effect<A, E, AppServices>,
 ): Promise<ActionResult<A>> => {
-  const db = createDb(env.HYPERDRIVE.connectionString);
-  let failure: { code: string; message: string } | undefined;
-  try {
-    const value = await db.transaction(async (tx) => {
-      const result = await Effect.runPromise(
-        Effect.result(useCase.pipe(Effect.provide(DrizzleRepositories(tx)))),
-      );
-      if (Result.isSuccess(result)) {
-        return result.success;
-      }
-      failure = { code: result.failure._tag, message: result.failure.message };
-      return tx.rollback();
-    });
-    return { ok: true, value };
-  } catch (error) {
-    if (failure) {
-      return { ok: false, ...failure };
-    }
-    throw error;
+  const db = createDb(env.DB);
+  const result = await Effect.runPromise(
+    Effect.result(useCase.pipe(Effect.provide(DrizzleRepositories(db)))),
+  );
+  if (Result.isSuccess(result)) {
+    return { ok: true, value: result.success };
   }
+  return { ok: false, code: result.failure._tag, message: result.failure.message };
 };
 
 // For loaders: a failure becomes an error for the route's error boundary.
