@@ -35,6 +35,7 @@ import { FormMessage } from '../presentation/components/form-message';
 import {
   ArrowLeftRightIcon,
   BanknoteIcon,
+  CalendarIcon,
   ChevronDownIcon,
   HomeIcon,
   LogOutIcon,
@@ -72,6 +73,7 @@ const navGroups = [
     { to: '/accounts', label: 'Accounts', icon: WalletCardsIcon },
   ],
   [
+    { to: '/bills', label: 'Bills', icon: CalendarIcon },
     { to: '/subscriptions', label: 'Subscriptions', icon: RepeatIcon },
     { to: '/salaries', label: 'Salaries', icon: BanknoteIcon },
     { to: '/debts', label: 'Debts', icon: ReceiptTextIcon },
@@ -315,6 +317,112 @@ function SidebarContent(props: {
   );
 }
 
+function MobileBottomNav() {
+  const navigate = useNavigate();
+
+  const itemClass =
+    'flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:text-(--ui-foreground) data-[status=active]:text-(--ui-foreground)';
+
+  return (
+    <nav
+      aria-label="Bottom navigation"
+      class="fixed inset-x-0 bottom-0 z-30 border-t border-(--ui-border) bg-(--ui-surface)/95 px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))] backdrop-blur-xs md:hidden"
+    >
+      <div class="mx-auto grid max-w-md grid-cols-5 items-center gap-1">
+        <Link to="/" activeOptions={{ exact: true }} class={itemClass}>
+          <HomeIcon class="size-4.5" />
+          <span>Home</span>
+        </Link>
+        <Link to="/transactions" class={itemClass}>
+          <ArrowLeftRightIcon class="size-4.5" />
+          <span>Activity</span>
+        </Link>
+        <div class="flex justify-center">
+          <Menu>
+            <MenuTrigger
+              data-variant="solid"
+              aria-label="Quick record"
+              class="flex size-10 items-center justify-center rounded-full p-0 shadow-xs"
+            >
+              <PlusIcon class="size-5" />
+            </MenuTrigger>
+            <MenuContent side="top" align="center" sideOffset={10}>
+              <MenuItem
+                onSelect={() =>
+                  void navigate({
+                    to: '/transactions',
+                    search: { period: undefined, new: 'expense' },
+                  })
+                }
+              >
+                <MenuItemIcon>
+                  <PlusIcon />
+                </MenuItemIcon>
+                Record expense
+              </MenuItem>
+              <MenuItem
+                onSelect={() =>
+                  void navigate({
+                    to: '/transactions',
+                    search: { period: undefined, new: 'income' },
+                  })
+                }
+              >
+                <MenuItemIcon>
+                  <PlusIcon />
+                </MenuItemIcon>
+                Record income
+              </MenuItem>
+              <MenuItem
+                onSelect={() =>
+                  void navigate({
+                    to: '/transactions',
+                    search: { period: undefined, new: 'transfer' },
+                  })
+                }
+              >
+                <MenuItemIcon>
+                  <ArrowLeftRightIcon />
+                </MenuItemIcon>
+                Transfer
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem onSelect={() => void navigate({ to: '/accounts', search: { new: '1' } })}>
+                <MenuItemIcon>
+                  <WalletCardsIcon />
+                </MenuItemIcon>
+                Add account
+              </MenuItem>
+              <MenuItem
+                onSelect={() => void navigate({ to: '/subscriptions', search: { new: '1' } })}
+              >
+                <MenuItemIcon>
+                  <RepeatIcon />
+                </MenuItemIcon>
+                Add subscription
+              </MenuItem>
+              <MenuItem onSelect={() => void navigate({ to: '/debts', search: { new: '1' } })}>
+                <MenuItemIcon>
+                  <ReceiptTextIcon />
+                </MenuItemIcon>
+                Add debt
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        </div>
+        <Link to="/budgets" search={{}} class={itemClass}>
+          <TargetIcon class="size-4.5" />
+          <span>Budgets</span>
+        </Link>
+        <Link to="/bills" search={{}} class={itemClass}>
+          <CalendarIcon class="size-4.5" />
+          <span>Bills</span>
+        </Link>
+      </div>
+    </nav>
+  );
+}
+
 function AppLayout() {
   const context = Route.useRouteContext();
   const vm = createHomeViewModel();
@@ -417,11 +525,12 @@ function AppLayout() {
           </div>
         </header>
 
-        <main class="min-w-0 flex-1 px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8">
+        <main class="min-w-0 flex-1 px-4 pt-6 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:px-6 md:pb-8 lg:px-8">
           <div class="mx-auto max-w-5xl">
             <Outlet />
           </div>
         </main>
+        <MobileBottomNav />
       </div>
     </div>
   );

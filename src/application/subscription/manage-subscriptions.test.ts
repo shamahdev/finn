@@ -8,10 +8,12 @@ import { addAccount } from '../account/manage-accounts';
 import { setUpNewUser } from '../user/set-up-new-user';
 import {
   addSubscription,
+  cancelSubscriptionAfterNext,
   deleteSubscription,
   editSubscription,
   listSubscriptions,
   postDueSubscriptions,
+  setSubscriptionPause,
 } from './manage-subscriptions';
 import type { SubscriptionInput } from './manage-subscriptions';
 
@@ -182,6 +184,39 @@ describe('Subscriptions', () => {
       expect(repositories.transactions.every((t) => 'posting' in t && t.posting === null)).toBe(
         true,
       );
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('skips postings while paused and resumes without back-filling skipped dates', () => {
+    const { repositories, postings, start } = setUp();
+    return Effect.gen(function* () {
+      const { plan } = yield* start;
+      const netflix = yield* addSubscription(userId, plan({ start: '2026-01-15' }), '2026-01-15');
+
+      yield* setSubscriptionPause(userId, netflix.id, '2026-03-20', '2026-01-20');
+      yield* postDueSubscriptions('2026-02-15');
+      yield* postDueSubscriptions('2026-03-15');
+      expect(postings().map((p) => p.date)).toEqual(['2026-01-15']);
+      expect((yield* listSubscriptions(userId))[0]?.nextDue).toBe('2026-04-15');
+
+      yield* postDueSubscriptions('2026-04-15');
+      expect(postings().map((p) => p.date)).toEqual(['2026-01-15', '2026-04-15']);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('ends a Subscription after its next scheduled charge', () => {
+    const { repositories, postings, start } = setUp();
+    return Effect.gen(function* () {
+      const { plan } = yield* start;
+      const netflix = yield* addSubscription(userId, plan({ start: '2026-01-15' }), '2026-01-15');
+
+      yield* cancelSubscriptionAfterNext(userId, netflix.id);
+      expect((yield* listSubscriptions(userId))[0]?.end).toBe('2026-02-15');
+
+      yield* postDueSubscriptions('2026-02-15');
+      yield* postDueSubscriptions('2026-03-15');
+      expect(postings().map((p) => p.date)).toEqual(['2026-01-15', '2026-02-15']);
+      expect((yield* listSubscriptions(userId))[0]?.nextDue).toBeNull();
     }).pipe(Effect.provide(repositories.layer));
   });
 });

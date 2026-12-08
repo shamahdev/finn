@@ -94,6 +94,7 @@ export const budgetPeriodView = Effect.fn('budgetPeriodView')(function* (
   return computeBudgetPeriodView({
     period,
     currentPeriodKey: currentPeriod.key,
+    today,
     categories,
     entries,
     expenses,

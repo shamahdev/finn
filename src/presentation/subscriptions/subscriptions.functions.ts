@@ -5,9 +5,11 @@ import { listAccounts } from '../../application/account/manage-accounts';
 import { listCategories } from '../../application/category/manage-categories';
 import {
   addSubscription,
+  cancelSubscriptionAfterNext,
   deleteSubscription,
   editSubscription,
   listSubscriptions,
+  setSubscriptionPause,
 } from '../../application/subscription/manage-subscriptions';
 import { AccountId } from '../../domain/account/account';
 import { CategoryId } from '../../domain/category/category';
@@ -38,6 +40,7 @@ const SubscriptionInput = Schema.Struct({
 });
 const EditInput = Schema.Struct({ id: SubscriptionId, input: SubscriptionInput });
 const IdInput = Schema.Struct({ id: SubscriptionId });
+const PauseInput = Schema.Struct({ id: SubscriptionId, until: Schema.NullOr(IsoDate) });
 
 export const getSubscriptionsPage = createServerFn({ method: 'GET' }).handler(async () => {
   const userId = await requireUserId('read');
@@ -72,4 +75,18 @@ export const removeSubscription = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     return runUseCase(deleteSubscription(userId, data.id));
+  });
+
+export const pauseSubscription = createServerFn({ method: 'POST' })
+  .validator((input: typeof PauseInput.Encoded) => Schema.decodeUnknownSync(PauseInput)(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return runUseCase(setSubscriptionPause(userId, data.id, data.until, todayIn(timeZone)));
+  });
+
+export const endSubscriptionAfterNext = createServerFn({ method: 'POST' })
+  .validator((input: typeof IdInput.Encoded) => Schema.decodeUnknownSync(IdInput)(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return runUseCase(cancelSubscriptionAfterNext(userId, data.id));
   });

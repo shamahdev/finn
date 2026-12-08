@@ -15,7 +15,7 @@ import {
   DialogContent,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
-import { Field, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import {
   SegmentedControl,
@@ -32,10 +32,11 @@ import {
   SelectValueIcon,
 } from '@ui-sdk/solid/select';
 import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
-import { For, Show, createEffect } from 'solid-js';
+import { For, Show, createEffect, createMemo } from 'solid-js';
 
 import { categoryDisplayName, categoryMap } from '../../domain/category/category-tree';
 import { formatMoney } from '../../domain/money/amounts';
+import { buildSpendingHeatmap } from '../../domain/transaction/spending-heatmap';
 import { AccountBadge } from '../../presentation/components/account-badge';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
 import { CategorySelect } from '../../presentation/components/category-select';
@@ -50,6 +51,7 @@ import {
   TrashIcon,
 } from '../../presentation/components/icons';
 import { MoneyInput } from '../../presentation/components/money-input';
+import { SpendingHeatmap } from '../../presentation/components/spending-heatmap';
 import { getTransactionsPage } from '../../presentation/transactions/transactions.functions';
 import { createTransactionsViewModel } from '../../presentation/transactions/transactions.view-model';
 import type {
@@ -111,6 +113,15 @@ function Transactions() {
   );
 
   const categoriesById = () => categoryMap(page().categories);
+  const heatmap = createMemo(() =>
+    buildSpendingHeatmap({
+      period: vm.period(),
+      transactions: page().view.transactions,
+      currencyOf: vm.currencyOf,
+      defaultCurrency: page().view.defaultCurrency,
+      latestRate: page().rate,
+    }),
+  );
 
   const describe = (transaction: TransactionView) => {
     switch (transaction.kind) {
@@ -195,6 +206,8 @@ function Transactions() {
           )}
         </For>
       </div>
+
+      <SpendingHeatmap heatmap={heatmap()} />
 
       <section class="flex flex-col gap-2" aria-labelledby="transactions-heading">
         <h2 id="transactions-heading" class="text-lg font-semibold">
@@ -355,6 +368,7 @@ function Transactions() {
                         />
                       )}
                     </Show>
+                    <FieldError match="valueMissing">Choose a Category.</FieldError>
                   </Field>
                 }
               >
@@ -404,6 +418,7 @@ function Transactions() {
                     />
                   )}
                 </Show>
+                <FieldError match="valueMissing">Enter an amount.</FieldError>
               </Field>
 
               <Show when={vm.crossCurrency()}>
@@ -423,6 +438,7 @@ function Transactions() {
                       />
                     )}
                   </Show>
+                  <FieldError match="valueMissing">Enter the amount received.</FieldError>
                 </Field>
               </Show>
 

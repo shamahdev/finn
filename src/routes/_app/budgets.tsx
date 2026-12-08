@@ -21,7 +21,11 @@ import { Separator } from '@ui-sdk/solid/separator';
 import { Toolbar } from '@ui-sdk/solid/toolbar';
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 
-import type { BudgetItemView, BudgetStatus } from '../../domain/budget/budget-summary';
+import type {
+  BudgetItemView,
+  BudgetPaceStatus,
+  BudgetStatus,
+} from '../../domain/budget/budget-summary';
 import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel, shiftPeriod } from '../../domain/period/period';
@@ -49,6 +53,13 @@ export const Route = createFileRoute('/_app/budgets')({
   loader: ({ deps }) => getBudgetsPage({ data: { period: deps.period } }),
   component: BudgetsPage,
 });
+
+const compactDate = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
 
 const statusLabel = (status: BudgetStatus | null) => {
   switch (status) {
@@ -87,9 +98,37 @@ const meterIndicatorClass = (status: BudgetStatus | null) => {
   }
 };
 
+const paceLabel = (pace: BudgetPaceStatus | null) => {
+  switch (pace) {
+    case 'fast_pace':
+      return 'Spending fast';
+    case 'under_pace':
+      return 'Under pace';
+    case 'on_pace':
+      return 'On pace';
+    default:
+      return null;
+  }
+};
+
+const paceBadgeClass = (pace: BudgetPaceStatus | null) => {
+  switch (pace) {
+    case 'fast_pace':
+      return 'bg-amber-500/12 text-amber-700';
+    case 'under_pace':
+      return 'bg-emerald-600/10 text-emerald-700';
+    case 'on_pace':
+      return 'bg-(--ui-muted) text-(--ui-muted-foreground)';
+    default:
+      return '';
+  }
+};
+
 function BudgetRow(props: {
   item: BudgetItemView;
   readOnly: boolean;
+  isCurrentPeriod: boolean;
+  timeProgressPercent: number;
   indented?: boolean;
   pending: boolean;
   onEdit: (item: BudgetItemView) => void;
@@ -107,7 +146,11 @@ function BudgetRow(props: {
     if (props.item.remaining < 0) {
       return `${formatMoney(Math.abs(props.item.remaining), props.item.currency)} over`;
     }
-    return `${formatMoney(props.item.remaining, props.item.currency)} left`;
+    const base = `${formatMoney(props.item.remaining, props.item.currency)} left`;
+    if (props.isCurrentPeriod && props.item.dailySafeToSpend !== null) {
+      return `${base} · ${formatMoney(props.item.dailySafeToSpend, props.item.currency)}/day`;
+    }
+    return base;
   };
 
   return (
@@ -131,6 +174,15 @@ function BudgetRow(props: {
           </Show>
         </div>
         <div class="flex items-center gap-2 text-xs">
+          <Show when={paceLabel(props.item.paceStatus)}>
+            {(label) => (
+              <span
+                class={`rounded px-1.5 py-0.5 text-[11px] font-medium ${paceBadgeClass(props.item.paceStatus)}`}
+              >
+                {label()}
+              </span>
+            )}
+          </Show>
           <span class={statusBadgeClass(props.item.status)}>
             {statusLabel(props.item.status)}
             <Show when={props.item.percent !== null}> ({props.item.percent}%)</Show>
@@ -164,8 +216,16 @@ function BudgetRow(props: {
       >
         <MeterLabel class="text-xs text-(--ui-muted-foreground)">{remainingText()}</MeterLabel>
         <MeterValue class="text-xs tabular-nums" />
-        <MeterTrack>
+        <MeterTrack class="relative">
           <MeterIndicator class={meterIndicatorClass(props.item.status)} />
+          <Show when={props.isCurrentPeriod}>
+            <span
+              aria-hidden="true"
+              title={`Day pace (${props.timeProgressPercent}% of Period)`}
+              style={{ left: `${props.timeProgressPercent}%` }}
+              class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/50"
+            />
+          </Show>
         </MeterTrack>
       </Meter>
     </div>
@@ -174,6 +234,7 @@ function BudgetRow(props: {
 
 function BudgetsPage() {
   const data = Route.useLoaderData();
+  const navigate = Route.useNavigate();
   const vm = createBudgetsViewModel();
   const view = () => data().view;
   const prev = createMemo(() => shiftPeriod(view().period, -1, data().periodStartDay).key);
@@ -220,27 +281,24 @@ function BudgetsPage() {
             </Show>
           </div>
           <p class="text-sm text-(--ui-muted-foreground)">
-            {periodLabel(view().period)} ({view().period.start} to {view().period.end})
+            {periodLabel(view().period)} ({compactDate(view().period.start)} –{' '}
+            {compactDate(view().period.end)})
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <Toolbar aria-label="Period navigation" class="flex items-center gap-1">
             <Button
               aria-label="Previous period"
-              render={(props) => (
-                <Link {...props} to="/budgets" search={{ period: prev() }} class="no-underline">
-                  <ChevronLeftIcon />
-                </Link>
-              )}
-            />
+              onClick={() => void navigate({ search: { period: prev() } })}
+            >
+              <ChevronLeftIcon />
+            </Button>
             <Button
               aria-label="Next period"
-              render={(props) => (
-                <Link {...props} to="/budgets" search={{ period: next() }} class="no-underline">
-                  <ChevronRightIcon />
-                </Link>
-              )}
-            />
+              onClick={() => void navigate({ search: { period: next() } })}
+            >
+              <ChevronRightIcon />
+            </Button>
           </Toolbar>
           <Show when={!view().isPastPeriod}>
             <Button data-variant="solid" onClick={() => vm.openNew(view().defaultCurrency)}>
@@ -269,7 +327,7 @@ function BudgetsPage() {
             Warning at {view().warningThreshold}%
           </Link>
         </div>
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div class="flex flex-col">
             <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
             <span class="text-lg font-semibold tabular-nums">
@@ -298,6 +356,18 @@ function BudgetsPage() {
                 : formatMoney(view().totalRemaining ?? 0, view().defaultCurrency)}
             </span>
           </div>
+          <div class="flex flex-col">
+            <span class="text-xs text-(--ui-muted-foreground)">
+              {view().isCurrentPeriod
+                ? `Safe to spend (${view().daysRemaining}d left)`
+                : 'Daily allowance'}
+            </span>
+            <span class="text-lg font-semibold tabular-nums">
+              {view().totalDailySafeToSpend === null
+                ? 'Not active'
+                : `${formatMoney(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
+            </span>
+          </div>
         </div>
         <Show when={(view().totalBudgeted ?? 0) > 0}>
           <Meter
@@ -308,12 +378,31 @@ function BudgetsPage() {
               view().totalPercent === null ? 'Unavailable' : `${view().totalPercent}%`
             }
           >
-            <MeterLabel class={`text-xs ${statusBadgeClass(view().totalStatus)}`}>
-              {statusLabel(view().totalStatus)}
+            <MeterLabel class="flex items-center gap-2 text-xs">
+              <span class={statusBadgeClass(view().totalStatus)}>
+                {statusLabel(view().totalStatus)}
+              </span>
+              <Show when={paceLabel(view().totalPaceStatus)}>
+                {(label) => (
+                  <span
+                    class={`rounded px-1.5 py-0.5 text-[11px] font-medium ${paceBadgeClass(view().totalPaceStatus)}`}
+                  >
+                    {label()}
+                  </span>
+                )}
+              </Show>
             </MeterLabel>
             <MeterValue class="text-xs tabular-nums" />
-            <MeterTrack>
+            <MeterTrack class="relative">
               <MeterIndicator class={meterIndicatorClass(view().totalStatus)} />
+              <Show when={view().isCurrentPeriod}>
+                <span
+                  aria-hidden="true"
+                  title={`Day ${view().daysElapsed} of ${view().totalDays} (${view().timeProgressPercent}%)`}
+                  style={{ left: `${view().timeProgressPercent}%` }}
+                  class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/50"
+                />
+              </Show>
             </MeterTrack>
           </Meter>
         </Show>
@@ -368,6 +457,8 @@ function BudgetsPage() {
                       <BudgetRow
                         item={parentBudget()}
                         readOnly={view().isPastPeriod}
+                        isCurrentPeriod={view().isCurrentPeriod}
+                        timeProgressPercent={view().timeProgressPercent}
                         pending={vm.pending()}
                         onEdit={vm.openEdit}
                         onRemove={vm.startRemove}
@@ -394,6 +485,8 @@ function BudgetsPage() {
                             item={child}
                             indented
                             readOnly={view().isPastPeriod}
+                            isCurrentPeriod={view().isCurrentPeriod}
+                            timeProgressPercent={view().timeProgressPercent}
                             pending={vm.pending()}
                             onEdit={vm.openEdit}
                             onRemove={vm.startRemove}

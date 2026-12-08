@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { Effect, Layer, Option, Schema } from 'effect';
 
 import { AccountRepository } from '../../application/account/account-repository';
@@ -420,6 +420,7 @@ const toSubscription = (row: typeof subscription.$inferSelect): Subscription => 
   frequency: { unit: row.frequencyUnit, every: row.frequencyEvery },
   start: row.start,
   end: row.end,
+  pausedUntil: row.pausedUntil,
   postedThrough: row.postedThrough,
 });
 
@@ -435,6 +436,7 @@ const subscriptionRow = (value: NewSubscription) => ({
   frequencyEvery: value.frequency.every,
   start: value.start,
   end: value.end,
+  pausedUntil: value.pausedUntil,
   postedThrough: value.postedThrough,
 });
 
@@ -471,6 +473,7 @@ export const DrizzleSubscriptionRepository = Layer.effect(SubscriptionRepository
           and(
             lte(subscription.postedThrough, today),
             or(isNull(subscription.end), gt(subscription.end, subscription.postedThrough)),
+            or(isNull(subscription.pausedUntil), lt(subscription.pausedUntil, today)),
           ),
         ),
       countInCategory: (categoryId) =>

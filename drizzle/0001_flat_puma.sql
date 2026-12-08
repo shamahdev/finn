@@ -1,0 +1,1 @@
+ALTER TABLE `subscription` ADD `paused_until` text;

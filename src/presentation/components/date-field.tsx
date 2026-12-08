@@ -26,7 +26,11 @@ export function DateField(props: {
       ) : (
         <FieldLabel>{props.label}</FieldLabel>
       )}
-      <DatePicker required={props.required} defaultValue={props.defaultValue || undefined}>
+      <DatePicker
+        locale="en-GB"
+        required={props.required}
+        defaultValue={props.defaultValue || undefined}
+      >
         <DatePickerInput />
         <Show when={!props.required}>
           <DatePickerClear>

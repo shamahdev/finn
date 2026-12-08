@@ -267,6 +267,7 @@ export const subscription = sqliteTable(
     frequencyEvery: integer().notNull(),
     start: text().notNull(),
     end: text(),
+    pausedUntil: text(),
     postedThrough: text().notNull(),
     ...timestamps,
   },

@@ -8,6 +8,8 @@ import { readFrequency } from '../components/frequency-field';
 import { readMinorUnits } from '../components/money-input';
 import {
   createSubscription,
+  endSubscriptionAfterNext,
+  pauseSubscription,
   removeSubscription,
   updateSubscription,
 } from './subscriptions.functions';
@@ -96,6 +98,12 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
     return action.run(() => removeSubscription({ data: { id: subscription.id } }), refresh);
   };
 
+  const setPause = (subscription: SubscriptionView, until: string | null) =>
+    action.run(() => pauseSubscription({ data: { id: subscription.id, until } }), refresh);
+
+  const endAfterNext = (subscription: SubscriptionView) =>
+    action.run(() => endSubscriptionAfterNext({ data: { id: subscription.id } }), refresh);
+
   return {
     pending: action.pending,
     error: action.error,
@@ -116,5 +124,7 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
     openDelete: (subscription: SubscriptionView) => setDeleting(subscription),
     closeDelete: () => setDeleting(null),
     confirmDelete,
+    setPause,
+    endAfterNext,
   };
 }

@@ -5,7 +5,12 @@ import { ExchangeRateFetchFailed } from '../../domain/exchange-rate/exchange-rat
 import type { ExchangeRate } from '../../domain/exchange-rate/exchange-rate';
 import { makeInMemoryRepositories } from '../../infrastructure/repositories/in-memory';
 import { ExchangeRateSource } from './exchange-rate-ports';
-import { convert, latestExchangeRate, refreshExchangeRate } from './exchange-rates';
+import {
+  convert,
+  ensureExchangeRate,
+  latestExchangeRate,
+  refreshExchangeRate,
+} from './exchange-rates';
 
 const sourceReturning = (responses: Array<ExchangeRate | Error>) =>
   Layer.succeed(ExchangeRateSource, {
@@ -79,6 +84,18 @@ describe('Exchange rates', () => {
       expect(yield* convert(100_000, 'IDR', 'USD')).toBe(625);
       expect(yield* convert(100_000, 'IDR', 'IDR')).toBe(100_000);
     }).pipe(Effect.provide(Layer.merge(repositories.layer, sourceReturning([]))));
+  });
+
+  it.effect('fetches on demand only when no rate is stored yet', () => {
+    const repositories = makeInMemoryRepositories();
+    const friday = { date: '2026-11-27', idrPerUsd: 16_250 };
+    const monday = { date: '2026-11-30', idrPerUsd: 16_500 };
+    return Effect.gen(function* () {
+      yield* ensureExchangeRate();
+      yield* ensureExchangeRate();
+
+      expect(repositories.exchangeRates).toEqual([friday]);
+    }).pipe(Effect.provide(Layer.merge(repositories.layer, sourceReturning([friday, monday]))));
   });
 
   it.effect('refuses to convert before any rate is stored', () => {

@@ -15,6 +15,7 @@ type Page = Awaited<ReturnType<typeof getDebtsPage>>;
 export type DebtView = Page['view']['debts'][number];
 export type InstallmentView = DebtView['installments'][number];
 type FeeKind = 'percent' | 'fixed';
+export type DebtEntryMode = 'monthly' | 'terms';
 
 const custom: LenderPreset = {
   id: 'custom',
@@ -39,6 +40,7 @@ export function createDebtsViewModel(page: Accessor<Page>) {
   );
   const [deleting, setDeleting] = createSignal<DebtView | null>(null);
   const [lenderId, setLenderId] = createSignal('spaylater');
+  const [entryMode, setEntryMode] = createSignal<DebtEntryMode>('monthly');
   const [currency, setCurrency] = createSignal<Currency>('IDR');
   const [principal, setPrincipal] = createSignal<number | null>(null);
   const [ratePercent, setRatePercent] = createSignal<number | null>(null);
@@ -91,6 +93,7 @@ export function createDebtsViewModel(page: Accessor<Page>) {
   }));
 
   const openAdd = () => {
+    setEntryMode('monthly');
     setCurrency('IDR');
     setPrincipal(null);
     chooseLender('spaylater');
@@ -112,6 +115,8 @@ export function createDebtsViewModel(page: Accessor<Page>) {
     const color = String(data.get('color') ?? '#475569');
     const disbursedTo = String(data.get('disbursedTo') ?? '');
     const installment = readMinorUnits(data, 'installment', currency());
+    const months = Number(data.get('tenor'));
+    const isMonthly = entryMode() === 'monthly';
     const lender =
       lenderId() === 'custom'
         ? {
@@ -126,17 +131,20 @@ export function createDebtsViewModel(page: Accessor<Page>) {
           data: {
             lender,
             currency: currency(),
-            principal: readMinorUnits(data, 'principal', currency()),
-            monthlyRateBasisPoints: percentToBasisPoints(data.get('ratePercent')),
-            adminFee:
-              feeKind() === 'percent'
+            principal: isMonthly
+              ? installment * Math.max(months || 0, 1)
+              : readMinorUnits(data, 'principal', currency()),
+            monthlyRateBasisPoints: isMonthly ? 0 : percentToBasisPoints(data.get('ratePercent')),
+            adminFee: isMonthly
+              ? { kind: 'fixed', amount: 0 }
+              : feeKind() === 'percent'
                 ? {
                     kind: 'percent',
                     basisPoints: percentToBasisPoints(data.get('adminFeePercent')),
                   }
                 : { kind: 'fixed', amount: readMinorUnits(data, 'adminFeeAmount', currency()) },
-            monthlyFee: readMinorUnits(data, 'monthlyFee', currency()),
-            tenor: Number(data.get('tenor')),
+            monthlyFee: isMonthly ? 0 : readMinorUnits(data, 'monthlyFee', currency()),
+            tenor: months,
             dueDay: Number(data.get('dueDay')),
             start: String(data.get('start')),
             installment: installment > 0 ? installment : null,
@@ -183,6 +191,8 @@ export function createDebtsViewModel(page: Accessor<Page>) {
     closeAdd: () => setAdding(false),
     lenderId,
     chooseLender,
+    entryMode,
+    setEntryMode,
     terms,
     currency,
     setCurrency: (next: Currency) => {

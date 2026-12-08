@@ -263,4 +263,42 @@ describe('Budgets', () => {
       }).pipe(Effect.provide(repositories.layer));
     },
   );
+
+  it.effect('computes daily safe-to-spend and pace status for the active Period', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      yield* setUpNewUser(userId);
+      const cash = yield* addAccount(userId, {
+        look: { preset: 'cash' },
+        currency: 'IDR',
+        startingBalance: 5_000_000,
+      });
+      const food = named(repositories.categories, 'Food & Drinks');
+
+      yield* setBudget(
+        userId,
+        { categoryId: food.id, amount: 3_100_000, currency: 'IDR' },
+        '2026-12-10',
+      );
+      yield* recordTransaction(userId, {
+        kind: 'expense',
+        accountId: cash.id,
+        categoryId: food.id,
+        amount: 2_000_000,
+        date: '2026-12-05',
+        note: 'Groceries',
+      });
+
+      // On 2026-12-10 in a 31-day month: 10 elapsed, 22 remaining (incl. today).
+      // Remaining = 1,100,000 -> 50,000/day; spent 65% vs 32% elapsed -> fast_pace.
+      const view = yield* budgetPeriodView(userId, '2026-12', '2026-12-10');
+      expect(view.isCurrentPeriod).toBe(true);
+      expect(view.daysElapsed).toBe(10);
+      expect(view.daysRemaining).toBe(22);
+      expect(view.totalDailySafeToSpend).toBe(50_000);
+      expect(view.totalPaceStatus).toBe('fast_pace');
+      expect(view.branches[0]?.parentBudget?.dailySafeToSpend).toBe(50_000);
+      expect(view.branches[0]?.parentBudget?.paceStatus).toBe('fast_pace');
+    }).pipe(Effect.provide(repositories.layer));
+  });
 });

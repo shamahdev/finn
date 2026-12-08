@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/solid-start';
 import { Effect, Schema } from 'effect';
 
 import { listAccounts } from '../../application/account/manage-accounts';
+import { ensureExchangeRate } from '../../application/exchange-rate/exchange-rates';
 import {
   addDebt,
   debtsView,
@@ -45,7 +46,11 @@ export const getDebtsPage = createServerFn({ method: 'GET' }).handler(async () =
   const userId = await requireUserId('read');
   const today = todayIn(timeZone);
   const page = await runQuery(
-    Effect.all({ view: debtsView(userId, today), accounts: listAccounts(userId) }),
+    ensureExchangeRate().pipe(
+      Effect.andThen(() =>
+        Effect.all({ view: debtsView(userId, today), accounts: listAccounts(userId) }),
+      ),
+    ),
   );
   return { ...page, today };
 });

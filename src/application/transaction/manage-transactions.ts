@@ -258,7 +258,7 @@ export const periodView = Effect.fn('periodView')(function* (
 ) {
   const settings = yield* UserSettingsRepository;
   const transactions = yield* TransactionRepository;
-  const { periodStartDay } = yield* settings.get(userId);
+  const { periodStartDay, currency: defaultCurrency } = yield* settings.get(userId);
   const period = key ? periodNamed(key, periodStartDay) : periodOf(today, periodStartDay);
   const [accounts, inPeriod] = yield* Effect.all(
     [listAccounts(userId), transactions.listBetween(userId, period.start, period.end)],
@@ -269,6 +269,7 @@ export const periodView = Effect.fn('periodView')(function* (
   return {
     period,
     periodStartDay,
+    defaultCurrency,
     transactions: inPeriod,
     totals: summarizePeriod(inPeriod, currencyOf),
   };

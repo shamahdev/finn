@@ -18,6 +18,14 @@ export const refreshExchangeRate = Effect.fn('refreshExchangeRate')(function* ()
   }
 });
 
+export const ensureExchangeRate = Effect.fn('ensureExchangeRate')(function* () {
+  const rates = yield* ExchangeRateRepository;
+  const current = yield* rates.latest();
+  if (Option.isNone(current)) {
+    yield* refreshExchangeRate();
+  }
+});
+
 export const latestExchangeRate = Effect.fn('latestExchangeRate')(function* () {
   const rates = yield* ExchangeRateRepository;
   return yield* rates.latest();

@@ -2,7 +2,10 @@ import { createServerFn } from '@tanstack/solid-start';
 import { env } from 'cloudflare:workers';
 import { Effect, Option, Schema } from 'effect';
 
-import { latestExchangeRate } from '../../application/exchange-rate/exchange-rates';
+import {
+  ensureExchangeRate,
+  latestExchangeRate,
+} from '../../application/exchange-rate/exchange-rates';
 import {
   getUserSettings,
   setBudgetWarningThreshold,
@@ -21,7 +24,11 @@ const WarningThresholdInput = Schema.Struct({ budgetWarningThreshold: BudgetWarn
 export const getSettings = createServerFn({ method: 'GET' }).handler(async () => {
   const userId = await requireUserId('read');
   const { settings, rate } = await runQuery(
-    Effect.all({ settings: getUserSettings(userId), rate: latestExchangeRate() }),
+    ensureExchangeRate().pipe(
+      Effect.andThen(() =>
+        Effect.all({ settings: getUserSettings(userId), rate: latestExchangeRate() }),
+      ),
+    ),
   );
   return {
     currency: settings.currency,

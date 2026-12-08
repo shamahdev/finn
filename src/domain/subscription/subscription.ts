@@ -33,6 +33,8 @@ export const Tax = Schema.Union([
 ]);
 export type Tax = typeof Tax.Type;
 
+export const INDEFINITE_PAUSE_DATE = '9999-12-31';
+
 export const Subscription = Schema.Struct({
   id: SubscriptionId,
   userId: UserId,
@@ -45,11 +47,20 @@ export const Subscription = Schema.Struct({
   frequency: Frequency,
   start: IsoDate,
   end: Schema.NullOr(IsoDate),
+  pausedUntil: Schema.NullOr(IsoDate),
   // The last date already posted, or the day before the first due date.
   postedThrough: IsoDate,
 });
 export type Subscription = typeof Subscription.Type;
 export type NewSubscription = Omit<Subscription, 'id'>;
+
+export const isIndefinitelyPaused = (subscription: { readonly pausedUntil: string | null }) =>
+  subscription.pausedUntil === INDEFINITE_PAUSE_DATE;
+
+export const isSubscriptionPaused = (
+  subscription: { readonly pausedUntil: string | null },
+  today: string,
+) => subscription.pausedUntil !== null && subscription.pausedUntil >= today;
 
 // The price of one posting, in the Subscription's currency.
 export const subscriptionCharge = (subscription: { basePrice: number; tax: Tax }) =>

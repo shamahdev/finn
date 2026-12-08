@@ -46,6 +46,15 @@ export const getSessionUser = createServerFn({ method: 'GET' }).handler(async ()
 export const getEmailAuthMethods = createServerFn({ method: 'POST' })
   .validator((input: typeof EmailInput.Encoded) => Schema.decodeUnknownSync(EmailInput)(input))
   .handler(async ({ data }): Promise<EmailLookupResult> => {
+    const headers = getRequestHeaders();
+    const clientIp =
+      headers.get('cf-connecting-ip') ??
+      headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+      'local';
+    const limit = await env.AUTH_LIMITER.limit({ key: `email-lookup:${clientIp}` });
+    if (!limit.success) {
+      return { ok: false, message: 'Too many attempts. Try again in a minute.' };
+    }
     const methods = await findEmailAuthMethods(data.email);
     if (!methods.exists) {
       return { ok: false, message: 'No account found for that email. Sign up instead.' };

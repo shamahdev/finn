@@ -11,12 +11,13 @@ import {
   CommandSeparator,
 } from '@ui-sdk/solid/command';
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/solid/dialog';
-import { For, createEffect, onCleanup } from 'solid-js';
+import { For, createEffect } from 'solid-js';
 import type { Accessor, Component } from 'solid-js';
 
 import {
   ArrowLeftRightIcon,
   BanknoteIcon,
+  CalendarIcon,
   HomeIcon,
   PlusIcon,
   ReceiptTextIcon,
@@ -123,6 +124,14 @@ const navActions: ReadonlyArray<CommandEntry> = [
     run: (navigate) => navigate({ to: '/accounts', search: {} }),
   },
   {
+    value: 'go-bills',
+    label: 'Bills',
+    keywords: ['calendar', 'due', 'upcoming', 'subscriptions', 'installments'],
+    keys: ['G', 'L'],
+    icon: CalendarIcon,
+    run: (navigate) => navigate({ to: '/bills', search: {} }),
+  },
+  {
     value: 'go-subscriptions',
     label: 'Subscriptions',
     keywords: ['bills', 'recurring'],
@@ -152,7 +161,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['preferences', 'currency', 'passkeys', 'keys', 'mcp'],
     keys: ['G', ','],
     icon: SettingsIcon,
-    run: (navigate) => navigate({ to: '/settings', search: { tab: 'general' } }),
+    run: (navigate) => navigate({ to: '/settings', search: { tab: undefined } }),
   },
 ];
 
@@ -258,10 +267,10 @@ export function CommandPalette(props: {
       };
 
       window.addEventListener('keydown', onKeyDown);
-      onCleanup(() => {
+      return () => {
         resetGo();
         window.removeEventListener('keydown', onKeyDown);
-      });
+      };
     },
   );
 
@@ -285,13 +294,17 @@ export function CommandPalette(props: {
             <CommandInput
               aria-label="Search commands"
               placeholder="Type a command or jump to..."
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck={false}
+              enterkeyhint="search"
               class="w-full border-0 bg-transparent p-0 text-sm outline-none placeholder:text-(--ui-muted-foreground)"
             />
           </div>
           <CommandEmpty class="px-4 py-8 text-center text-sm text-(--ui-muted-foreground)">
             No matching commands.
           </CommandEmpty>
-          <CommandList class="max-h-80 overflow-y-auto p-1.5">
+          <CommandList class="max-h-80 overflow-y-auto overscroll-contain p-1.5">
             <CommandGroup>
               <CommandGroupLabel class="px-2 py-1.5 text-xs font-medium text-(--ui-muted-foreground)">
                 Quick actions

@@ -1,15 +1,18 @@
 import { env } from 'cloudflare:workers';
-import { Effect, Result } from 'effect';
-import type { Layer } from 'effect';
+import { Effect, Layer, Result } from 'effect';
 
 import { createDb } from '../../infrastructure/db/database';
+import { FrankfurterExchangeRateSource } from '../../infrastructure/exchange-rate/frankfurter';
 import { DrizzleRepositories } from '../../infrastructure/repositories/drizzle';
 
 export type ActionResult<A = undefined> =
   | { ok: true; value: A }
   | { ok: false; code: string; message: string };
 
-export type AppServices = Layer.Success<ReturnType<typeof DrizzleRepositories>>;
+const appLayer = (db: ReturnType<typeof createDb>) =>
+  Layer.merge(DrizzleRepositories(db), FrankfurterExchangeRateSource);
+
+export type AppServices = Layer.Success<ReturnType<typeof appLayer>>;
 
 // Runs a use case against D1. A failed use case returns its error's tag and
 // message, so the View can react to it.
@@ -17,9 +20,7 @@ export const runUseCase = async <A, E extends { readonly _tag: string; readonly 
   useCase: Effect.Effect<A, E, AppServices>,
 ): Promise<ActionResult<A>> => {
   const db = createDb(env.DB);
-  const result = await Effect.runPromise(
-    Effect.result(useCase.pipe(Effect.provide(DrizzleRepositories(db)))),
-  );
+  const result = await Effect.runPromise(Effect.result(useCase.pipe(Effect.provide(appLayer(db)))));
   if (Result.isSuccess(result)) {
     return { ok: true, value: result.success };
   }

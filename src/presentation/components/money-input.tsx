@@ -1,4 +1,4 @@
-import { Field, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
 import {
   Select,
@@ -13,7 +13,7 @@ import {
   currencies,
   minorUnitStep,
   moneyFormat,
-  moneyLocale,
+  moneyLocaleFor,
   toMajorUnits,
   toMinorUnits,
 } from '../../domain/money/amounts';
@@ -36,7 +36,7 @@ export function MoneyInput(props: {
       name={props.name}
       required={props.required}
       min={props.min}
-      locale={moneyLocale}
+      locale={moneyLocaleFor(props.currency)}
       format={moneyFormat(props.currency)}
       step={minorUnitStep(props.currency)}
       defaultValue={
@@ -68,45 +68,52 @@ export function CurrencyMoneyInput(props: {
   onMinorUnitsChange?: (minor: number | null) => void;
 }) {
   return (
-    <div class="flex items-end">
-      <Field class="min-w-0 flex-1">
-        {props.help ? (
-          <FieldLabelWithHelp label={props.label} help={props.help} />
-        ) : (
-          <FieldLabel>{props.label}</FieldLabel>
-        )}
-        <Show when={props.currency} keyed>
-          {(currency) => (
-            <MoneyInput
-              name={props.name}
-              required={props.required}
-              min={props.min}
-              currency={currency}
-              defaultMinorUnits={props.defaultMinorUnits}
-              controlClass="w-full rounded-e-none border-e-0 focus-visible:z-10"
-              onMinorUnitsChange={props.onMinorUnitsChange}
-            />
-          )}
-        </Show>
-      </Field>
-      <div class="w-22 shrink-0">
-        <Select
-          aria-label="Currency"
-          value={props.currency}
-          disabled={props.currencyDisabled}
-          onValueChange={(next) => next && props.onCurrencyChange(next)}
-        >
-          <SelectTrigger class="w-full min-w-0 rounded-s-none bg-(--ui-muted) focus-visible:z-10">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <For each={currencies}>
-              {(currency) => <SelectItem value={currency}>{currency}</SelectItem>}
-            </For>
-          </SelectContent>
-        </Select>
+    <Field class="min-w-0">
+      {props.help ? (
+        <FieldLabelWithHelp label={props.label} help={props.help} />
+      ) : (
+        <FieldLabel>{props.label}</FieldLabel>
+      )}
+      <div class="flex items-stretch">
+        <div class="min-w-0 flex-1">
+          <Show when={props.currency} keyed>
+            {(currency) => (
+              <MoneyInput
+                name={props.name}
+                required={props.required}
+                min={props.min}
+                currency={currency}
+                defaultMinorUnits={props.defaultMinorUnits}
+                controlClass="w-full rounded-e-none border-e-0 focus-visible:z-10"
+                onMinorUnitsChange={props.onMinorUnitsChange}
+              />
+            )}
+          </Show>
+        </div>
+        <div class="w-22 shrink-0">
+          <Select
+            value={props.currency}
+            disabled={props.currencyDisabled}
+            onValueChange={(next) => next && props.onCurrencyChange(next)}
+          >
+            <SelectTrigger
+              aria-label="Currency"
+              class="w-full min-w-0 rounded-s-none bg-(--ui-muted) focus-visible:z-10"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <For each={currencies}>
+                {(currency) => <SelectItem value={currency}>{currency}</SelectItem>}
+              </For>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
-    </div>
+      <Show when={props.required}>
+        <FieldError match="valueMissing">Enter an amount.</FieldError>
+      </Show>
+    </Field>
   );
 }
 

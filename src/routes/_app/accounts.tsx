@@ -239,7 +239,7 @@ function Accounts() {
                     </RadioGroup>
                   </Field>
                   <Field>
-                    <FieldLabel>Colour</FieldLabel>
+                    <FieldLabel>Color</FieldLabel>
                     <RadioGroup
                       name="color"
                       required
@@ -267,12 +267,11 @@ function Accounts() {
               <Field>
                 <Select
                   name="preset"
-                  aria-label="Bank, e-wallet or cash"
                   required
                   placeholder="Choose bank, e-wallet or cash"
                   defaultValue={vm.editedAccount()?.preset ?? undefined}
                 >
-                  <SelectTrigger class="w-full">
+                  <SelectTrigger aria-label="Bank, e-wallet or cash" class="w-full">
                     <SelectValueIcon />
                     <SelectValue />
                   </SelectTrigger>

@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from '@tanstack/solid-router';
+import { Link, createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
 import { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from '@ui-sdk/solid/meter';
 import { Separator } from '@ui-sdk/solid/separator';
@@ -14,6 +14,7 @@ import { AccountBadge } from '../../presentation/components/account-badge';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
 import { ArrowRightIcon, PlusIcon } from '../../presentation/components/icons';
+import { NetWorthChart } from '../../presentation/components/net-worth-chart';
 import { getHome } from '../../presentation/home/home.functions';
 
 export const Route = createFileRoute('/_app/')({
@@ -114,6 +115,7 @@ const budgetMeterClass = (status: BudgetStatus | null) => {
 
 function Home() {
   const home = Route.useLoaderData();
+  const navigate = useNavigate();
   const expenses = createMemo(() => home().totals.filter((t) => t.kind === 'expense'));
   const incomes = createMemo(() => home().totals.filter((t) => t.kind === 'income'));
   const expenseSummary = createMemo(() => formatCurrencySummary(sumByCurrency(expenses())));
@@ -146,65 +148,88 @@ function Home() {
         <Show
           when={home().accounts.length > 0}
           fallback={
-            <Button
-              data-variant="solid"
-              render={(props) => (
-                <Link {...props} to="/accounts" class="no-underline">
-                  <PlusIcon />
-                  Add account
-                </Link>
-              )}
-            />
+            <Button data-variant="solid" onClick={() => void navigate({ to: '/accounts' })}>
+              <PlusIcon />
+              Add account
+            </Button>
           }
         >
           <Button
             data-variant="solid"
-            render={(props) => (
-              <Link
-                {...props}
-                to="/transactions"
-                search={{ period: undefined }}
-                class="no-underline"
-              >
-                <PlusIcon />
-                Record transaction
-              </Link>
-            )}
-          />
+            onClick={() =>
+              void navigate({
+                to: '/transactions',
+                search: { period: undefined, new: 'expense' },
+              })
+            }
+          >
+            <PlusIcon />
+            Record transaction
+          </Button>
         </Show>
       </div>
 
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
-          <div class="flex items-center gap-1.5">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">Net worth</span>
-            <HelpTooltip label="About net worth">
-              Account Balances minus Remaining debt, with USD at the latest Exchange rate.
-            </HelpTooltip>
+        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs transition-colors hover:border-(--ui-ring-border)">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">Net worth</span>
+              <HelpTooltip label="About net worth">
+                Account Balances minus Remaining debt, with USD at the latest Exchange rate.
+              </HelpTooltip>
+            </div>
+            <Link
+              to="/accounts"
+              aria-label="View accounts"
+              class="text-(--ui-muted-foreground) transition-colors hover:text-(--ui-foreground)"
+            >
+              <ArrowRightIcon class="size-3.5" />
+            </Link>
           </div>
           <p class="truncate text-xl font-semibold tabular-nums">
             {home().netWorth === null ? 'Unavailable' : formatMoney(home().netWorth ?? 0, 'IDR')}
           </p>
         </div>
-        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+        <Link
+          to="/transactions"
+          class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 text-inherit no-underline shadow-2xs transition-colors hover:border-(--ui-ring-border)"
+        >
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Spending</span>
           <p class="truncate text-xl font-semibold tabular-nums">{expenseSummary()}</p>
-        </div>
-        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+        </Link>
+        <Link
+          to="/transactions"
+          class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 text-inherit no-underline shadow-2xs transition-colors hover:border-(--ui-ring-border)"
+        >
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
           <p class="truncate text-xl font-semibold tabular-nums">{incomeSummary()}</p>
-        </div>
-        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Budgeted</span>
+        </Link>
+        <Link
+          to="/budgets"
+          search={{}}
+          class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 text-inherit no-underline shadow-2xs transition-colors hover:border-(--ui-ring-border)"
+        >
+          <span class="text-xs font-medium text-(--ui-muted-foreground)">
+            {home().budgets.totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgeted'}
+          </span>
           <p class="truncate text-xl font-semibold tabular-nums">
-            {(home().budgets.totalBudgeted ?? 0) > 0
-              ? home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
-                ? 'Unavailable'
-                : `${Math.round(((home().budgets.totalSpent ?? 0) / (home().budgets.totalBudgeted ?? 1)) * 100)}% used`
-              : 'None set'}
+            {home().budgets.totalDailySafeToSpend !== null
+              ? `${formatMoney(home().budgets.totalDailySafeToSpend ?? 0, home().budgets.defaultCurrency)}/day`
+              : (home().budgets.totalBudgeted ?? 0) > 0
+                ? home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
+                  ? 'Unavailable'
+                  : `${Math.round(((home().budgets.totalSpent ?? 0) / (home().budgets.totalBudgeted ?? 1)) * 100)}% used`
+                : 'None set'}
           </p>
-        </div>
+          <Show when={home().budgets.totalDailySafeToSpend !== null}>
+            <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
+              {home().budgets.totalPercent ?? 0}% used · {home().budgets.daysRemaining}d left
+            </span>
+          </Show>
+        </Link>
       </div>
+
+      <NetWorthChart history={home().netWorthHistory} />
 
       <div class="grid gap-5 lg:grid-cols-12">
         <SectionCard title="Cashflow" to="/transactions" id="home-period" class="lg:col-span-7">
@@ -297,8 +322,15 @@ function Home() {
               >
                 <MeterLabel class="text-sm font-medium">Total budgeted</MeterLabel>
                 <MeterValue class="text-sm tabular-nums" />
-                <MeterTrack>
+                <MeterTrack class="relative">
                   <MeterIndicator class={budgetMeterClass(home().budgets.totalStatus)} />
+                  <Show when={home().budgets.isCurrentPeriod}>
+                    <span
+                      aria-hidden="true"
+                      style={{ left: `${home().budgets.timeProgressPercent}%` }}
+                      class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/50"
+                    />
+                  </Show>
                 </MeterTrack>
               </Meter>
             </Show>

@@ -1,18 +1,28 @@
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
+import {
+  computeNetWorthHistory,
+  periodHistoryDates,
+} from '../../domain/net-worth/net-worth-history';
+import { addDays } from '../../domain/schedule/recurrence';
+import type { UserId } from '../../domain/user/user';
 import { listAccounts } from '../account/manage-accounts';
 import { budgetPeriodView } from '../budget/manage-budgets';
 import { listCategories } from '../category/manage-categories';
 import { debtsView } from '../debt/manage-debts';
+import { ExchangeRateRepository } from '../exchange-rate/exchange-rate-ports';
 import { listSalaries } from '../salary/manage-salaries';
 import { listSubscriptions } from '../subscription/manage-subscriptions';
 import { periodView } from '../transaction/manage-transactions';
-import type { UserId } from '../../domain/user/user';
+import { TransactionRepository } from '../transaction/transaction-repository';
 
 // Every figure comes from the same use case as its detail screen, so the
 // two always agree.
 export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: string) {
-  const [period, budgets, allAccounts, categories, debts, allSubscriptions, salaries] =
+  const transactionsRepo = yield* TransactionRepository;
+  const ratesRepo = yield* ExchangeRateRepository;
+
+  const [period, budgets, allAccounts, categories, debts, allSubscriptions, salaries, latestRate] =
     yield* Effect.all(
       [
         periodView(userId, undefined, today),
@@ -22,9 +32,26 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
         debtsView(userId, today),
         listSubscriptions(userId),
         listSalaries(userId),
+        ratesRepo.latest(),
       ],
       { concurrency: 'unbounded' },
     );
+
+  const historyDates = periodHistoryDates(period.period, period.periodStartDay, today, 6);
+  const earliestDate = historyDates[0]?.date ?? today;
+  const transactionsAfterEarliest = yield* transactionsRepo.listBetween(
+    userId,
+    addDays(earliestDate, 1),
+    '9999-12-31',
+  );
+  const netWorthHistory = computeNetWorthHistory({
+    dates: historyDates,
+    accounts: allAccounts,
+    transactionsAfterEarliest,
+    debts: debts.debts,
+    latestRate: Option.getOrNull(latestRate),
+  });
+
   const accounts = allAccounts.filter((a) => !a.archived);
   const subscriptions = allSubscriptions
     .filter((s) => s.nextDue !== null)
@@ -44,6 +71,7 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
     budgets,
     accounts,
     netWorth: debts.netWorth,
+    netWorthHistory,
     paydayGroups: debts.groupedBy === 'payday' ? debts.groups.slice(0, 3) : [],
     nextPaydays: salaries
       .flatMap((s) => (s.nextPayday ? [{ name: s.name, date: s.nextPayday.date }] : []))

@@ -47,6 +47,7 @@ import {
 } from '../../domain/account/account-presets';
 import { lenderPresets } from '../../domain/debt/debt-terms';
 import { formatMoney } from '../../domain/money/amounts';
+import type { Currency } from '../../domain/money/amounts';
 import {
   AccountBadge,
   AccountIconGlyph,
@@ -65,6 +66,19 @@ import {
 import { CurrencyMoneyInput, MoneyInput } from '../../presentation/components/money-input';
 import { getDebtsPage } from '../../presentation/debts/debts.functions';
 import { createDebtsViewModel } from '../../presentation/debts/debts.view-model';
+
+const formatGroupTotal = (items: ReadonlyArray<{ amount: number; currency: Currency }>) => {
+  const totals = new Map<Currency, number>();
+  for (const item of items) {
+    totals.set(item.currency, (totals.get(item.currency) ?? 0) + item.amount);
+  }
+  if (totals.size === 0) {
+    return formatMoney(0, 'IDR');
+  }
+  return [...totals.entries()]
+    .map(([currency, amount]) => formatMoney(amount, currency))
+    .join(' + ');
+};
 
 type QuickCreateSearch = {
   new?: '1';
@@ -141,7 +155,7 @@ function Debts() {
           Add debt
         </Button>
       </div>
-      <p class="flex flex-wrap items-center gap-1.5">
+      <div class="flex flex-wrap items-center gap-1.5">
         <span>
           Net worth:{' '}
           <strong class="tabular-nums">
@@ -153,7 +167,7 @@ function Debts() {
         <HelpTooltip label="About net worth">
           Account Balances minus Remaining debt, with USD converted at the latest Exchange rate.
         </HelpTooltip>
-      </p>
+      </div>
       <FormMessage error={vm.adding() || vm.paying() || vm.deleting() ? '' : vm.error()} />
 
       <section class="flex flex-col gap-3" aria-labelledby="upcoming-heading">
@@ -168,13 +182,7 @@ function Debts() {
             {(group) => (
               <div class="flex flex-col gap-1">
                 <h3 class="text-sm font-semibold">
-                  {group.label} ·{' '}
-                  {formatMoney(
-                    group.items
-                      .filter((i) => i.currency === 'IDR')
-                      .reduce((s, i) => s + i.amount, 0),
-                    'IDR',
-                  )}
+                  {group.label} · {formatGroupTotal(group.items)}
                 </h3>
                 <ul class="flex flex-col gap-1 text-sm">
                   <For each={group.items}>
@@ -372,7 +380,7 @@ function Debts() {
                   </Select>
                 </Field>
                 <Field class="min-w-0 flex-1">
-                  <FieldLabel>Colour</FieldLabel>
+                  <FieldLabel>Color</FieldLabel>
                   <Select name="color" defaultValue={accountColors[8]}>
                     <SelectTrigger class="w-full">
                       <SelectValueIcon />
@@ -397,94 +405,142 @@ function Debts() {
                 </Field>
               </div>
             </Show>
-            <Show when={vm.formTerms()} keyed>
-              {(form) => (
-                <>
-                  <CurrencyMoneyInput
-                    name="principal"
-                    label="Principal"
-                    required
-                    min={0}
-                    currency={form.currency}
-                    onCurrencyChange={(next) => vm.setCurrency(next)}
-                    onMinorUnitsChange={vm.setPrincipal}
-                  />
-                  <div class="flex flex-col gap-4 sm:flex-row sm:gap-2">
-                    <Field class="min-w-0 flex-1">
-                      <FieldLabel>Flat rate per month</FieldLabel>
-                      <PercentInput
-                        name="ratePercent"
-                        defaultValue={form.terms.monthlyRateBasisPoints / 100}
-                        onChange={vm.setRatePercent}
-                      />
-                    </Field>
-                    <Field class="flex-1">
-                      <FieldLabelWithHelp
-                        label="Tenor (months)"
-                        help={`Usual: ${form.terms.tenors.join(', ')}. One time is 1.`}
-                      />
-                      <NumberInput
-                        name="tenor"
+            <SegmentedControl
+              aria-label="Debt entry mode"
+              value={vm.entryMode()}
+              onValueChange={(next) => next && vm.setEntryMode(next)}
+            >
+              <SegmentedControlIndicator />
+              <SegmentedControlItem value="monthly">Monthly amount</SegmentedControlItem>
+              <SegmentedControlItem value="terms">Calculate from terms</SegmentedControlItem>
+            </SegmentedControl>
+            <Show
+              when={vm.entryMode() === 'terms'}
+              fallback={
+                <Show when={vm.formTerms()} keyed>
+                  {(form) => (
+                    <>
+                      <CurrencyMoneyInput
+                        name="installment"
+                        label="Monthly payment"
+                        help="Final amount you pay each month, including any interest or fees."
                         required
-                        min={1}
-                        max={120}
-                        defaultValue={form.terms.tenors[0] ?? 1}
-                        onValueChange={(value) => vm.setTenor(value)}
-                      >
-                        <NumberInputGroup class="w-full">
-                          <NumberInputControl class="w-full" />
-                        </NumberInputGroup>
-                      </NumberInput>
-                    </Field>
-                  </div>
-                  <Field>
-                    <FieldLabelWithHelp
-                      label="Admin fee"
-                      help="Taken from the amount you receive."
-                    />
-                    <SegmentedControl
-                      value={vm.feeKind()}
-                      onValueChange={(next) => next && vm.setFeeKind(next)}
-                    >
-                      <SegmentedControlIndicator />
-                      <SegmentedControlItem value="percent">Percentage</SegmentedControlItem>
-                      <SegmentedControlItem value="fixed">Fixed amount</SegmentedControlItem>
-                    </SegmentedControl>
-                  </Field>
-                  <Show
-                    when={vm.feeKind() === 'percent'}
-                    fallback={
-                      <Field>
-                        <MoneyInput
-                          name="adminFeeAmount"
-                          ariaLabel="Admin fee amount"
-                          min={0}
-                          currency={form.currency}
-                          defaultMinorUnits={form.feeAmount}
-                        />
-                      </Field>
-                    }
-                  >
-                    <Field>
-                      <PercentInput
-                        name="adminFeePercent"
-                        ariaLabel="Admin fee percentage"
-                        defaultValue={form.feePercent}
+                        min={0}
+                        currency={form.currency}
+                        onCurrencyChange={(next) => vm.setCurrency(next)}
                       />
-                    </Field>
-                  </Show>
-                  <Field>
-                    <FieldLabel>Monthly fee</FieldLabel>
-                    <MoneyInput
-                      name="monthlyFee"
+                      <Field>
+                        <FieldLabelWithHelp
+                          label="Tenor (months)"
+                          help={`Usual: ${form.terms.tenors.join(', ')}. One time is 1.`}
+                        />
+                        <NumberInput
+                          name="tenor"
+                          required
+                          min={1}
+                          max={120}
+                          defaultValue={form.terms.tenors[0] ?? 1}
+                          onValueChange={(value) => vm.setTenor(value)}
+                        >
+                          <NumberInputGroup class="w-full">
+                            <NumberInputControl class="w-full" />
+                          </NumberInputGroup>
+                        </NumberInput>
+                      </Field>
+                    </>
+                  )}
+                </Show>
+              }
+            >
+              <Show when={vm.formTerms()} keyed>
+                {(form) => (
+                  <>
+                    <CurrencyMoneyInput
+                      name="principal"
+                      label="Principal"
+                      required
                       min={0}
                       currency={form.currency}
-                      defaultMinorUnits={form.terms.monthlyFee}
-                      onMinorUnitsChange={vm.setMonthlyFee}
+                      onCurrencyChange={(next) => vm.setCurrency(next)}
+                      onMinorUnitsChange={vm.setPrincipal}
                     />
-                  </Field>
-                </>
-              )}
+                    <div class="flex flex-col gap-4 sm:flex-row sm:gap-2">
+                      <Field class="min-w-0 flex-1">
+                        <FieldLabel>Flat rate per month</FieldLabel>
+                        <PercentInput
+                          name="ratePercent"
+                          defaultValue={form.terms.monthlyRateBasisPoints / 100}
+                          onChange={vm.setRatePercent}
+                        />
+                      </Field>
+                      <Field class="flex-1">
+                        <FieldLabelWithHelp
+                          label="Tenor (months)"
+                          help={`Usual: ${form.terms.tenors.join(', ')}. One time is 1.`}
+                        />
+                        <NumberInput
+                          name="tenor"
+                          required
+                          min={1}
+                          max={120}
+                          defaultValue={form.terms.tenors[0] ?? 1}
+                          onValueChange={(value) => vm.setTenor(value)}
+                        >
+                          <NumberInputGroup class="w-full">
+                            <NumberInputControl class="w-full" />
+                          </NumberInputGroup>
+                        </NumberInput>
+                      </Field>
+                    </div>
+                    <Field>
+                      <FieldLabelWithHelp
+                        label="Admin fee"
+                        help="Taken from the amount you receive."
+                      />
+                      <SegmentedControl
+                        value={vm.feeKind()}
+                        onValueChange={(next) => next && vm.setFeeKind(next)}
+                      >
+                        <SegmentedControlIndicator />
+                        <SegmentedControlItem value="percent">Percentage</SegmentedControlItem>
+                        <SegmentedControlItem value="fixed">Fixed amount</SegmentedControlItem>
+                      </SegmentedControl>
+                    </Field>
+                    <Show
+                      when={vm.feeKind() === 'percent'}
+                      fallback={
+                        <Field>
+                          <MoneyInput
+                            name="adminFeeAmount"
+                            ariaLabel="Admin fee amount"
+                            min={0}
+                            currency={form.currency}
+                            defaultMinorUnits={form.feeAmount}
+                          />
+                        </Field>
+                      }
+                    >
+                      <Field>
+                        <PercentInput
+                          name="adminFeePercent"
+                          ariaLabel="Admin fee percentage"
+                          defaultValue={form.feePercent}
+                        />
+                      </Field>
+                    </Show>
+                    <Field>
+                      <FieldLabel>Monthly fee</FieldLabel>
+                      <MoneyInput
+                        name="monthlyFee"
+                        min={0}
+                        currency={form.currency}
+                        defaultMinorUnits={form.terms.monthlyFee}
+                        onMinorUnitsChange={vm.setMonthlyFee}
+                      />
+                    </Field>
+                  </>
+                )}
+              </Show>
             </Show>
             <div class="flex flex-col gap-4 sm:flex-row sm:gap-2">
               <Field class="sm:w-32">
@@ -503,22 +559,24 @@ function Debts() {
                 class="min-w-0 flex-1"
               />
             </div>
-            <Field>
-              <FieldLabelWithHelp
-                label="Installment"
-                help="(principal + principal × rate × tenor) ÷ tenor + monthly fee. Change it to match your bill."
-              />
-              <Show when={vm.installmentDefault()} keyed>
-                {(suggested) => (
-                  <MoneyInput
-                    name="installment"
-                    min={0}
-                    currency={suggested.currency}
-                    defaultMinorUnits={suggested.amount}
-                  />
-                )}
-              </Show>
-            </Field>
+            <Show when={vm.entryMode() === 'terms'}>
+              <Field>
+                <FieldLabelWithHelp
+                  label="Installment"
+                  help="(principal + principal × rate × tenor) ÷ tenor + monthly fee. Change it to match your bill."
+                />
+                <Show when={vm.installmentDefault()} keyed>
+                  {(suggested) => (
+                    <MoneyInput
+                      name="installment"
+                      min={0}
+                      currency={suggested.currency}
+                      defaultMinorUnits={suggested.amount}
+                    />
+                  )}
+                </Show>
+              </Field>
+            </Show>
             <Field>
               <FieldLabelWithHelp
                 label="Disbursed to (optional)"

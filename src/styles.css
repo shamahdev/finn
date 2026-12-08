@@ -26,10 +26,14 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  overscroll-behavior: none;
+}
+
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none;
 }
 
 html,
@@ -69,6 +73,19 @@ a,
 [role='button'],
 [role='tab'] {
   touch-action: manipulation;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+[data-slot='select-trigger'] [data-slot='select-value'] {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 button,
@@ -157,6 +174,7 @@ button,
   max-height: calc(
     100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
   );
+  overscroll-behavior: contain;
 }
 
 [data-slot='drawer-content'][data-side='left'] {
@@ -172,6 +190,7 @@ button,
   select,
   [data-slot='input'],
   [data-slot='textarea'],
+  [data-slot='command-input'],
   [data-slot='number-input-control'],
   [data-slot='password-input-control'],
   [data-slot='date-picker-input'] {

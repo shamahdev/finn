@@ -9,6 +9,7 @@ import type { Frequency } from '../../domain/schedule/recurrence';
 import {
   InvalidSubscription,
   SubscriptionNotFound,
+  isIndefinitelyPaused,
   subscriptionCharge,
 } from '../../domain/subscription/subscription';
 import type { Subscription, SubscriptionId, Tax } from '../../domain/subscription/subscription';
@@ -67,6 +68,16 @@ const validate = Effect.fn('validateSubscription')(function* (
   }
 });
 
+const effectivePostedThrough = (subscription: Subscription) =>
+  subscription.pausedUntil !== null && subscription.pausedUntil > subscription.postedThrough
+    ? subscription.pausedUntil
+    : subscription.postedThrough;
+
+const nextDueOf = (subscription: Subscription) =>
+  isIndefinitelyPaused(subscription)
+    ? null
+    : nextOccurrence(subscription, effectivePostedThrough(subscription));
+
 // Posts an Expense for each due date after `postedThrough`, up to `today`.
 // A USD price posted to an IDR Account (or the other way) uses the Exchange
 // rate in use on the due date; without one, posting stops there and the
@@ -80,11 +91,14 @@ const postDue = Effect.fn('postDueSubscription')(function* (
   const transactions = yield* TransactionRepository;
   const subscriptions = yield* SubscriptionRepository;
 
+  if (subscription.pausedUntil !== null && subscription.pausedUntil >= today) {
+    return;
+  }
   const account = yield* accounts.find(subscription.userId, subscription.accountId);
   if (Option.isNone(account)) {
     return;
   }
-  let postedThrough = subscription.postedThrough;
+  let postedThrough = effectivePostedThrough(subscription);
   for (const due of occurrencesBetween(subscription, addDays(postedThrough, 1), today)) {
     const charge = subscriptionCharge(subscription);
     let amount = charge;
@@ -109,8 +123,13 @@ const postDue = Effect.fn('postDueSubscription')(function* (
     });
     postedThrough = due;
   }
-  if (postedThrough !== subscription.postedThrough) {
-    yield* subscriptions.update({ ...subscription, postedThrough });
+  const clearedPause = subscription.pausedUntil !== null && today > subscription.pausedUntil;
+  if (postedThrough !== subscription.postedThrough || clearedPause) {
+    yield* subscriptions.update({
+      ...subscription,
+      pausedUntil: clearedPause ? null : subscription.pausedUntil,
+      postedThrough,
+    });
   }
 });
 
@@ -127,7 +146,7 @@ export const listSubscriptions = Effect.fn('listSubscriptions')(function* (userI
   return (yield* subscriptions.listFor(userId)).map((subscription) => ({
     ...subscription,
     charge: subscriptionCharge(subscription),
-    nextDue: nextOccurrence(subscription, subscription.postedThrough),
+    nextDue: nextDueOf(subscription),
   }));
 });
 
@@ -145,6 +164,7 @@ export const addSubscription = Effect.fn('addSubscription')(function* (
   const subscription = yield* subscriptions.add({
     ...input,
     userId,
+    pausedUntil: null,
     postedThrough: dayBeforeStart > yesterday ? dayBeforeStart : yesterday,
   });
   yield* postDue(subscription, today);
@@ -173,4 +193,45 @@ export const deleteSubscription = Effect.fn('deleteSubscription')(function* (
 ) {
   const subscriptions = yield* SubscriptionRepository;
   yield* subscriptions.remove(yield* findOwned(userId, id));
+});
+
+// Pauses postings through `until`, or resumes when `until` is null.
+// Resuming advances `postedThrough` to yesterday so skipped dates are not back-filled.
+export const setSubscriptionPause = Effect.fn('setSubscriptionPause')(function* (
+  userId: UserId,
+  id: SubscriptionId,
+  until: string | null,
+  today: string,
+) {
+  const subscriptions = yield* SubscriptionRepository;
+  const existing = yield* findOwned(userId, id);
+  if (until !== null && until < today) {
+    return yield* invalid('Choose a pause date on or after today.');
+  }
+  const yesterday = addDays(today, -1);
+  const postedThrough =
+    until === null && yesterday > existing.postedThrough ? yesterday : existing.postedThrough;
+  const updated: Subscription = {
+    ...existing,
+    pausedUntil: until,
+    postedThrough,
+  };
+  yield* subscriptions.update(updated);
+  if (until === null) {
+    yield* postDue(updated, today);
+  }
+});
+
+// Sets `end` to the next scheduled due date so one final charge posts and the schedule stops.
+export const cancelSubscriptionAfterNext = Effect.fn('cancelSubscriptionAfterNext')(function* (
+  userId: UserId,
+  id: SubscriptionId,
+) {
+  const subscriptions = yield* SubscriptionRepository;
+  const existing = yield* findOwned(userId, id);
+  const nextDue = nextDueOf(existing);
+  if (nextDue === null) {
+    return yield* invalid('This Subscription has no upcoming due date to end on.');
+  }
+  yield* subscriptions.update({ ...existing, end: nextDue });
 });

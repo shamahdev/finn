@@ -229,7 +229,10 @@ export const makeInMemoryRepositories = () => {
       listDue: (today) =>
         Effect.sync(() =>
           subscriptions.filter(
-            (s) => s.postedThrough <= today && (s.end === null || s.end > s.postedThrough),
+            (s) =>
+              s.postedThrough <= today &&
+              (s.end === null || s.end > s.postedThrough) &&
+              (s.pausedUntil === null || s.pausedUntil < today),
           ),
         ),
       countInCategory: (categoryId) =>
