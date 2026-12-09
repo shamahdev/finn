@@ -20,6 +20,14 @@ import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { Label } from '@ui-sdk/solid/label';
 import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuItemIcon,
+  MenuSeparator,
+  MenuTrigger,
+} from '@ui-sdk/solid/menu';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -29,17 +37,25 @@ import {
   SelectValueIcon,
 } from '@ui-sdk/solid/select';
 import { Switch, SwitchThumb } from '@ui-sdk/solid/switch';
-import { For, Show, createEffect } from 'solid-js';
+import { For, Show, createEffect, createMemo } from 'solid-js';
 
 import { formatMoney } from '../../domain/money/amounts';
+import type { Currency } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
 import { AccountBadge } from '../../presentation/components/account-badge';
 import { DateField } from '../../presentation/components/date-field';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FrequencyField } from '../../presentation/components/frequency-field';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
-import { PencilIcon, PlusIcon, TrashIcon } from '../../presentation/components/icons';
+import {
+  BanknoteIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from '../../presentation/components/icons';
 import { CurrencyMoneyInput } from '../../presentation/components/money-input';
+import { EmptyState, PageHeader } from '../../presentation/components/ui-primitives';
 import { getSalariesPage } from '../../presentation/salaries/salaries.functions';
 import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
 
@@ -74,65 +90,140 @@ function Salaries() {
     () => search().new,
     (requested) => {
       if (requested === '1') {
-        if (page().accounts.some((a) => !a.archived)) {
-          vm.openNew();
-        }
+        vm.openNew();
         void navigate({ search: {}, replace: true });
       }
     },
   );
 
+  const summary = createMemo(() => {
+    const totals = new Map<Currency, number>();
+    let nextDate: string | null = null;
+    for (const salary of page().salaries) {
+      if (salary.nextPayday) {
+        totals.set(salary.currency, (totals.get(salary.currency) ?? 0) + salary.amount);
+        if (!nextDate || salary.nextPayday.date < nextDate) {
+          nextDate = salary.nextPayday.date;
+        }
+      }
+    }
+    const totalText =
+      totals.size === 0
+        ? formatMoney(0, 'IDR')
+        : [...totals.entries()]
+            .map(([currency, amount]) => formatMoney(amount, currency))
+            .join(' + ');
+    return { totalText, nextDate };
+  });
+
   return (
-    <div class="flex flex-col gap-8">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <h1 class="text-2xl font-semibold">Salaries</h1>
+    <div class="flex flex-col gap-6">
+      <PageHeader
+        title="Salaries"
+        badge={
           <HelpTooltip label="About salaries">
             Recorded as an Income in Salary on each Payday at midnight in Jakarta.
           </HelpTooltip>
-        </div>
-        <Button
-          data-variant="solid"
-          disabled={page().accounts.every((a) => a.archived)}
-          onClick={() => vm.openNew()}
-          class="w-full sm:w-auto"
-        >
-          <PlusIcon />
-          Add salary
-        </Button>
-      </div>
+        }
+        subtitle="Scheduled take-home pay that also groups upcoming Debt Installments by Payday."
+        actions={
+          <Button
+            data-variant="accent"
+            onClick={() => vm.openNew()}
+            class="h-10 w-full rounded-full px-4 sm:w-auto"
+          >
+            <PlusIcon class="size-4" />
+            Add salary
+          </Button>
+        }
+      />
       <FormMessage error={vm.editing() || vm.deleting() ? '' : vm.error()} />
 
-      <Show when={page().salaries.length > 0} fallback={<p>No Salaries yet.</p>}>
-        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+      <Show when={page().salaries.length > 0}>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">
+              Active scheduled take-home
+            </span>
+            <span class="truncate font-display text-xl font-bold text-(--finn-positive) tabular-nums">
+              {summary().totalText}
+            </span>
+          </div>
+          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Next Payday</span>
+            <span class="font-display text-xl font-bold">
+              {summary().nextDate ? longDate(summary().nextDate ?? '') : 'None scheduled'}
+            </span>
+          </div>
+        </div>
+      </Show>
+
+      <Show
+        when={page().salaries.length > 0}
+        fallback={
+          <EmptyState
+            icon={<BanknoteIcon class="size-5" />}
+            title="No Salaries yet"
+            description="Add your payday schedule to post income automatically and see which payday funds each debt installment."
+            action={
+              <Button data-variant="accent" class="rounded-full" onClick={() => vm.openNew()}>
+                <PlusIcon class="size-4" />
+                Add salary
+              </Button>
+            }
+          />
+        }
+      >
+        <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
           <For each={page().salaries}>
-            {(salary) => (
-              <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate">{salary.name}</span>
-                  <span class="break-words text-xs text-(--ui-muted-foreground)">
-                    {describeFrequency(salary.frequency)} ·{' '}
-                    {vm.accountNamed(salary.accountId)?.name} ·{' '}
-                    {salary.nextPayday
-                      ? `next Payday ${longDate(salary.nextPayday.date)}`
-                      : 'ended'}
+            {(salary) => {
+              const account = () => vm.accountNamed(salary.accountId);
+              return (
+                <li class="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-(--ui-background)/70">
+                  <AccountBadge
+                    preset={account()?.preset}
+                    icon={account()?.icon ?? 'wallet'}
+                    color={account()?.color ?? '#475569'}
+                  />
+                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span class="truncate text-sm font-semibold">{salary.name}</span>
+                    <span class="break-words text-xs text-(--ui-muted-foreground)">
+                      {describeFrequency(salary.frequency)} · {account()?.name} ·{' '}
+                      {salary.nextPayday
+                        ? `next Payday ${longDate(salary.nextPayday.date)}`
+                        : 'ended'}
+                    </span>
+                  </div>
+                  <span class="shrink-0 text-sm font-semibold text-(--finn-positive) tabular-nums">
+                    +{formatMoney(salary.amount, salary.currency)}
                   </span>
-                </span>
-                <span class="shrink-0 font-medium tabular-nums">
-                  {formatMoney(salary.amount, salary.currency)}
-                </span>
-                <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
-                  <Button disabled={vm.pending()} onClick={() => vm.openEdit(salary)}>
-                    <PencilIcon />
-                    Edit
-                  </Button>
-                  <Button disabled={vm.pending()} onClick={() => vm.openDelete(salary)}>
-                    <TrashIcon />
-                    Delete
-                  </Button>
-                </div>
-              </li>
-            )}
+                  <Menu>
+                    <MenuTrigger
+                      aria-label={`Actions for ${salary.name}`}
+                      disabled={vm.pending()}
+                      class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                    >
+                      <MoreHorizontalIcon class="size-4" />
+                    </MenuTrigger>
+                    <MenuContent align="end">
+                      <MenuItem onSelect={() => vm.openEdit(salary)}>
+                        <MenuItemIcon>
+                          <PencilIcon />
+                        </MenuItemIcon>
+                        Edit
+                      </MenuItem>
+                      <MenuSeparator />
+                      <MenuItem class="text-(--finn-danger)" onSelect={() => vm.openDelete(salary)}>
+                        <MenuItemIcon>
+                          <TrashIcon />
+                        </MenuItemIcon>
+                        Delete
+                      </MenuItem>
+                    </MenuContent>
+                  </Menu>
+                </li>
+              );
+            }}
           </For>
         </ul>
       </Show>
@@ -163,7 +254,12 @@ function Salaries() {
             </Show>
             <Field name="name">
               <FieldLabel>Name</FieldLabel>
-              <Input required maxlength={80} defaultValue={vm.edited()?.name ?? ''} />
+              <Input
+                required
+                maxlength={80}
+                placeholder="e.g. Monthly payroll"
+                defaultValue={vm.edited()?.name ?? ''}
+              />
               <FieldError match="valueMissing">Enter a name.</FieldError>
             </Field>
             <Field>
@@ -172,7 +268,7 @@ function Salaries() {
                 name="accountId"
                 required
                 placeholder="Choose an Account"
-                defaultValue={vm.edited()?.accountId}
+                defaultValue={vm.edited()?.accountId ?? vm.accountChoices()[0]?.id}
               >
                 <SelectTrigger class="w-full">
                   <SelectValueIcon />
@@ -226,16 +322,21 @@ function Salaries() {
               label="End date (optional)"
               defaultValue={vm.edited()?.end ?? ''}
             />
-            <Label class="flex items-center justify-between gap-3 text-sm">
+            <Label class="flex items-center justify-between gap-3 rounded-xl bg-(--ui-background) px-3.5 py-2.5 text-sm">
               If on a weekend, move to the Friday before
               <Switch checked={vm.moveWeekend()} onCheckedChange={vm.setMoveWeekend}>
                 <SwitchThumb />
               </Switch>
             </Label>
             <FormMessage error={vm.error()} />
-            <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
-              <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+            <div class="flex justify-end gap-2 pt-1">
+              <DialogClose class="rounded-full">Cancel</DialogClose>
+              <Button
+                type="submit"
+                data-variant="accent"
+                class="rounded-full px-5"
+                disabled={vm.pending()}
+              >
                 Save
               </Button>
             </div>
@@ -260,9 +361,10 @@ function Salaries() {
             </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <AlertDialogClose>Cancel</AlertDialogClose>
+              <AlertDialogClose class="rounded-full">Cancel</AlertDialogClose>
               <Button
                 data-variant="destructive"
+                class="rounded-full px-5"
                 disabled={vm.pending()}
                 onClick={() => vm.confirmDelete()}
               >

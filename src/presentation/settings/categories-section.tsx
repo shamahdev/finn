@@ -18,6 +18,14 @@ import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { Label } from '@ui-sdk/solid/label';
 import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuItemIcon,
+  MenuSeparator,
+  MenuTrigger,
+} from '@ui-sdk/solid/menu';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -37,6 +45,7 @@ import { FormMessage } from '../components/form-message';
 import {
   CornerDownRightIcon,
   LockIcon,
+  MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
   TrashIcon,
@@ -71,21 +80,21 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
       <For each={sections}>
         {(section) => (
           <section class="flex flex-col gap-3" aria-labelledby={`${section.kind}-heading`}>
-            <h2 id={`${section.kind}-heading`} class="text-lg font-semibold">
+            <h2 id={`${section.kind}-heading`} class="text-base font-semibold">
               {section.title}
             </h2>
-            <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+            <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
               <For each={buildCategoryTree(vm.ofKind(section.kind))}>
                 {(node) => (
                   <>
-                    <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                    <li class="flex items-center gap-3 px-4 py-3">
                       <span
                         class={[
                           'flex min-w-0 flex-1 items-center gap-1.5',
                           { 'opacity-60': node.category.hidden },
                         ]}
                       >
-                        <span class="truncate font-medium">{node.category.name}</span>
+                        <span class="truncate text-sm font-semibold">{node.category.name}</span>
                         <Show when={node.category.system}>
                           <Tooltip toggleable>
                             <TooltipTrigger
@@ -101,10 +110,11 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                           </Tooltip>
                         </Show>
                       </span>
-                      <div class="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
-                        <Label class="flex items-center gap-2 text-sm">
-                          Show in pickers
+                      <div class="flex shrink-0 items-center gap-2">
+                        <Label class="flex items-center gap-2 text-xs text-(--ui-muted-foreground)">
+                          <span class="hidden sm:inline">Show</span>
                           <Switch
+                            aria-label={`Show ${node.category.name} in pickers`}
                             checked={!node.category.hidden}
                             disabled={vm.pending()}
                             onCheckedChange={(shown) => void vm.setHidden(node.category, !shown)}
@@ -112,44 +122,51 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                             <SwitchThumb />
                           </Switch>
                         </Label>
-                        <div class="flex flex-wrap items-center gap-2">
-                          <Button
+                        <Menu>
+                          <MenuTrigger
+                            aria-label={`Actions for ${node.category.name}`}
                             disabled={vm.pending()}
-                            onClick={() => vm.startAddSubcategory(node.category)}
+                            class="flex size-8 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                           >
-                            <PlusIcon />
-                            Subcategory
-                          </Button>
-                          <Show when={!node.category.system}>
-                            <Show when={node.children.length === 0}>
-                              <Button
-                                disabled={vm.pending()}
-                                onClick={() => vm.startMove(node.category)}
+                            <MoreHorizontalIcon class="size-4" />
+                          </MenuTrigger>
+                          <MenuContent align="end">
+                            <MenuItem onSelect={() => vm.startAddSubcategory(node.category)}>
+                              <MenuItemIcon>
+                                <PlusIcon />
+                              </MenuItemIcon>
+                              Add subcategory
+                            </MenuItem>
+                            <Show when={!node.category.system}>
+                              <Show when={node.children.length === 0}>
+                                <MenuItem onSelect={() => vm.startMove(node.category)}>
+                                  Move under category
+                                </MenuItem>
+                              </Show>
+                              <MenuItem onSelect={() => vm.startRename(node.category)}>
+                                <MenuItemIcon>
+                                  <PencilIcon />
+                                </MenuItemIcon>
+                                Rename
+                              </MenuItem>
+                              <MenuSeparator />
+                              <MenuItem
+                                class="text-(--finn-danger)"
+                                onSelect={() => vm.startDelete(node.category)}
                               >
-                                Move
-                              </Button>
+                                <MenuItemIcon>
+                                  <TrashIcon />
+                                </MenuItemIcon>
+                                Delete
+                              </MenuItem>
                             </Show>
-                            <Button
-                              disabled={vm.pending()}
-                              onClick={() => vm.startRename(node.category)}
-                            >
-                              <PencilIcon />
-                              Rename
-                            </Button>
-                            <Button
-                              disabled={vm.pending()}
-                              onClick={() => vm.startDelete(node.category)}
-                            >
-                              <TrashIcon />
-                              Delete
-                            </Button>
-                          </Show>
-                        </div>
+                          </MenuContent>
+                        </Menu>
                       </div>
                     </li>
                     <For each={node.children}>
                       {(child) => (
-                        <li class="flex flex-wrap items-center gap-3 bg-(--ui-muted)/30 py-2 pe-3 ps-8">
+                        <li class="flex items-center gap-3 bg-(--ui-background)/65 py-2.5 pe-4 ps-9">
                           <span
                             class={[
                               'flex min-w-0 flex-1 items-center gap-1.5 text-sm',
@@ -157,17 +174,18 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                             ]}
                           >
                             <CornerDownRightIcon class="size-3.5 shrink-0 text-(--ui-muted-foreground)" />
-                            <span class="truncate">{child.name}</span>
+                            <span class="truncate font-medium">{child.name}</span>
                             <Show when={!child.hidden && node.category.hidden}>
                               <span class="text-xs text-(--ui-muted-foreground)">
                                 (parent hidden)
                               </span>
                             </Show>
                           </span>
-                          <div class="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
-                            <Label class="flex items-center gap-2 text-sm">
-                              Show in pickers
+                          <div class="flex shrink-0 items-center gap-2">
+                            <Label class="flex items-center gap-2 text-xs text-(--ui-muted-foreground)">
+                              <span class="hidden sm:inline">Show</span>
                               <Switch
+                                aria-label={`Show ${child.name} in pickers`}
                                 checked={!child.hidden}
                                 disabled={vm.pending()}
                                 onCheckedChange={(shown) => void vm.setHidden(child, !shown)}
@@ -175,19 +193,34 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                                 <SwitchThumb />
                               </Switch>
                             </Label>
-                            <div class="flex items-center gap-2">
-                              <Button disabled={vm.pending()} onClick={() => vm.startMove(child)}>
-                                Move
-                              </Button>
-                              <Button disabled={vm.pending()} onClick={() => vm.startRename(child)}>
-                                <PencilIcon />
-                                Rename
-                              </Button>
-                              <Button disabled={vm.pending()} onClick={() => vm.startDelete(child)}>
-                                <TrashIcon />
-                                Delete
-                              </Button>
-                            </div>
+                            <Menu>
+                              <MenuTrigger
+                                aria-label={`Actions for ${child.name}`}
+                                disabled={vm.pending()}
+                                class="flex size-8 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                              >
+                                <MoreHorizontalIcon class="size-4" />
+                              </MenuTrigger>
+                              <MenuContent align="end">
+                                <MenuItem onSelect={() => vm.startMove(child)}>Move</MenuItem>
+                                <MenuItem onSelect={() => vm.startRename(child)}>
+                                  <MenuItemIcon>
+                                    <PencilIcon />
+                                  </MenuItemIcon>
+                                  Rename
+                                </MenuItem>
+                                <MenuSeparator />
+                                <MenuItem
+                                  class="text-(--finn-danger)"
+                                  onSelect={() => vm.startDelete(child)}
+                                >
+                                  <MenuItemIcon>
+                                    <TrashIcon />
+                                  </MenuItemIcon>
+                                  Delete
+                                </MenuItem>
+                              </MenuContent>
+                            </Menu>
                           </div>
                         </li>
                       )}
@@ -209,11 +242,17 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                   maxlength={50}
                   aria-label={`New ${section.kind} category`}
                   placeholder={`New ${section.kind} category`}
+                  class="rounded-full bg-(--ui-surface) px-4"
                 />
                 <FieldError match="valueMissing">Enter a name.</FieldError>
               </Field>
-              <Button type="submit" disabled={vm.pending()}>
-                <PlusIcon />
+              <Button
+                type="submit"
+                data-variant="accent"
+                class="h-10 rounded-full px-4"
+                disabled={vm.pending()}
+              >
+                <PlusIcon class="size-4" />
                 Add
               </Button>
             </form>
@@ -245,9 +284,14 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
               <FieldError match="valueMissing">Enter a name.</FieldError>
             </Field>
             <FormMessage error={vm.error()} />
-            <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
-              <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+            <div class="flex justify-end gap-2 pt-1">
+              <DialogClose class="rounded-full">Cancel</DialogClose>
+              <Button
+                type="submit"
+                data-variant="accent"
+                class="rounded-full px-5"
+                disabled={vm.pending()}
+              >
                 Add
               </Button>
             </div>
@@ -289,9 +333,14 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
               </Select>
             </Field>
             <FormMessage error={vm.error()} />
-            <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
-              <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+            <div class="flex justify-end gap-2 pt-1">
+              <DialogClose class="rounded-full">Cancel</DialogClose>
+              <Button
+                type="submit"
+                data-variant="accent"
+                class="rounded-full px-5"
+                disabled={vm.pending()}
+              >
                 Save
               </Button>
             </div>
@@ -323,9 +372,14 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
               <FieldError match="valueMissing">Enter a name.</FieldError>
             </Field>
             <FormMessage error={vm.error()} />
-            <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
-              <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+            <div class="flex justify-end gap-2 pt-1">
+              <DialogClose class="rounded-full">Cancel</DialogClose>
+              <Button
+                type="submit"
+                data-variant="accent"
+                class="rounded-full px-5"
+                disabled={vm.pending()}
+              >
                 Save
               </Button>
             </div>
@@ -382,8 +436,13 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
             </Show>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <AlertDialogClose>Cancel</AlertDialogClose>
-              <Button type="submit" data-variant="destructive" disabled={vm.pending()}>
+              <AlertDialogClose class="rounded-full">Cancel</AlertDialogClose>
+              <Button
+                type="submit"
+                data-variant="destructive"
+                class="rounded-full px-5"
+                disabled={vm.pending()}
+              >
                 Delete
               </Button>
             </div>

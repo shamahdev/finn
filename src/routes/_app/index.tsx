@@ -7,18 +7,27 @@ import { For, Show, createMemo } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
 import type { BudgetItemView, BudgetStatus } from '../../domain/budget/budget-summary';
+import { categoryDisplayName, categoryMap } from '../../domain/category/category-tree';
 import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel } from '../../domain/period/period';
 import { AccountBadge } from '../../presentation/components/account-badge';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
-import { ArrowRightIcon, PlusIcon } from '../../presentation/components/icons';
+import {
+  ArrowDownLeftIcon,
+  ArrowLeftRightIcon,
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  PlusIcon,
+  TargetIcon,
+} from '../../presentation/components/icons';
 import { NetWorthChart } from '../../presentation/components/net-worth-chart';
+import { EmptyState, StatusPill } from '../../presentation/components/ui-primitives';
 import { getHome } from '../../presentation/home/home.functions';
 
 export const Route = createFileRoute('/_app/')({
-  head: () => ({ meta: [{ title: 'Dashboard · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Home · Finn' }] }),
   loader: () => getHome(),
   component: Home,
 });
@@ -69,19 +78,19 @@ function SectionCard(
 ) {
   return (
     <section
-      class={`flex min-w-0 flex-col gap-4 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs sm:p-5 ${props.class ?? ''}`}
+      class={`flex min-w-0 flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs ${props.class ?? ''}`}
       aria-labelledby={props.id}
     >
       <div class="flex items-center justify-between gap-2">
-        <h2 id={props.id} class="text-sm font-semibold">
+        <h2 id={props.id} class="text-base font-semibold">
           {props.title}
         </h2>
         <Link
           to={props.to}
-          class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+          class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-(--finn-forest) no-underline transition-colors hover:bg-(--finn-accent-soft)"
         >
-          <span>{props.linkLabel ?? 'View all'}</span>
-          <ArrowRightIcon class="size-3" />
+          <span>{props.linkLabel ?? 'See all'}</span>
+          <ArrowRightIcon class="size-3.5" />
         </Link>
       </div>
       {props.children}
@@ -105,7 +114,7 @@ const budgetSeverity = (status: BudgetStatus | null) => {
 const budgetMeterClass = (status: BudgetStatus | null) => {
   switch (status) {
     case 'over_budget':
-      return 'bg-(--ui-destructive)';
+      return 'bg-(--finn-danger)';
     case 'near_limit':
       return 'bg-amber-500';
     default:
@@ -120,6 +129,7 @@ function Home() {
   const incomes = createMemo(() => home().totals.filter((t) => t.kind === 'income'));
   const expenseSummary = createMemo(() => formatCurrencySummary(sumByCurrency(expenses())));
   const incomeSummary = createMemo(() => formatCurrencySummary(sumByCurrency(incomes())));
+  const categoriesById = createMemo(() => categoryMap(home().categories));
 
   const topBudgets = createMemo<ReadonlyArray<BudgetItemView>>(() => {
     const items = home().budgets.branches.flatMap((b) => [
@@ -135,27 +145,81 @@ function Home() {
       .slice(0, 4);
   });
 
+  const describeTx = (tx: ReturnType<typeof home>['recentTransactions'][number]) => {
+    switch (tx.kind) {
+      case 'transfer':
+        return `Transfer to ${tx.toAccountName ?? 'Deleted Account'}`;
+      case 'adjustment':
+        return 'Balance adjustment';
+      case 'expense':
+      case 'income': {
+        const category = categoriesById().get(tx.categoryId);
+        return category ? categoryDisplayName(category, categoriesById()) : 'Deleted Category';
+      }
+    }
+  };
+
   return (
-    <div class="flex flex-col gap-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-semibold">Dashboard</h1>
-          <p class="text-sm text-(--ui-muted-foreground)">
-            {periodLabel(home().period)} ({compactDate(home().period.start)} –{' '}
-            {compactDate(home().period.end)})
-          </p>
+    <div class="flex flex-col gap-7">
+      <section
+        aria-labelledby="hero-balance-heading"
+        class="flex flex-col gap-5 rounded-3xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs sm:p-7"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center gap-1.5">
+              <h1
+                id="hero-balance-heading"
+                class="text-sm font-medium text-(--ui-muted-foreground)"
+              >
+                Total Net worth
+              </h1>
+              <HelpTooltip label="About net worth">
+                Account Balances minus Remaining debt, with USD converted at the latest Exchange
+                rate.
+              </HelpTooltip>
+            </div>
+            <div class="flex flex-wrap items-baseline gap-3">
+              <p class="font-display text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">
+                {home().netWorth === null
+                  ? 'Unavailable'
+                  : formatMoney(home().netWorth ?? 0, 'IDR')}
+              </p>
+              <Show when={home().netWorthHistory.delta !== null}>
+                {(() => {
+                  const delta = home().netWorthHistory.delta ?? 0;
+                  const pct = home().netWorthHistory.deltaPercent;
+                  const positive = delta >= 0;
+                  return (
+                    <StatusPill tone={positive ? 'positive' : 'danger'} class="tabular-nums">
+                      {positive ? '+' : ''}
+                      {formatMoney(delta, 'IDR')}
+                      {pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''}
+                    </StatusPill>
+                  );
+                })()}
+              </Show>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--ui-muted-foreground)">
+              <span>
+                {periodLabel(home().period)} ({compactDate(home().period.start)} to{' '}
+                {compactDate(home().period.end)})
+              </span>
+              <Show when={home().exchangeRate}>
+                {(rate) => (
+                  <span class="tabular-nums">
+                    US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}
+                  </span>
+                )}
+              </Show>
+            </div>
+          </div>
         </div>
-        <Show
-          when={home().accounts.length > 0}
-          fallback={
-            <Button data-variant="solid" onClick={() => void navigate({ to: '/accounts' })}>
-              <PlusIcon />
-              Add account
-            </Button>
-          }
-        >
+
+        <div class="flex flex-wrap items-center gap-2">
           <Button
-            data-variant="solid"
+            data-variant="accent"
+            class="h-10 rounded-full px-4"
             onClick={() =>
               void navigate({
                 to: '/transactions',
@@ -163,225 +227,375 @@ function Home() {
               })
             }
           >
-            <PlusIcon />
-            Record transaction
+            <ArrowUpRightIcon class="size-4" />
+            Record expense
           </Button>
-        </Show>
-      </div>
-
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs transition-colors hover:border-(--ui-ring-border)">
-          <div class="flex items-center justify-between gap-1.5">
-            <div class="flex items-center gap-1.5">
-              <span class="text-xs font-medium text-(--ui-muted-foreground)">Net worth</span>
-              <HelpTooltip label="About net worth">
-                Account Balances minus Remaining debt, with USD at the latest Exchange rate.
-              </HelpTooltip>
-            </div>
-            <Link
-              to="/accounts"
-              aria-label="View accounts"
-              class="text-(--ui-muted-foreground) transition-colors hover:text-(--ui-foreground)"
-            >
-              <ArrowRightIcon class="size-3.5" />
-            </Link>
-          </div>
-          <p class="truncate text-xl font-semibold tabular-nums">
-            {home().netWorth === null ? 'Unavailable' : formatMoney(home().netWorth ?? 0, 'IDR')}
-          </p>
-        </div>
-        <Link
-          to="/transactions"
-          class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 text-inherit no-underline shadow-2xs transition-colors hover:border-(--ui-ring-border)"
-        >
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Spending</span>
-          <p class="truncate text-xl font-semibold tabular-nums">{expenseSummary()}</p>
-        </Link>
-        <Link
-          to="/transactions"
-          class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 text-inherit no-underline shadow-2xs transition-colors hover:border-(--ui-ring-border)"
-        >
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
-          <p class="truncate text-xl font-semibold tabular-nums">{incomeSummary()}</p>
-        </Link>
-        <Link
-          to="/budgets"
-          search={{}}
-          class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 text-inherit no-underline shadow-2xs transition-colors hover:border-(--ui-ring-border)"
-        >
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">
-            {home().budgets.totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgeted'}
-          </span>
-          <p class="truncate text-xl font-semibold tabular-nums">
-            {home().budgets.totalDailySafeToSpend !== null
-              ? `${formatMoney(home().budgets.totalDailySafeToSpend ?? 0, home().budgets.defaultCurrency)}/day`
-              : (home().budgets.totalBudgeted ?? 0) > 0
-                ? home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
-                  ? 'Unavailable'
-                  : `${Math.round(((home().budgets.totalSpent ?? 0) / (home().budgets.totalBudgeted ?? 1)) * 100)}% used`
-                : 'None set'}
-          </p>
-          <Show when={home().budgets.totalDailySafeToSpend !== null}>
-            <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
-              {home().budgets.totalPercent ?? 0}% used · {home().budgets.daysRemaining}d left
-            </span>
-          </Show>
-        </Link>
-      </div>
-
-      <NetWorthChart history={home().netWorthHistory} />
-
-      <div class="grid gap-5 lg:grid-cols-12">
-        <SectionCard title="Cashflow" to="/transactions" id="home-period" class="lg:col-span-7">
-          <Tabs defaultValue="expense">
-            <TabsList aria-label="Cashflow breakdown">
-              <TabsTab value="expense">Spending</TabsTab>
-              <TabsTab value="income">Income</TabsTab>
-            </TabsList>
-            <TabsPanel value="expense">
-              <CategoryBreakdown
-                items={expenses()}
-                categories={home().categories}
-                emptyText="No spending this period."
-              />
-            </TabsPanel>
-            <TabsPanel value="income">
-              <CategoryBreakdown
-                items={incomes()}
-                categories={home().categories}
-                emptyText="No income this period."
-              />
-            </TabsPanel>
-          </Tabs>
-        </SectionCard>
-
-        <SectionCard
-          title="Accounts"
-          to="/accounts"
-          linkLabel="Manage"
-          id="home-accounts"
-          class="lg:col-span-5"
-        >
-          <Show
-            when={home().accounts.length > 0}
-            fallback={
-              <p class="text-sm text-(--ui-muted-foreground)">
-                No Accounts yet.{' '}
-                <Link to="/accounts" class="underline">
-                  Add one
-                </Link>
-                .
-              </p>
+          <Button
+            class="h-10 rounded-full border-transparent bg-(--finn-accent-soft) px-4 font-semibold text-(--finn-forest) hover:bg-(--finn-accent)/45"
+            onClick={() =>
+              void navigate({
+                to: '/transactions',
+                search: { period: undefined, new: 'income' },
+              })
             }
           >
-            <ul class="flex flex-col gap-0.5 text-sm">
-              <For each={home().accounts}>
-                {(account) => (
-                  <li class="-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-(--ui-muted)/60">
-                    <AccountBadge
-                      preset={account.preset}
-                      icon={account.icon}
-                      color={account.color}
-                    />
-                    <span class="min-w-0 flex-1 truncate font-medium">{account.name}</span>
-                    <span class="tabular-nums">
-                      {formatMoney(account.balance, account.currency)}
-                    </span>
-                  </li>
-                )}
-              </For>
-            </ul>
-          </Show>
-        </SectionCard>
-      </div>
+            <ArrowDownLeftIcon class="size-4" />
+            Add income
+          </Button>
+          <Button
+            class="h-10 rounded-full border-transparent bg-(--finn-accent-soft) px-4 font-semibold text-(--finn-forest) hover:bg-(--finn-accent)/45"
+            onClick={() =>
+              void navigate({
+                to: '/transactions',
+                search: { period: undefined, new: 'transfer' },
+              })
+            }
+          >
+            <ArrowLeftRightIcon class="size-4" />
+            Transfer
+          </Button>
+          <Button
+            class="h-10 rounded-full border-(--ui-border) bg-(--ui-surface) px-4 font-semibold text-(--ui-foreground) hover:bg-(--ui-muted)"
+            onClick={() => void navigate({ to: '/accounts', search: { new: '1' } })}
+          >
+            <PlusIcon class="size-4" />
+            Add account
+          </Button>
+        </div>
 
-      <SectionCard title="Budgets" to="/budgets" linkLabel="Manage" id="home-budgets">
-        <Show
-          when={home().budgets.branches.length > 0}
-          fallback={
-            <p class="text-sm text-(--ui-muted-foreground)">
-              No Budgets set for this Period.{' '}
-              <Link to="/budgets" search={{}} class="underline">
-                Set a budget
-              </Link>
-              .
-            </p>
-          }
-        >
-          <div class="flex flex-col gap-3">
-            <Show when={(home().budgets.totalBudgeted ?? 0) > 0}>
-              <Meter
-                value={Math.min(home().budgets.totalSpent ?? 0, home().budgets.totalBudgeted ?? 1)}
-                min={0}
-                max={home().budgets.totalBudgeted ?? 1}
-                format={() =>
-                  home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
+        <Separator />
+
+        <div class="grid gap-3 sm:grid-cols-3">
+          <Link
+            to="/transactions"
+            search={{}}
+            class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
+          >
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">
+              Spending this Period
+            </span>
+            <span class="truncate text-lg font-bold tabular-nums">{expenseSummary()}</span>
+          </Link>
+          <Link
+            to="/transactions"
+            search={{}}
+            class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
+          >
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Income this Period</span>
+            <span class="truncate text-lg font-bold text-(--finn-positive) tabular-nums">
+              {incomeSummary()}
+            </span>
+          </Link>
+          <Link
+            to="/budgets"
+            search={{}}
+            class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
+          >
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">
+              {home().budgets.totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgets'}
+            </span>
+            <span class="truncate text-lg font-bold tabular-nums">
+              {home().budgets.totalDailySafeToSpend !== null
+                ? `${formatMoney(home().budgets.totalDailySafeToSpend ?? 0, home().budgets.defaultCurrency)}/day`
+                : (home().budgets.totalBudgeted ?? 0) > 0
+                  ? home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
                     ? 'Unavailable'
-                    : `${formatMoney(home().budgets.totalSpent ?? 0, home().budgets.defaultCurrency)} / ${formatMoney(home().budgets.totalBudgeted ?? 0, home().budgets.defaultCurrency)}`
-                }
-              >
-                <MeterLabel class="text-sm font-medium">Total budgeted</MeterLabel>
-                <MeterValue class="text-sm tabular-nums" />
-                <MeterTrack class="relative">
-                  <MeterIndicator class={budgetMeterClass(home().budgets.totalStatus)} />
-                  <Show when={home().budgets.isCurrentPeriod}>
-                    <span
-                      aria-hidden="true"
-                      style={{ left: `${home().budgets.timeProgressPercent}%` }}
-                      class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/50"
-                    />
-                  </Show>
-                </MeterTrack>
-              </Meter>
+                    : `${Math.round(((home().budgets.totalSpent ?? 0) / (home().budgets.totalBudgeted ?? 1)) * 100)}% used`
+                  : 'Set a budget'}
+            </span>
+            <Show when={home().budgets.totalDailySafeToSpend !== null}>
+              <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
+                {home().budgets.totalPercent ?? 0}% used · {home().budgets.daysRemaining}d left
+              </span>
             </Show>
-            <Separator />
-            <ul class="grid gap-3 sm:grid-cols-2">
-              <For each={topBudgets()}>
-                {(item) => (
-                  <li>
-                    <Meter
-                      value={Math.min(item.spent ?? 0, item.limit)}
-                      min={0}
-                      max={item.limit}
-                      format={() =>
-                        item.spent === null
-                          ? 'Unavailable'
-                          : `${formatMoney(item.spent, item.currency)} / ${formatMoney(item.limit, item.currency)}`
+          </Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="home-accounts-strip" class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="home-accounts-strip" class="text-base font-semibold">
+            Accounts
+          </h2>
+          <Link
+            to="/accounts"
+            search={{}}
+            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-(--finn-forest) no-underline transition-colors hover:bg-(--finn-accent-soft)"
+          >
+            <span>Manage</span>
+            <ArrowRightIcon class="size-3.5" />
+          </Link>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <For each={home().accounts}>
+            {(account) => (
+              <Link
+                to="/transactions"
+                search={{ account: account.id }}
+                class="group flex flex-col justify-between gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 text-inherit no-underline shadow-2xs transition-all hover:border-(--finn-forest)/35 hover:shadow-xs"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <AccountBadge preset={account.preset} icon={account.icon} color={account.color} />
+                  <span class="rounded-full bg-(--ui-muted) px-2 py-0.5 text-[11px] font-semibold text-(--ui-muted-foreground)">
+                    {account.currency}
+                  </span>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <span class="truncate text-sm font-medium text-(--ui-muted-foreground) group-hover:text-(--ui-foreground)">
+                    {account.name}
+                  </span>
+                  <span class="truncate font-display text-lg font-bold tabular-nums">
+                    {formatMoney(account.balance, account.currency)}
+                  </span>
+                </div>
+              </Link>
+            )}
+          </For>
+          <Link
+            to="/accounts"
+            search={{ new: '1' }}
+            class="flex min-h-30 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface)/60 p-4 text-sm font-semibold text-(--finn-forest) no-underline transition-colors hover:border-(--finn-forest)/40 hover:bg-(--finn-accent-soft)/40"
+          >
+            <span class="flex size-9 items-center justify-center rounded-full bg-(--finn-accent-soft)">
+              <PlusIcon class="size-4" />
+            </span>
+            <span>Add account</span>
+          </Link>
+        </div>
+      </section>
+
+      <div class="grid gap-6 lg:grid-cols-12">
+        <div class="flex min-w-0 flex-col gap-6 lg:col-span-7">
+          <SectionCard title="Recent transactions" to="/transactions" id="home-recent">
+            <Show
+              when={home().recentTransactions.length > 0}
+              fallback={
+                <EmptyState
+                  icon={<ArrowLeftRightIcon class="size-5" />}
+                  title="No transactions this Period"
+                  description="Record an expense, income, or transfer to see your activity here."
+                  action={
+                    <Button
+                      data-variant="accent"
+                      class="rounded-full"
+                      onClick={() =>
+                        void navigate({
+                          to: '/transactions',
+                          search: { period: undefined, new: 'expense' },
+                        })
                       }
                     >
-                      <MeterLabel class="text-xs font-medium">{item.name}</MeterLabel>
-                      <MeterValue class="text-xs tabular-nums" />
-                      <MeterTrack>
-                        <MeterIndicator class={budgetMeterClass(item.status)} />
-                      </MeterTrack>
-                    </Meter>
-                  </li>
-                )}
-              </For>
-            </ul>
-          </div>
-        </Show>
-      </SectionCard>
+                      <PlusIcon class="size-4" />
+                      Record transaction
+                    </Button>
+                  }
+                  class="border-0 bg-(--ui-background) py-8"
+                />
+              }
+            >
+              <ul class="flex flex-col divide-y divide-(--ui-border)">
+                <For each={home().recentTransactions}>
+                  {(tx) => {
+                    const isPositive = () =>
+                      tx.kind === 'income' || (tx.kind === 'adjustment' && tx.amount > 0);
+                    const signed = () => {
+                      const sign = tx.kind === 'expense' || tx.kind === 'transfer' ? -1 : 1;
+                      return `${isPositive() ? '+' : ''}${formatMoney(sign * tx.amount, tx.currency)}`;
+                    };
+                    return (
+                      <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                        <div class="relative shrink-0">
+                          <AccountBadge
+                            preset={tx.accountPreset}
+                            icon={tx.accountIcon}
+                            color={tx.accountColor}
+                          />
+                          <span
+                            aria-hidden="true"
+                            class={`absolute -end-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full border-2 border-(--ui-surface) ${
+                              tx.kind === 'income'
+                                ? 'bg-(--finn-positive-bg) text-(--finn-positive)'
+                                : tx.kind === 'transfer'
+                                  ? 'bg-(--ui-muted) text-(--ui-foreground)'
+                                  : 'bg-(--ui-foreground) text-white'
+                            }`}
+                          >
+                            <Show
+                              when={tx.kind === 'income'}
+                              fallback={
+                                <Show
+                                  when={tx.kind === 'transfer'}
+                                  fallback={<ArrowUpRightIcon class="size-2.5" />}
+                                >
+                                  <ArrowLeftRightIcon class="size-2.5" />
+                                </Show>
+                              }
+                            >
+                              <ArrowDownLeftIcon class="size-2.5" />
+                            </Show>
+                          </span>
+                        </div>
+                        <div class="flex min-w-0 flex-1 flex-col">
+                          <span class="truncate text-sm font-semibold">{describeTx(tx)}</span>
+                          <span class="truncate text-xs text-(--ui-muted-foreground)">
+                            {tx.accountName} · {compactDate(tx.date)}
+                            {tx.note ? ` · ${tx.note}` : ''}
+                          </span>
+                        </div>
+                        <div class="flex shrink-0 flex-col items-end tabular-nums">
+                          <span
+                            class={`text-sm font-semibold ${
+                              isPositive() ? 'text-(--finn-positive)' : 'text-(--ui-foreground)'
+                            }`}
+                          >
+                            {signed()}
+                          </span>
+                          <Show when={tx.kind === 'transfer' && tx.toCurrency}>
+                            <span class="text-xs text-(--ui-muted-foreground)">
+                              +
+                              {formatMoney(
+                                tx.kind === 'transfer' ? tx.toAmount : 0,
+                                tx.toCurrency ?? 'IDR',
+                              )}
+                            </span>
+                          </Show>
+                        </div>
+                      </li>
+                    );
+                  }}
+                </For>
+              </ul>
+            </Show>
+          </SectionCard>
 
-      <div class="grid gap-5 md:grid-cols-2">
-        <SectionCard title="Upcoming Paydays" to="/debts" id="home-paydays">
+          <NetWorthChart history={home().netWorthHistory} />
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-6 lg:col-span-5">
+          <SectionCard title="Budgets" to="/budgets" linkLabel="Manage" id="home-budgets">
+            <Show
+              when={home().budgets.branches.length > 0}
+              fallback={
+                <EmptyState
+                  icon={<TargetIcon class="size-5" />}
+                  title="No budgets set"
+                  description="Set monthly spending limits to see your daily safe-to-spend allowance."
+                  action={
+                    <Button
+                      class="rounded-full"
+                      onClick={() => void navigate({ to: '/budgets', search: {} })}
+                    >
+                      Set a budget
+                    </Button>
+                  }
+                  class="border-0 bg-(--ui-background) py-7"
+                />
+              }
+            >
+              <div class="flex flex-col gap-4">
+                <Show when={(home().budgets.totalBudgeted ?? 0) > 0}>
+                  <Meter
+                    value={Math.min(
+                      home().budgets.totalSpent ?? 0,
+                      home().budgets.totalBudgeted ?? 1,
+                    )}
+                    min={0}
+                    max={home().budgets.totalBudgeted ?? 1}
+                    format={() =>
+                      home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
+                        ? 'Unavailable'
+                        : `${formatMoney(home().budgets.totalSpent ?? 0, home().budgets.defaultCurrency)} / ${formatMoney(home().budgets.totalBudgeted ?? 0, home().budgets.defaultCurrency)}`
+                    }
+                  >
+                    <MeterLabel class="text-sm font-semibold">Total budgeted</MeterLabel>
+                    <MeterValue class="text-xs font-medium tabular-nums" />
+                    <MeterTrack class="relative">
+                      <MeterIndicator class={budgetMeterClass(home().budgets.totalStatus)} />
+                      <Show when={home().budgets.isCurrentPeriod}>
+                        <span
+                          aria-hidden="true"
+                          style={{ left: `${home().budgets.timeProgressPercent}%` }}
+                          class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/60"
+                        />
+                      </Show>
+                    </MeterTrack>
+                  </Meter>
+                </Show>
+                <Separator />
+                <ul class="flex flex-col gap-3">
+                  <For each={topBudgets()}>
+                    {(item) => (
+                      <li>
+                        <Meter
+                          value={Math.min(item.spent ?? 0, item.limit)}
+                          min={0}
+                          max={item.limit}
+                          format={() =>
+                            item.spent === null
+                              ? 'Unavailable'
+                              : `${formatMoney(item.spent, item.currency)} / ${formatMoney(item.limit, item.currency)}`
+                          }
+                        >
+                          <MeterLabel class="text-xs font-medium">{item.name}</MeterLabel>
+                          <MeterValue class="text-xs tabular-nums" />
+                          <MeterTrack>
+                            <MeterIndicator class={budgetMeterClass(item.status)} />
+                          </MeterTrack>
+                        </Meter>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </div>
+            </Show>
+          </SectionCard>
+
+          <SectionCard title="Cashflow" to="/transactions" id="home-period">
+            <Tabs defaultValue="expense">
+              <TabsList aria-label="Cashflow breakdown">
+                <TabsTab value="expense">Spending</TabsTab>
+                <TabsTab value="income">Income</TabsTab>
+              </TabsList>
+              <TabsPanel value="expense" class="pt-3">
+                <CategoryBreakdown
+                  items={expenses()}
+                  categories={home().categories}
+                  emptyText="No spending this Period."
+                />
+              </TabsPanel>
+              <TabsPanel value="income" class="pt-3">
+                <CategoryBreakdown
+                  items={incomes()}
+                  categories={home().categories}
+                  emptyText="No income this Period."
+                />
+              </TabsPanel>
+            </Tabs>
+          </SectionCard>
+        </div>
+      </div>
+
+      <div class="grid gap-6 md:grid-cols-2">
+        <SectionCard title="Upcoming Paydays" to="/debts" linkLabel="Debts" id="home-paydays">
           <Show
             when={home().nextPaydays.length > 0}
             fallback={
               <p class="text-sm text-(--ui-muted-foreground)">
-                <Link to="/salaries" class="underline">
+                <Link to="/salaries" class="font-medium text-(--finn-forest) underline">
                   Add a Salary
                 </Link>{' '}
                 to see Paydays and the Installments each one funds.
               </p>
             }
           >
-            <ul class="flex flex-col gap-1.5 text-sm">
+            <ul class="flex flex-col gap-2 text-sm">
               <For each={home().nextPaydays}>
                 {(payday) => (
-                  <li class="flex justify-between gap-4">
-                    <span class="font-medium">{payday.name}</span>
-                    <span class="text-(--ui-muted-foreground)">{shortDate(payday.date)}</span>
+                  <li class="flex items-center justify-between gap-4 rounded-xl bg-(--ui-background) px-3 py-2">
+                    <span class="font-semibold">{payday.name}</span>
+                    <span class="text-xs font-medium text-(--ui-muted-foreground)">
+                      {shortDate(payday.date)}
+                    </span>
                   </li>
                 )}
               </For>
@@ -391,18 +605,26 @@ function Home() {
               <For each={home().paydayGroups}>
                 {(group) => (
                   <div class="flex flex-col gap-1.5 text-sm">
-                    <h3 class="font-medium text-(--ui-muted-foreground)">{group.label} funds</h3>
-                    <ul class="flex flex-col gap-1">
+                    <h3 class="text-xs font-semibold tracking-wide text-(--ui-muted-foreground) uppercase">
+                      {group.label} funds
+                    </h3>
+                    <ul class="flex flex-col gap-1.5">
                       <For each={group.items}>
                         {(item) => (
-                          <li class="flex justify-between gap-4">
+                          <li class="flex items-center justify-between gap-4">
                             <span class="min-w-0">
-                              {item.debtName}, due {shortDate(item.dueDate)}
+                              <span class="font-medium">{item.debtName}</span>
+                              <span class="text-xs text-(--ui-muted-foreground)">
+                                {' '}
+                                · due {shortDate(item.dueDate)}
+                              </span>
                               <Show when={item.overdue}>
-                                <strong class="ms-2 text-(--ui-destructive)">Overdue</strong>
+                                <StatusPill tone="danger" class="ms-2">
+                                  Overdue
+                                </StatusPill>
                               </Show>
                             </span>
-                            <span class="shrink-0 tabular-nums">
+                            <span class="shrink-0 font-semibold tabular-nums">
                               {formatMoney(item.amount, item.currency)}
                             </span>
                           </li>
@@ -416,22 +638,39 @@ function Home() {
           </Show>
         </SectionCard>
 
-        <SectionCard title="Upcoming Subscriptions" to="/subscriptions" id="home-subscriptions">
+        <SectionCard
+          title="Upcoming Subscriptions"
+          to="/subscriptions"
+          linkLabel="Manage"
+          id="home-subscriptions"
+        >
           <Show
             when={home().subscriptions.length > 0}
-            fallback={<p class="text-sm text-(--ui-muted-foreground)">No Subscriptions due.</p>}
+            fallback={
+              <p class="text-sm text-(--ui-muted-foreground)">
+                No Subscriptions due.{' '}
+                <Link
+                  to="/subscriptions"
+                  search={{ new: '1' }}
+                  class="font-medium text-(--finn-forest) underline"
+                >
+                  Add one
+                </Link>
+                .
+              </p>
+            }
           >
-            <ul class="flex flex-col gap-0.5 text-sm">
+            <ul class="flex flex-col divide-y divide-(--ui-border) text-sm">
               <For each={home().subscriptions}>
                 {(subscription) => (
-                  <li class="-mx-2 flex items-center justify-between gap-4 rounded-md px-2 py-1.5 transition-colors hover:bg-(--ui-muted)/60">
+                  <li class="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
                     <div class="flex min-w-0 flex-col">
-                      <span class="truncate font-medium">{subscription.name}</span>
+                      <span class="truncate font-semibold">{subscription.name}</span>
                       <span class="text-xs text-(--ui-muted-foreground)">
-                        {shortDate(subscription.nextDue ?? '')}
+                        Due {shortDate(subscription.nextDue ?? '')}
                       </span>
                     </div>
-                    <span class="tabular-nums">
+                    <span class="shrink-0 font-semibold tabular-nums">
                       {formatMoney(subscription.charge, subscription.currency)}
                     </span>
                   </li>

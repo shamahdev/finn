@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/solid-router';
+import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
@@ -24,8 +25,11 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
   const [deleting, setDeleting] = createSignal<CategoryView | null>(null);
   const [needsReplacement, setNeedsReplacement] = createSignal(false);
 
-  const refresh = async (result: { ok: boolean }) => {
+  const refresh = async (result: { ok: boolean }, message?: string) => {
     if (result.ok) {
+      if (message) {
+        toast.success(message);
+      }
       await router.invalidate();
     }
   };
@@ -40,7 +44,7 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
         if (result.ok) {
           form.reset();
         }
-        await refresh(result);
+        await refresh(result, 'Category added');
       },
     );
   };
@@ -62,7 +66,7 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
         if (result.ok) {
           setAddingUnder(null);
         }
-        await refresh(result);
+        await refresh(result, 'Subcategory added');
       },
     );
   };
@@ -89,7 +93,7 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
         if (result.ok) {
           setMoving(null);
         }
-        await refresh(result);
+        await refresh(result, 'Category moved');
       },
     );
   };
@@ -109,13 +113,16 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
         if (result.ok) {
           setRenaming(null);
         }
-        await refresh(result);
+        await refresh(result, 'Category renamed');
       },
     );
   };
 
   const setHidden = (category: CategoryView, hidden: boolean) =>
-    action.run(() => updateCategoryHidden({ data: { id: category.id, hidden } }), refresh);
+    action.run(
+      () => updateCategoryHidden({ data: { id: category.id, hidden } }),
+      (result) => refresh(result),
+    );
 
   const startDelete = (category: CategoryView) => {
     setNeedsReplacement(false);
@@ -144,7 +151,7 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
         if (result.ok) {
           setDeleting(null);
         }
-        await refresh(result);
+        await refresh(result, 'Category deleted');
       },
     );
   };

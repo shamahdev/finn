@@ -30,10 +30,13 @@ function Verify() {
 
   return (
     <>
-      <h1 class="text-2xl font-semibold">Check your email</h1>
-      <p>
-        We sent a 6-digit code to <strong>{search().email}</strong>. It expires in 5 minutes.
-      </p>
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-bold">Check your email</h1>
+        <p class="text-sm text-(--ui-muted-foreground)">
+          We sent a 6-digit code to <strong class="text-(--ui-foreground)">{search().email}</strong>
+          . It expires in 5 minutes.
+        </p>
+      </div>
       <form
         class="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -51,10 +54,15 @@ function Verify() {
           <FieldError match="tooShort">Enter all 6 digits.</FieldError>
         </Field>
         <FormMessage error={vm.error()} notice={vm.notice()} />
-        <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+        <Button
+          type="submit"
+          data-variant="accent"
+          class="h-11 rounded-full"
+          disabled={vm.pending()}
+        >
           {vm.submitLabel()}
         </Button>
-        <Button disabled={vm.pending()} onClick={() => vm.resend()}>
+        <Button class="h-10 rounded-full" disabled={vm.pending()} onClick={() => vm.resend()}>
           Send a new code
         </Button>
       </form>

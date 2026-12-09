@@ -27,7 +27,14 @@ function SignIn() {
 
   return (
     <>
-      <h1 class="text-2xl font-semibold">Sign in</h1>
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-bold">Welcome back</h1>
+        <p class="text-sm text-(--ui-muted-foreground)">
+          {vm.step() === 'method'
+            ? 'Choose how you want to sign in.'
+            : 'Enter your email address to continue.'}
+        </p>
+      </div>
       <Show
         when={vm.step() === 'method'}
         fallback={
@@ -44,6 +51,7 @@ function SignIn() {
                 <Input
                   type="email"
                   autocomplete="email"
+                  placeholder="you@example.com"
                   pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
                   defaultValue={vm.email()}
                   required
@@ -57,25 +65,30 @@ function SignIn() {
                 </FieldError>
               </Field>
               <FormMessage error={vm.error()} />
-              <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+              <Button
+                type="submit"
+                data-variant="accent"
+                class="h-11 rounded-full"
+                disabled={vm.pending()}
+              >
                 Continue
               </Button>
             </form>
             <GoogleSignIn enabled={options().google} />
-            <p class="text-sm">
+            <p class="text-center text-sm text-(--ui-muted-foreground)">
               New to Finn?{' '}
-              <Link to="/sign-up" class="underline">
-                Sign up
+              <Link to="/sign-up" class="font-semibold text-(--finn-forest) underline">
+                Create an account
               </Link>
             </p>
           </>
         }
       >
-        <div class="flex items-center justify-between gap-2 rounded-md border border-(--ui-border) px-3 py-2 text-sm">
-          <span class="truncate font-medium">{vm.email()}</span>
+        <div class="flex items-center justify-between gap-2 rounded-2xl border border-(--ui-border) bg-(--ui-background) px-3.5 py-2.5 text-sm">
+          <span class="truncate font-semibold">{vm.email()}</span>
           <button
             type="button"
-            class="shrink-0 text-xs text-(--ui-muted-foreground) underline hover:text-(--ui-foreground)"
+            class="shrink-0 text-xs font-semibold text-(--finn-forest) underline"
             disabled={vm.pending()}
             onClick={() => vm.backToEmail()}
           >
@@ -99,7 +112,12 @@ function SignIn() {
               </PasswordInput>
               <FieldError match="valueMissing">Enter your password.</FieldError>
             </Field>
-            <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+            <Button
+              type="submit"
+              data-variant="accent"
+              class="h-11 rounded-full"
+              disabled={vm.pending()}
+            >
               Sign in with password
             </Button>
           </form>
@@ -108,7 +126,8 @@ function SignIn() {
         <div class="flex flex-col gap-2">
           <Show when={vm.methods().hasPasskey}>
             <Button
-              data-variant={vm.methods().hasPassword ? undefined : 'solid'}
+              data-variant={vm.methods().hasPassword ? undefined : 'accent'}
+              class="h-11 rounded-full"
               disabled={vm.pending()}
               onClick={() => void vm.submitPasskey()}
             >
@@ -118,8 +137,9 @@ function SignIn() {
           </Show>
           <Button
             data-variant={
-              !vm.methods().hasPassword && !vm.methods().hasPasskey ? 'solid' : undefined
+              !vm.methods().hasPassword && !vm.methods().hasPasskey ? 'accent' : undefined
             }
+            class="h-11 rounded-full"
             disabled={vm.pending()}
             onClick={() => void vm.submitOtp()}
           >

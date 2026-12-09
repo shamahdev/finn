@@ -41,7 +41,7 @@ describe('Accounts', () => {
     }).pipe(Effect.provide(repositories.layer));
   });
 
-  it.effect('adds and edits a custom Account', () => {
+  it.effect('adds and edits a custom Account while keeping Cash available', () => {
     const repositories = makeInMemoryRepositories();
     return Effect.gen(function* () {
       const savings = yield* addAccount(userId, {
@@ -64,6 +64,15 @@ describe('Accounts', () => {
           currency: 'USD',
           startingBalance: 4000,
           balance: 4000,
+        },
+        {
+          name: 'Cash',
+          preset: 'cash',
+          icon: 'cash',
+          currency: 'IDR',
+          startingBalance: 0,
+          balance: 0,
+          archived: false,
         },
       ]);
     }).pipe(Effect.provide(repositories.layer));
@@ -133,11 +142,16 @@ describe('Accounts', () => {
       });
 
       yield* removeAccount(userId, gopay.id, false);
-      expect(yield* listAccounts(userId)).toMatchObject([{ archived: true, balance: 40_000 }]);
+      expect((yield* listAccounts(userId)).find((a) => a.id === gopay.id)).toMatchObject({
+        archived: true,
+        balance: 40_000,
+      });
       expect(repositories.transactions).toHaveLength(1);
 
       yield* restoreAccount(userId, gopay.id);
-      expect(yield* listAccounts(userId)).toMatchObject([{ archived: false }]);
+      expect((yield* listAccounts(userId)).find((a) => a.id === gopay.id)).toMatchObject({
+        archived: false,
+      });
     }).pipe(Effect.provide(repositories.layer));
   });
 
@@ -146,10 +160,14 @@ describe('Accounts', () => {
     return Effect.gen(function* () {
       yield* setUpNewUser(userId);
       const category = (name: string) => categoryIdIn(repositories.categories, name);
-      const open = (preset: 'ovo' | 'cash' | 'bca', startingBalance: number) =>
+      const open = (preset: 'ovo' | 'bca', startingBalance: number) =>
         addAccount(userId, { look: { preset }, currency: 'IDR', startingBalance });
+      const cash = (yield* listAccounts(userId))[0];
+      yield* editAccount(userId, cash.id, {
+        look: { preset: 'cash' },
+        startingBalance: 50_000,
+      });
       const ovo = yield* open('ovo', 100_000);
-      const cash = yield* open('cash', 50_000);
       const bca = yield* open('bca', 500_000);
       const on = { date: '2026-11-30', note: '' };
       yield* recordTransaction(userId, {
@@ -204,6 +222,38 @@ describe('Accounts', () => {
     }).pipe(Effect.provide(repositories.layer));
   });
 
+  it.effect('protects the last active Cash Account from removal or renaming', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      yield* setUpNewUser(userId);
+      const cash = (yield* listAccounts(userId))[0];
+
+      const archived = yield* Effect.flip(removeAccount(userId, cash.id, false));
+      expect(archived._tag).toBe('DefaultCashAccountProtected');
+
+      const deleted = yield* Effect.flip(removeAccount(userId, cash.id, true));
+      expect(deleted._tag).toBe('DefaultCashAccountProtected');
+
+      const changed = yield* Effect.flip(
+        editAccount(userId, cash.id, { look: { preset: 'bca' }, startingBalance: 0 }),
+      );
+      expect(changed._tag).toBe('DefaultCashAccountProtected');
+
+      // Updating the starting balance of Cash is still allowed.
+      yield* editAccount(userId, cash.id, { look: { preset: 'cash' }, startingBalance: 250_000 });
+      expect((yield* listAccounts(userId))[0]?.balance).toBe(250_000);
+
+      // Adding a second Cash Account allows removing the extra one.
+      const usdCash = yield* addAccount(userId, {
+        look: { preset: 'cash' },
+        currency: 'USD',
+        startingBalance: 5000,
+      });
+      yield* removeAccount(userId, usdCash.id, true);
+      expect((yield* listAccounts(userId)).map((a) => a.id)).toEqual([cash.id]);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
   it.effect("cannot change or see another User's Account", () => {
     const repositories = makeInMemoryRepositories();
     return Effect.gen(function* () {
@@ -216,7 +266,7 @@ describe('Accounts', () => {
       const refused = yield* Effect.flip(removeAccount(userId, theirs.id, true));
 
       expect(refused._tag).toBe('AccountNotFound');
-      expect(yield* listAccounts(userId)).toEqual([]);
+      expect((yield* listAccounts(userId)).map((a) => a.preset)).toEqual(['cash']);
     }).pipe(Effect.provide(repositories.layer));
   });
 });

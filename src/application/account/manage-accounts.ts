@@ -1,7 +1,11 @@
 import { Effect, Option } from 'effect';
 
-import { AccountNotFound } from '../../domain/account/account';
-import { accountPreset } from '../../domain/account/account-presets';
+import {
+  AccountNotFound,
+  DefaultCashAccountProtected,
+  defaultCashAccountFor,
+} from '../../domain/account/account';
+import { accountPreset, isLastActiveCashAccount } from '../../domain/account/account-presets';
 import type {
   AccountColor,
   AccountIcon,
@@ -36,11 +40,26 @@ const lookOf = (look: AccountLook) =>
     ? { preset: look.preset, ...accountPreset(look.preset) }
     : { preset: null, name: look.name, icon: look.icon, color: look.color };
 
-export const listAccounts = Effect.fn('listAccounts')(function* (userId: UserId) {
+export const ensureCashAccount = Effect.fn('ensureCashAccount')(function* (userId: UserId) {
   const accounts = yield* AccountRepository;
+  const all = yield* accounts.listFor(userId);
+  if (all.some((a) => a.preset === 'cash' && !a.archived)) {
+    return all;
+  }
+  const archivedCash = all.find((a) => a.preset === 'cash' && a.archived);
+  if (archivedCash) {
+    const restored = { ...archivedCash, archived: false };
+    yield* accounts.update(restored);
+    return all.map((a) => (a.id === restored.id ? restored : a));
+  }
+  const created = yield* accounts.add(defaultCashAccountFor(userId));
+  return [...all, created];
+});
+
+export const listAccounts = Effect.fn('listAccounts')(function* (userId: UserId) {
   const transactions = yield* TransactionRepository;
   const [all, totals] = yield* Effect.all(
-    [accounts.listFor(userId), transactions.totalsByAccount(userId)],
+    [ensureCashAccount(userId), transactions.totalsByAccount(userId)],
     { concurrency: 'unbounded' },
   );
   return all.map((account): AccountWithBalance => ({
@@ -72,7 +91,16 @@ export const editAccount = Effect.fn('editAccount')(function* (
   input: { readonly look: AccountLook; readonly startingBalance: number },
 ) {
   const accounts = yield* AccountRepository;
-  const account = yield* findOwnedAccount(userId, id);
+  const [account, all] = yield* Effect.all(
+    [findOwnedAccount(userId, id), accounts.listFor(userId)],
+    {
+      concurrency: 'unbounded',
+    },
+  );
+  const keepsCash = 'preset' in input.look && input.look.preset === 'cash';
+  if (isLastActiveCashAccount(account, all) && !keepsCash) {
+    return yield* Effect.fail(new DefaultCashAccountProtected());
+  }
   yield* accounts.update({
     ...account,
     ...lookOf(input.look),
@@ -99,7 +127,15 @@ export const removeAccount = Effect.fn('removeAccount')(function* (
 ) {
   const accounts = yield* AccountRepository;
   const transactions = yield* TransactionRepository;
-  const account = yield* findOwnedAccount(userId, id);
+  const [account, all] = yield* Effect.all(
+    [findOwnedAccount(userId, id), accounts.listFor(userId)],
+    {
+      concurrency: 'unbounded',
+    },
+  );
+  if (isLastActiveCashAccount(account, all)) {
+    return yield* Effect.fail(new DefaultCashAccountProtected());
+  }
   if (!deleteTransactions) {
     yield* accounts.update({ ...account, archived: true });
     return;

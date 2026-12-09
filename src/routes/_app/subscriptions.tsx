@@ -18,7 +18,14 @@ import {
 } from '@ui-sdk/solid/dialog';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/solid/menu';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuItemIcon,
+  MenuSeparator,
+  MenuTrigger,
+} from '@ui-sdk/solid/menu';
 import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
 import {
   SegmentedControl,
@@ -34,9 +41,10 @@ import {
   SelectValue,
   SelectValueIcon,
 } from '@ui-sdk/solid/select';
-import { For, Show, createEffect } from 'solid-js';
+import { For, Show, createEffect, createMemo } from 'solid-js';
 
 import { formatMoney } from '../../domain/money/amounts';
+import type { Currency } from '../../domain/money/amounts';
 import { describeFrequency, occurrence } from '../../domain/schedule/recurrence';
 import {
   INDEFINITE_PAUSE_DATE,
@@ -50,12 +58,16 @@ import { FormMessage } from '../../presentation/components/form-message';
 import { FrequencyField } from '../../presentation/components/frequency-field';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
 import {
-  ChevronDownIcon,
+  MoreHorizontalIcon,
+  PauseIcon,
   PencilIcon,
+  PlayIcon,
   PlusIcon,
+  RepeatIcon,
   TrashIcon,
 } from '../../presentation/components/icons';
 import { CurrencyMoneyInput, MoneyInput } from '../../presentation/components/money-input';
+import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
 import { getSubscriptionsPage } from '../../presentation/subscriptions/subscriptions.functions';
 import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
 
@@ -89,129 +101,222 @@ function Subscriptions() {
     () => search().new,
     (requested) => {
       if (requested === '1') {
-        if (page().accounts.some((a) => !a.archived)) {
-          vm.openNew();
-        }
+        vm.openNew();
         void navigate({ search: {}, replace: true });
       }
     },
   );
 
+  const summary = createMemo(() => {
+    let activeCount = 0;
+    let pausedCount = 0;
+    const monthlyTotals = new Map<Currency, number>();
+    for (const sub of page().subscriptions) {
+      if (isSubscriptionPaused(sub, page().today)) {
+        pausedCount += 1;
+        continue;
+      }
+      if (sub.nextDue !== null) {
+        activeCount += 1;
+        const perMonth =
+          sub.frequency.unit === 'month'
+            ? sub.charge / sub.frequency.every
+            : sub.frequency.unit === 'year'
+              ? sub.charge / (sub.frequency.every * 12)
+              : sub.frequency.unit === 'week'
+                ? (sub.charge * 4.33) / sub.frequency.every
+                : (sub.charge * 30) / sub.frequency.every;
+        monthlyTotals.set(
+          sub.currency,
+          (monthlyTotals.get(sub.currency) ?? 0) + Math.round(perMonth),
+        );
+      }
+    }
+    const monthlyText =
+      monthlyTotals.size === 0
+        ? formatMoney(0, 'IDR')
+        : [...monthlyTotals.entries()]
+            .map(([currency, amount]) => formatMoney(amount, currency))
+            .join(' + ');
+    return { activeCount, pausedCount, monthlyText };
+  });
+
   return (
-    <div class="flex flex-col gap-8">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <h1 class="text-2xl font-semibold">Subscriptions</h1>
+    <div class="flex flex-col gap-6">
+      <PageHeader
+        title="Subscriptions"
+        badge={
           <HelpTooltip label="About subscriptions">
             Recorded as an Expense on each due date at midnight in Jakarta.
           </HelpTooltip>
-        </div>
-        <Button
-          data-variant="solid"
-          disabled={page().accounts.every((a) => a.archived)}
-          onClick={() => vm.openNew()}
-          class="w-full sm:w-auto"
-        >
-          <PlusIcon />
-          Add subscription
-        </Button>
-      </div>
+        }
+        subtitle="Recurring expenses that post automatically on each due date."
+        actions={
+          <Button
+            data-variant="accent"
+            onClick={() => vm.openNew()}
+            class="h-10 w-full rounded-full px-4 sm:w-auto"
+          >
+            <PlusIcon class="size-4" />
+            Add subscription
+          </Button>
+        }
+      />
       <FormMessage error={vm.editing() || vm.deleting() ? '' : vm.error()} />
 
-      <Show when={page().subscriptions.length > 0} fallback={<p>No Subscriptions yet.</p>}>
-        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+      <Show when={page().subscriptions.length > 0}>
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">
+              Estimated monthly total
+            </span>
+            <span class="truncate font-display text-xl font-bold tabular-nums">
+              {summary().monthlyText}
+            </span>
+          </div>
+          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Active</span>
+            <span class="font-display text-xl font-bold text-(--finn-positive) tabular-nums">
+              {summary().activeCount}
+            </span>
+          </div>
+          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Paused</span>
+            <span class="font-display text-xl font-bold tabular-nums">{summary().pausedCount}</span>
+          </div>
+        </div>
+      </Show>
+
+      <Show
+        when={page().subscriptions.length > 0}
+        fallback={
+          <EmptyState
+            icon={<RepeatIcon class="size-5" />}
+            title="No Subscriptions yet"
+            description="Track recurring services like Spotify, cloud storage, or memberships with automatic tax and due-date posting."
+            action={
+              <Button data-variant="accent" class="rounded-full" onClick={() => vm.openNew()}>
+                <PlusIcon class="size-4" />
+                Add subscription
+              </Button>
+            }
+          />
+        }
+      >
+        <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
           <For each={page().subscriptions}>
             {(subscription) => {
               const paused = () => isSubscriptionPaused(subscription, page().today);
               const indefinitelyPaused = () => isIndefinitelyPaused(subscription);
+              const account = () => vm.accountNamed(subscription.accountId);
               return (
-                <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
-                  <span class="flex min-w-0 flex-1 flex-col">
-                    <span class="flex flex-wrap items-center gap-1.5">
-                      <span class="truncate font-medium">{subscription.name}</span>
+                <li class="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-(--ui-background)/70">
+                  <AccountBadge
+                    preset={account()?.preset}
+                    icon={account()?.icon ?? 'wallet'}
+                    color={account()?.color ?? '#475569'}
+                  />
+                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="truncate text-sm font-semibold">{subscription.name}</span>
                       <Show when={paused()}>
-                        <span class="rounded bg-amber-500/12 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
+                        <StatusPill tone="warning">
                           {indefinitelyPaused()
                             ? 'Paused'
                             : `Paused until ${longDate(subscription.pausedUntil ?? '')}`}
-                        </span>
+                        </StatusPill>
                       </Show>
                       <Show when={subscription.end !== null}>
-                        <span class="rounded bg-(--ui-muted) px-1.5 py-0.5 text-[11px] text-(--ui-muted-foreground)">
-                          Ends {longDate(subscription.end ?? '')}
-                        </span>
+                        <StatusPill>Ends {longDate(subscription.end ?? '')}</StatusPill>
                       </Show>
-                    </span>
+                    </div>
                     <span class="break-words text-xs text-(--ui-muted-foreground)">
-                      {describeFrequency(subscription.frequency)} ·{' '}
-                      {vm.accountNamed(subscription.accountId)?.name} ·{' '}
+                      {describeFrequency(subscription.frequency)} · {account()?.name} ·{' '}
                       {indefinitelyPaused()
                         ? 'paused until resumed'
                         : subscription.nextDue
                           ? `next ${longDate(subscription.nextDue)}`
                           : 'ended'}
                     </span>
-                  </span>
-                  <span class="shrink-0 font-medium tabular-nums">
+                  </div>
+                  <span class="shrink-0 text-sm font-semibold tabular-nums">
                     {formatMoney(subscription.charge, subscription.currency)}
                   </span>
-                  <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
-                    <Menu>
-                      <MenuTrigger disabled={vm.pending()}>
-                        Schedule
-                        <ChevronDownIcon class="size-3.5" />
-                      </MenuTrigger>
-                      <MenuContent align="end">
-                        <Show
-                          when={paused()}
-                          fallback={
-                            <>
-                              <MenuItem
-                                onSelect={() => void vm.setPause(subscription, pauseForMonths(1))}
-                              >
-                                Pause for 1 month
-                              </MenuItem>
-                              <MenuItem
-                                onSelect={() => void vm.setPause(subscription, pauseForMonths(3))}
-                              >
-                                Pause for 3 months
-                              </MenuItem>
-                              <MenuItem
-                                onSelect={() =>
-                                  void vm.setPause(subscription, INDEFINITE_PAUSE_DATE)
-                                }
-                              >
-                                Pause until resumed
-                              </MenuItem>
-                            </>
-                          }
-                        >
-                          <MenuItem onSelect={() => void vm.setPause(subscription, null)}>
-                            Resume now
-                          </MenuItem>
-                        </Show>
-                        <Show
-                          when={
-                            subscription.nextDue !== null &&
-                            subscription.end !== subscription.nextDue
-                          }
-                        >
-                          <MenuSeparator />
-                          <MenuItem onSelect={() => void vm.endAfterNext(subscription)}>
-                            End after next charge ({longDate(subscription.nextDue ?? '')})
-                          </MenuItem>
-                        </Show>
-                      </MenuContent>
-                    </Menu>
-                    <Button disabled={vm.pending()} onClick={() => vm.openEdit(subscription)}>
-                      <PencilIcon />
-                      Edit
-                    </Button>
-                    <Button disabled={vm.pending()} onClick={() => vm.openDelete(subscription)}>
-                      <TrashIcon />
-                      Delete
-                    </Button>
-                  </div>
+                  <Menu>
+                    <MenuTrigger
+                      aria-label={`Actions for ${subscription.name}`}
+                      disabled={vm.pending()}
+                      class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                    >
+                      <MoreHorizontalIcon class="size-4" />
+                    </MenuTrigger>
+                    <MenuContent align="end">
+                      <MenuItem onSelect={() => vm.openEdit(subscription)}>
+                        <MenuItemIcon>
+                          <PencilIcon />
+                        </MenuItemIcon>
+                        Edit
+                      </MenuItem>
+                      <MenuSeparator />
+                      <Show
+                        when={paused()}
+                        fallback={
+                          <>
+                            <MenuItem
+                              onSelect={() => void vm.setPause(subscription, pauseForMonths(1))}
+                            >
+                              <MenuItemIcon>
+                                <PauseIcon />
+                              </MenuItemIcon>
+                              Pause for 1 month
+                            </MenuItem>
+                            <MenuItem
+                              onSelect={() => void vm.setPause(subscription, pauseForMonths(3))}
+                            >
+                              <MenuItemIcon>
+                                <PauseIcon />
+                              </MenuItemIcon>
+                              Pause for 3 months
+                            </MenuItem>
+                            <MenuItem
+                              onSelect={() => void vm.setPause(subscription, INDEFINITE_PAUSE_DATE)}
+                            >
+                              <MenuItemIcon>
+                                <PauseIcon />
+                              </MenuItemIcon>
+                              Pause until resumed
+                            </MenuItem>
+                          </>
+                        }
+                      >
+                        <MenuItem onSelect={() => void vm.setPause(subscription, null)}>
+                          <MenuItemIcon>
+                            <PlayIcon />
+                          </MenuItemIcon>
+                          Resume now
+                        </MenuItem>
+                      </Show>
+                      <Show
+                        when={
+                          subscription.nextDue !== null && subscription.end !== subscription.nextDue
+                        }
+                      >
+                        <MenuItem onSelect={() => void vm.endAfterNext(subscription)}>
+                          End after next charge ({longDate(subscription.nextDue ?? '')})
+                        </MenuItem>
+                      </Show>
+                      <MenuSeparator />
+                      <MenuItem
+                        class="text-(--finn-danger)"
+                        onSelect={() => vm.openDelete(subscription)}
+                      >
+                        <MenuItemIcon>
+                          <TrashIcon />
+                        </MenuItemIcon>
+                        Delete
+                      </MenuItem>
+                    </MenuContent>
+                  </Menu>
                 </li>
               );
             }}
@@ -244,7 +349,12 @@ function Subscriptions() {
             </Show>
             <Field name="name">
               <FieldLabel>Name</FieldLabel>
-              <Input required maxlength={80} defaultValue={vm.edited()?.name ?? ''} />
+              <Input
+                required
+                maxlength={80}
+                placeholder="e.g. Spotify"
+                defaultValue={vm.edited()?.name ?? ''}
+              />
               <FieldError match="valueMissing">Enter a name.</FieldError>
             </Field>
             <Field>
@@ -253,7 +363,7 @@ function Subscriptions() {
                 name="accountId"
                 required
                 placeholder="Choose an Account"
-                defaultValue={vm.edited()?.accountId}
+                defaultValue={vm.edited()?.accountId ?? vm.accountChoices()[0]?.id}
               >
                 <SelectTrigger class="w-full">
                   <SelectValueIcon />
@@ -374,9 +484,14 @@ function Subscriptions() {
               defaultValue={vm.edited()?.end ?? ''}
             />
             <FormMessage error={vm.error()} />
-            <div class="flex justify-end gap-2">
-              <DialogClose>Cancel</DialogClose>
-              <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+            <div class="flex justify-end gap-2 pt-1">
+              <DialogClose class="rounded-full">Cancel</DialogClose>
+              <Button
+                type="submit"
+                data-variant="accent"
+                class="rounded-full px-5"
+                disabled={vm.pending()}
+              >
                 Save
               </Button>
             </div>
@@ -401,9 +516,10 @@ function Subscriptions() {
             </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <AlertDialogClose>Cancel</AlertDialogClose>
+              <AlertDialogClose class="rounded-full">Cancel</AlertDialogClose>
               <Button
                 data-variant="destructive"
+                class="rounded-full px-5"
                 disabled={vm.pending()}
                 onClick={() => vm.confirmDelete()}
               >

@@ -2,9 +2,10 @@ import { For, Show, createMemo, createSignal } from 'solid-js';
 
 import { formatMoney } from '../../domain/money/amounts';
 import type { NetWorthHistoryView, NetWorthPoint } from '../../domain/net-worth/net-worth-history';
+import { StatusPill } from './ui-primitives';
 
 const chartWidth = 560;
-const chartHeight = 148;
+const chartHeight = 152;
 const padX = 18;
 const padTop = 16;
 const padBottom = 16;
@@ -89,35 +90,32 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
   return (
     <section
       aria-labelledby="net-worth-trend-heading"
-      class="flex flex-col gap-3 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs sm:p-5"
+      class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
     >
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="flex flex-col gap-0.5">
-          <h2 id="net-worth-trend-heading" class="text-sm font-semibold">
+          <h2 id="net-worth-trend-heading" class="text-base font-semibold">
             Net worth trend
           </h2>
           <Show when={activePoint()}>
             {(point) => (
               <p class="text-xs text-(--ui-muted-foreground) tabular-nums">
-                {point().label}: {formatMoney(point().netWorth, 'IDR')}
+                {point().label}:{' '}
+                <strong class="font-semibold text-(--ui-foreground)">
+                  {formatMoney(point().netWorth, 'IDR')}
+                </strong>
               </p>
             )}
           </Show>
         </div>
         <Show when={deltaInfo()}>
           {(info) => (
-            <span
-              class={`rounded px-2 py-0.5 text-xs font-medium tabular-nums ${
-                info().positive
-                  ? 'bg-emerald-600/10 text-emerald-700'
-                  : 'bg-(--ui-destructive)/12 text-(--ui-destructive)'
-              }`}
-            >
+            <StatusPill tone={info().positive ? 'positive' : 'danger'} class="tabular-nums">
               {info().positive ? '+' : ''}
               {compactIdr(info().delta)}
               {info().pct !== null ? ` (${info().positive ? '+' : ''}${info().pct}%)` : ''} vs last
               Period
-            </span>
+            </StatusPill>
           )}
         </Show>
       </div>
@@ -131,17 +129,17 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
         }
       >
         {(geo) => (
-          <div class="flex flex-col gap-1.5">
+          <div class="flex flex-col gap-2">
             <svg
               viewBox={`0 0 ${chartWidth} ${chartHeight}`}
               role="img"
               aria-label="Net worth over the last 6 Periods"
-              class="h-36 w-full overflow-visible"
+              class="h-36 w-full overflow-visible text-(--finn-forest)"
             >
               <defs>
                 <linearGradient id="finn-nw-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="currentColor" stop-opacity="0.14" />
-                  <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+                  <stop offset="0%" stop-color="#9fe870" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#9fe870" stop-opacity="0" />
                 </linearGradient>
               </defs>
               <Show when={geo().coords.length > 1}>
@@ -150,7 +148,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                   d={geo().linePath}
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="2"
+                  stroke-width="2.5"
                   stroke-linecap="round"
                   stroke-linejoin="round"
                 />
@@ -163,14 +161,18 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                       <circle
                         cx={pt.x}
                         cy={pt.y}
-                        r={isActive() ? 4.5 : 3}
-                        class="fill-(--ui-surface) stroke-(--ui-foreground) transition-all"
-                        stroke-width="2"
+                        r={isActive() ? 5 : 3.5}
+                        class={
+                          isActive()
+                            ? 'fill-(--finn-accent) stroke-(--finn-forest) transition-all'
+                            : 'fill-(--ui-surface) stroke-(--finn-forest) transition-all'
+                        }
+                        stroke-width="2.25"
                       />
                       <circle
                         cx={pt.x}
                         cy={pt.y}
-                        r={14}
+                        r={16}
                         fill="transparent"
                         class="cursor-pointer"
                         onMouseEnter={() => setHoveredKey(pt.key)}
@@ -186,7 +188,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                 }}
               </For>
             </svg>
-            <div class="grid grid-cols-6 text-center text-[11px] text-(--ui-muted-foreground)">
+            <div class="grid grid-cols-6 text-center text-xs text-(--ui-muted-foreground)">
               <For each={props.history.points}>
                 {(pt) => (
                   <button
@@ -194,9 +196,9 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                     onMouseEnter={() => setHoveredKey(pt.key)}
                     onMouseLeave={() => setHoveredKey(null)}
                     onClick={() => setHoveredKey((prev) => (prev === pt.key ? null : pt.key))}
-                    class={`rounded py-0.5 transition-colors ${
+                    class={`rounded-full py-1 transition-colors ${
                       activePoint()?.key === pt.key
-                        ? 'font-semibold text-(--ui-foreground)'
+                        ? 'bg-(--finn-accent-soft) font-semibold text-(--finn-forest)'
                         : 'hover:text-(--ui-foreground)'
                     }`}
                   >

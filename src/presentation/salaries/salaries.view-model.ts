@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/solid-router';
+import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
@@ -37,10 +38,11 @@ export function createSalariesViewModel(page: Accessor<Page>) {
     setEditing(salary);
   };
 
-  const refresh = async (result: { ok: boolean }) => {
+  const refresh = (message: string) => async (result: { ok: boolean }) => {
     if (result.ok) {
       setEditing(null);
       setDeleting(null);
+      toast.success(message);
       await router.invalidate();
     }
   };
@@ -62,7 +64,7 @@ export function createSalariesViewModel(page: Accessor<Page>) {
     return action.run(
       () =>
         current ? updateSalary({ data: { id: current.id, input } }) : createSalary({ data: input }),
-      refresh,
+      refresh(current ? 'Salary updated' : 'Salary added'),
     );
   };
 
@@ -71,7 +73,7 @@ export function createSalariesViewModel(page: Accessor<Page>) {
     if (!salary) {
       return;
     }
-    return action.run(() => removeSalary({ data: { id: salary.id } }), refresh);
+    return action.run(() => removeSalary({ data: { id: salary.id } }), refresh('Salary deleted'));
   };
 
   return {

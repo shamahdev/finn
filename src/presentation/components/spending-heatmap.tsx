@@ -18,32 +18,48 @@ const shortDate = (date: string) =>
 const cellClass = (level: HeatmapIntensity) => {
   switch (level) {
     case 0:
-      return 'bg-(--ui-muted)/60 text-(--ui-muted-foreground)';
+      return 'bg-(--ui-muted)/70 text-(--ui-muted-foreground)';
     case 1:
-      return 'bg-amber-500/20 text-(--ui-foreground)';
+      return 'bg-(--finn-accent-soft) text-(--finn-forest)';
     case 2:
-      return 'bg-amber-500/40 text-(--ui-foreground)';
+      return 'bg-(--finn-accent)/75 text-(--finn-forest)';
     case 3:
-      return 'bg-orange-600/60 text-white';
+      return 'bg-amber-400/75 text-(--ui-foreground)';
     case 4:
-      return 'bg-(--ui-destructive)/85 text-white';
+      return 'bg-(--finn-danger)/85 text-white';
   }
 };
 
-export function SpendingHeatmap(props: { heatmap: SpendingHeatmapView }) {
-  const [selected, setSelected] = createSignal<SpendingHeatmapDay | null>(null);
+export function SpendingHeatmap(props: {
+  heatmap: SpendingHeatmapView;
+  selectedDate?: string | null;
+  onSelectDate?: (date: string | null) => void;
+}) {
+  const [internalSelected, setInternalSelected] = createSignal<string | null>(null);
+  const currentDate = () =>
+    props.selectedDate !== undefined ? props.selectedDate : internalSelected();
+
+  const toggleDate = (day: SpendingHeatmapDay) => {
+    const next = currentDate() === day.date ? null : day.date;
+    if (props.onSelectDate) {
+      props.onSelectDate(next);
+    } else {
+      setInternalSelected(next);
+    }
+  };
+
   const activeDay = createMemo(() => {
-    const current = selected();
-    if (!current) {
+    const date = currentDate();
+    if (!date) {
       return null;
     }
-    return props.heatmap.days.find((d) => d.date === current.date) ?? null;
+    return props.heatmap.days.find((d) => d.date === date) ?? null;
   });
 
   return (
     <section
       aria-labelledby="spending-heatmap-heading"
-      class="flex flex-col gap-3 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs sm:p-5"
+      class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-col gap-0.5">
@@ -57,7 +73,7 @@ export function SpendingHeatmap(props: { heatmap: SpendingHeatmapView }) {
                   props.heatmap.peakDay
                     ? ` · Peak ${formatMoney(props.heatmap.peakDay.amount, props.heatmap.currency)} on ${shortDate(props.heatmap.peakDay.date)}`
                     : ''
-                }`}
+                }. Click a day to filter.`}
           </p>
         </div>
         <div class="flex items-center gap-1 text-[11px] text-(--ui-muted-foreground)">
@@ -76,12 +92,12 @@ export function SpendingHeatmap(props: { heatmap: SpendingHeatmapView }) {
             return (
               <button
                 type="button"
-                onClick={() => setSelected((prev) => (prev?.date === day.date ? null : day))}
+                onClick={() => toggleDate(day)}
                 title={`${shortDate(day.date)}: ${formatMoney(day.amount, props.heatmap.currency)}`}
                 aria-label={`${shortDate(day.date)}, ${formatMoney(day.amount, props.heatmap.currency)}`}
                 aria-pressed={isPicked() ? 'true' : 'false'}
-                class={`flex h-9 flex-col items-center justify-center rounded-md text-xs font-medium tabular-nums transition-transform ${cellClass(day.level)} ${
-                  isPicked() ? 'ring-2 ring-(--ui-foreground) ring-offset-1' : ''
+                class={`flex h-9 flex-col items-center justify-center rounded-lg text-xs font-semibold tabular-nums transition-transform hover:scale-[1.03] ${cellClass(day.level)} ${
+                  isPicked() ? 'ring-2 ring-(--finn-forest) ring-offset-1' : ''
                 }`}
               >
                 <span>{day.dayOfMonth}</span>
@@ -93,8 +109,8 @@ export function SpendingHeatmap(props: { heatmap: SpendingHeatmapView }) {
 
       <Show when={activeDay()}>
         {(day) => (
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-(--ui-background) px-3 py-2 text-xs">
-            <span class="font-medium">{shortDate(day().date)}</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-(--ui-background) px-3.5 py-2 text-xs">
+            <span class="font-semibold">{shortDate(day().date)}</span>
             <span class="tabular-nums">
               {formatMoney(day().amount, props.heatmap.currency)} ({day().count}{' '}
               {day().count === 1 ? 'expense' : 'expenses'})

@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/solid-router';
+import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 
 import type { Currency } from '../../domain/money/amounts';
@@ -20,7 +21,9 @@ export function createSettingsViewModel() {
       () => updateDefaultCurrency({ data: { currency } }),
       async (result) => {
         if (result.ok) {
-          setNotice(`New Accounts now default to ${currency}.`);
+          const message = `New Accounts now default to ${currency}.`;
+          setNotice(message);
+          toast.success(message);
           await router.invalidate();
         }
       },
@@ -33,7 +36,9 @@ export function createSettingsViewModel() {
       () => updatePeriodStartDay({ data: { periodStartDay } }),
       async (result) => {
         if (result.ok) {
-          setNotice(`Periods now start on day ${periodStartDay}.`);
+          const message = `Periods now start on day ${periodStartDay}.`;
+          setNotice(message);
+          toast.success(message);
           await router.invalidate();
         }
       },
@@ -46,7 +51,9 @@ export function createSettingsViewModel() {
       () => updateBudgetWarningThreshold({ data: { budgetWarningThreshold } }),
       async (result) => {
         if (result.ok) {
-          setNotice(`Budgets now warn at ${budgetWarningThreshold}% spent.`);
+          const message = `Budgets now warn at ${budgetWarningThreshold}% spent.`;
+          setNotice(message);
+          toast.success(message);
           await router.invalidate();
         }
       },

@@ -21,8 +21,13 @@ export function GoogleSignIn(props: { enabled: boolean }) {
 
   return (
     <Show when={props.enabled}>
-      <div class="flex flex-col gap-2">
-        <Button disabled={pending()} onClick={() => void withGoogle()}>
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center gap-3 text-xs text-(--ui-muted-foreground)">
+          <span class="h-px flex-1 bg-(--ui-border)" />
+          <span>or</span>
+          <span class="h-px flex-1 bg-(--ui-border)" />
+        </div>
+        <Button class="h-11 rounded-full" disabled={pending()} onClick={() => void withGoogle()}>
           <GoogleLogo />
           Continue with Google
         </Button>

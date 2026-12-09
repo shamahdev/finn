@@ -20,10 +20,12 @@ function SignUp() {
 
   return (
     <>
-      <h1 class="text-2xl font-semibold">Create your account</h1>
-      <p class="text-sm text-(--ui-muted-foreground)">
-        Enter your email and we will send you a 6-digit code. No password needed.
-      </p>
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-bold">Create your account</h1>
+        <p class="text-sm text-(--ui-muted-foreground)">
+          Enter your email and we will send you a 6-digit code. No password needed.
+        </p>
+      </div>
       <form
         class="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -33,7 +35,13 @@ function SignUp() {
       >
         <Field name="email">
           <FieldLabel>Email</FieldLabel>
-          <Input type="email" autocomplete="email" pattern="[^\s@]+@[^\s@]+\.[^\s@]+" required />
+          <Input
+            type="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
+            required
+          />
           <FieldError match="valueMissing">Enter your email address.</FieldError>
           <FieldError match="typeMismatch">Enter an email address like you@example.com.</FieldError>
           <FieldError match="patternMismatch">
@@ -41,14 +49,19 @@ function SignUp() {
           </FieldError>
         </Field>
         <FormMessage error={vm.error()} />
-        <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+        <Button
+          type="submit"
+          data-variant="accent"
+          class="h-11 rounded-full"
+          disabled={vm.pending()}
+        >
           Continue with email
         </Button>
       </form>
       <GoogleSignIn enabled={options().google} />
-      <p class="text-sm">
+      <p class="text-center text-sm text-(--ui-muted-foreground)">
         Already signed up?{' '}
-        <Link to="/sign-in" class="underline">
+        <Link to="/sign-in" class="font-semibold text-(--finn-forest) underline">
           Sign in
         </Link>
       </p>

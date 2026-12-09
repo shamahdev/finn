@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
-import { Toolbar } from '@ui-sdk/solid/toolbar';
+import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 
 import type { BillItem, BillStatus, CurrencyTotal } from '../../domain/bills/bills-calendar';
@@ -8,9 +8,11 @@ import { formatMoney } from '../../domain/money/amounts';
 import { getBillsPage } from '../../presentation/bills/bills.functions';
 import {
   ArrowRightIcon,
+  CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
 } from '../../presentation/components/icons';
+import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
 
 export const Route = createFileRoute('/_app/bills')({
   head: () => ({ meta: [{ title: 'Bills · Finn' }] }),
@@ -41,22 +43,22 @@ const shortDate = (date: string) =>
 const statusBadge = (status: BillStatus) => {
   switch (status) {
     case 'paid':
-      return { label: 'Paid', class: 'bg-emerald-600/10 text-emerald-700' };
+      return { label: 'Paid', tone: 'positive' as const };
     case 'overdue':
-      return { label: 'Overdue', class: 'bg-(--ui-destructive)/12 text-(--ui-destructive)' };
+      return { label: 'Overdue', tone: 'danger' as const };
     case 'paused':
-      return { label: 'Paused', class: 'bg-(--ui-muted) text-(--ui-muted-foreground)' };
+      return { label: 'Paused', tone: 'neutral' as const };
     case 'upcoming':
-      return { label: 'Upcoming', class: 'bg-amber-500/12 text-amber-700' };
+      return { label: 'Upcoming', tone: 'warning' as const };
   }
 };
 
 const dotClass = (status: BillStatus) => {
   switch (status) {
     case 'paid':
-      return 'bg-emerald-600';
+      return 'bg-(--finn-positive)';
     case 'overdue':
-      return 'bg-(--ui-destructive)';
+      return 'bg-(--finn-danger)';
     case 'paused':
       return 'bg-(--ui-muted-foreground)/40';
     case 'upcoming':
@@ -69,28 +71,26 @@ function BillRow(props: { bill: BillItem }) {
   const destination = () => (props.bill.kind === 'subscription' ? '/subscriptions' : '/debts');
 
   return (
-    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-(--ui-background)/70">
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="truncate text-sm font-medium">{props.bill.title}</span>
-          <span class={`rounded px-1.5 py-0.5 text-[11px] font-medium ${badge().class}`}>
-            {badge().label}
-          </span>
+          <span class="truncate text-sm font-semibold">{props.bill.title}</span>
+          <StatusPill tone={badge().tone}>{badge().label}</StatusPill>
         </div>
         <span class="text-xs text-(--ui-muted-foreground)">
           {shortDate(props.bill.date)} · {props.bill.subtitle}
         </span>
       </div>
       <div class="flex items-center gap-3">
-        <span class="text-sm font-medium tabular-nums">
+        <span class="text-sm font-semibold tabular-nums">
           {formatMoney(props.bill.amount, props.bill.currency)}
         </span>
         <Link
           to={destination()}
           aria-label={`Open ${props.bill.title}`}
-          class="inline-flex items-center rounded-md p-1 text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+          class="inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
         >
-          <ArrowRightIcon class="size-3.5" />
+          <ArrowRightIcon class="size-4" />
         </Link>
       </div>
     </li>
@@ -121,58 +121,64 @@ function BillsPage() {
 
   return (
     <div class="flex flex-col gap-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-semibold">Bills</h1>
-          <p class="text-sm text-(--ui-muted-foreground)">
-            Subscriptions and Debt Installments for {calendar().label}
-          </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <Toolbar aria-label="Month navigation" class="flex items-center gap-1">
-            <Button
+      <PageHeader
+        title="Bills"
+        subtitle={`Subscriptions and Debt Installments for ${calendar().label}`}
+        actions={
+          <Toolbar
+            aria-label="Month navigation"
+            class="flex items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface) p-1"
+          >
+            <ToolbarButton
               aria-label="Previous month"
+              class="size-8 rounded-full border-0 p-0"
               onClick={() => void navigate({ search: { month: calendar().prevMonthKey } })}
             >
-              <ChevronLeftIcon />
-            </Button>
+              <ChevronLeftIcon class="size-4" />
+            </ToolbarButton>
             <Show when={calendar().monthKey !== currentMonthKey()}>
-              <Button onClick={() => void navigate({ search: {} })}>Today</Button>
+              <ToolbarButton
+                class="h-8 rounded-full border-0 px-3 text-xs font-semibold"
+                onClick={() => void navigate({ search: {} })}
+              >
+                Today
+              </ToolbarButton>
             </Show>
-            <Button
+            <ToolbarButton
               aria-label="Next month"
+              class="size-8 rounded-full border-0 p-0"
               onClick={() => void navigate({ search: { month: calendar().nextMonthKey } })}
             >
-              <ChevronRightIcon />
-            </Button>
+              <ChevronRightIcon class="size-4" />
+            </ToolbarButton>
           </Toolbar>
-        </div>
-      </div>
+        }
+      />
 
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Total this month</span>
-          <p class="truncate text-xl font-semibold tabular-nums">
+          <p class="truncate font-display text-xl font-bold tabular-nums">
             {formatTotals(calendar().summary.totalByCurrency)}
           </p>
         </div>
-        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Paid</span>
-          <p class="truncate text-xl font-semibold text-emerald-700 tabular-nums">
+          <p class="truncate font-display text-xl font-bold text-(--finn-positive) tabular-nums">
             {formatTotals(calendar().summary.paidByCurrency)}
           </p>
         </div>
-        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Left to pay</span>
-          <p class="truncate text-xl font-semibold tabular-nums">
+          <p class="truncate font-display text-xl font-bold tabular-nums">
             {formatTotals(calendar().summary.remainingByCurrency)}
           </p>
         </div>
-        <div class="flex flex-col gap-1 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Overdue</span>
           <p
-            class={`truncate text-xl font-semibold tabular-nums ${
-              calendar().summary.overdueCount > 0 ? 'text-(--ui-destructive)' : ''
+            class={`truncate font-display text-xl font-bold tabular-nums ${
+              calendar().summary.overdueCount > 0 ? 'text-(--finn-danger)' : ''
             }`}
           >
             {calendar().summary.overdueCount}
@@ -182,15 +188,15 @@ function BillsPage() {
 
       <section
         aria-labelledby="bills-calendar-heading"
-        class="flex flex-col gap-3 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs sm:p-5"
+        class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="bills-calendar-heading" class="text-sm font-semibold">
+          <h2 id="bills-calendar-heading" class="text-base font-semibold">
             {calendar().label}
           </h2>
           <div class="flex flex-wrap items-center gap-3 text-xs text-(--ui-muted-foreground)">
             <span class="inline-flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-emerald-600" />
+              <span class="size-2 rounded-full bg-(--finn-positive)" />
               Paid
             </span>
             <span class="inline-flex items-center gap-1.5">
@@ -198,17 +204,17 @@ function BillsPage() {
               Upcoming
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-(--ui-destructive)" />
+              <span class="size-2 rounded-full bg-(--finn-danger)" />
               Overdue
             </span>
           </div>
         </div>
 
-        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-(--ui-muted-foreground)">
+        <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-(--ui-muted-foreground)">
           <For each={weekdays}>{(day) => <div class="py-1">{day}</div>}</For>
         </div>
 
-        <div class="grid grid-cols-7 gap-1">
+        <div class="grid grid-cols-7 gap-1.5">
           <For each={calendar().cells}>
             {(cell) => {
               const isSelected = () => selectedDate() === cell.date;
@@ -219,19 +225,21 @@ function BillsPage() {
                   onClick={() => setSelectedDate((prev) => (prev === cell.date ? null : cell.date))}
                   aria-label={`${shortDate(cell.date)}, ${cell.bills.length} bills`}
                   aria-pressed={isSelected() ? 'true' : 'false'}
-                  class={`flex min-h-14 flex-col items-start justify-between rounded-lg border p-1.5 text-start transition-colors sm:min-h-18 sm:p-2 ${
+                  class={`flex min-h-14 flex-col items-start justify-between rounded-xl border p-2 text-start transition-colors sm:min-h-18 ${
                     !cell.inMonth
                       ? 'border-transparent bg-transparent text-(--ui-muted-foreground)/35'
                       : isSelected()
-                        ? 'border-(--ui-foreground) bg-(--ui-muted)/70'
+                        ? 'border-(--finn-forest) bg-(--finn-accent-soft)/65'
                         : cell.isToday
-                          ? 'border-(--ui-ring-border) bg-(--ui-background)'
-                          : 'border-(--ui-border) bg-(--ui-surface) hover:bg-(--ui-muted)/40'
+                          ? 'border-(--finn-forest)/40 bg-(--ui-background)'
+                          : 'border-(--ui-border) bg-(--ui-surface) hover:bg-(--ui-muted)/50'
                   }`}
                 >
                   <span
                     class={`text-xs tabular-nums ${
-                      cell.isToday ? 'font-semibold text-(--ui-foreground)' : ''
+                      cell.isToday
+                        ? 'inline-flex size-5 items-center justify-center rounded-full bg-(--finn-forest) font-semibold text-white'
+                        : 'font-medium'
                     }`}
                   >
                     {cell.dayOfMonth}
@@ -247,7 +255,7 @@ function BillsPage() {
                         )}
                       </For>
                       <Show when={cell.bills.length > 4}>
-                        <span class="text-[10px] text-(--ui-muted-foreground)">
+                        <span class="text-[10px] font-medium text-(--ui-muted-foreground)">
                           +{cell.bills.length - 4}
                         </span>
                       </Show>
@@ -262,13 +270,13 @@ function BillsPage() {
 
       <section aria-labelledby="bills-list-heading" class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="bills-list-heading" class="text-sm font-semibold">
+          <h2 id="bills-list-heading" class="text-base font-semibold">
             {selectedDate()
               ? `Bills on ${shortDate(selectedDate() ?? '')}`
               : `All bills in ${calendar().label}`}
           </h2>
           <Show when={selectedDate() !== null}>
-            <Button class="h-7 px-2.5 text-xs" onClick={() => setSelectedDate(null)}>
+            <Button class="h-8 rounded-full px-3 text-xs" onClick={() => setSelectedDate(null)}>
               Show entire month
             </Button>
           </Show>
@@ -277,14 +285,34 @@ function BillsPage() {
         <Show
           when={visibleBills().length > 0}
           fallback={
-            <div class="rounded-xl border border-(--ui-border) bg-(--ui-surface) p-6 text-center text-sm text-(--ui-muted-foreground) shadow-2xs">
-              {selectedDate()
-                ? 'No bills due on this date.'
-                : 'No Subscriptions or Debt Installments due this month.'}
-            </div>
+            <EmptyState
+              icon={<CalendarIcon class="size-5" />}
+              title={selectedDate() ? 'No bills on this date' : 'No bills this month'}
+              description="Subscriptions and Debt Installments appear here automatically as they come due."
+              action={
+                <Show when={!selectedDate()}>
+                  <>
+                    <Link
+                      to="/subscriptions"
+                      search={{ new: '1' }}
+                      class="inline-flex h-9 items-center rounded-full bg-(--finn-accent-soft) px-4 text-xs font-semibold text-(--finn-forest) no-underline hover:bg-(--finn-accent)"
+                    >
+                      Add subscription
+                    </Link>
+                    <Link
+                      to="/debts"
+                      search={{ new: '1' }}
+                      class="inline-flex h-9 items-center rounded-full border border-(--ui-border) bg-(--ui-surface) px-4 text-xs font-semibold text-(--ui-foreground) no-underline hover:bg-(--ui-muted)"
+                    >
+                      Add debt
+                    </Link>
+                  </>
+                </Show>
+              }
+            />
           }
         >
-          <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+          <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
             <For each={visibleBills()}>{(bill) => <BillRow bill={bill} />}</For>
           </ul>
         </Show>

@@ -15,15 +15,17 @@ import { For, createEffect } from 'solid-js';
 import type { Accessor, Component } from 'solid-js';
 
 import {
+  ArrowDownLeftIcon,
   ArrowLeftRightIcon,
+  ArrowUpRightIcon,
   BanknoteIcon,
   CalendarIcon,
   HomeIcon,
-  PlusIcon,
   ReceiptTextIcon,
   RepeatIcon,
   SearchIcon,
   SettingsIcon,
+  TagsIcon,
   TargetIcon,
   WalletCardsIcon,
 } from './icons';
@@ -41,29 +43,29 @@ const quickActions: ReadonlyArray<CommandEntry> = [
   {
     value: 'new-expense',
     label: 'Record expense',
-    keywords: ['create', 'add', 'transaction', 'spend', 'expense'],
+    keywords: ['create', 'add', 'transaction', 'spend', 'expense', 'pay'],
     keys: ['C'],
-    icon: PlusIcon,
+    icon: ArrowUpRightIcon,
     run: (navigate) => navigate({ to: '/transactions', search: { new: 'expense' } }),
   },
   {
     value: 'new-income',
     label: 'Record income',
-    keywords: ['create', 'add', 'transaction', 'earn', 'income'],
-    icon: PlusIcon,
+    keywords: ['create', 'add', 'transaction', 'earn', 'income', 'receive'],
+    icon: ArrowDownLeftIcon,
     run: (navigate) => navigate({ to: '/transactions', search: { new: 'income' } }),
   },
   {
     value: 'new-transfer',
-    label: 'Record transfer',
-    keywords: ['create', 'add', 'move', 'transfer'],
+    label: 'Transfer between accounts',
+    keywords: ['create', 'add', 'move', 'transfer', 'convert'],
     icon: ArrowLeftRightIcon,
     run: (navigate) => navigate({ to: '/transactions', search: { new: 'transfer' } }),
   },
   {
     value: 'new-account',
     label: 'Add account',
-    keywords: ['create', 'bank', 'wallet', 'cash', 'account'],
+    keywords: ['create', 'bank', 'wallet', 'cash', 'account', 'balance'],
     icon: WalletCardsIcon,
     run: (navigate) => navigate({ to: '/accounts', search: { new: '1' } }),
   },
@@ -92,28 +94,20 @@ const quickActions: ReadonlyArray<CommandEntry> = [
 
 const navActions: ReadonlyArray<CommandEntry> = [
   {
-    value: 'go-dashboard',
-    label: 'Dashboard',
-    keywords: ['home', 'overview', 'summary'],
-    keys: ['G', 'D'],
+    value: 'go-home',
+    label: 'Home',
+    keywords: ['home', 'dashboard', 'overview', 'summary'],
+    keys: ['G', 'H'],
     icon: HomeIcon,
     run: (navigate) => navigate({ to: '/' }),
   },
   {
     value: 'go-transactions',
     label: 'Transactions',
-    keywords: ['expenses', 'income', 'transfers', 'ledger'],
+    keywords: ['expenses', 'income', 'transfers', 'activity', 'ledger'],
     keys: ['G', 'T'],
     icon: ArrowLeftRightIcon,
     run: (navigate) => navigate({ to: '/transactions', search: {} }),
-  },
-  {
-    value: 'go-budgets',
-    label: 'Budgets',
-    keywords: ['limits', 'spending', 'categories'],
-    keys: ['G', 'B'],
-    icon: TargetIcon,
-    run: (navigate) => navigate({ to: '/budgets', search: {} }),
   },
   {
     value: 'go-accounts',
@@ -122,6 +116,14 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keys: ['G', 'A'],
     icon: WalletCardsIcon,
     run: (navigate) => navigate({ to: '/accounts', search: {} }),
+  },
+  {
+    value: 'go-budgets',
+    label: 'Budgets',
+    keywords: ['limits', 'spending', 'categories'],
+    keys: ['G', 'B'],
+    icon: TargetIcon,
+    run: (navigate) => navigate({ to: '/budgets', search: {} }),
   },
   {
     value: 'go-bills',
@@ -156,9 +158,16 @@ const navActions: ReadonlyArray<CommandEntry> = [
     run: (navigate) => navigate({ to: '/debts', search: {} }),
   },
   {
+    value: 'go-categories',
+    label: 'Categories',
+    keywords: ['categories', 'subcategories', 'tags'],
+    icon: TagsIcon,
+    run: (navigate) => navigate({ to: '/settings', search: { tab: 'categories' } }),
+  },
+  {
     value: 'go-settings',
     label: 'Settings',
-    keywords: ['preferences', 'currency', 'passkeys', 'keys', 'mcp'],
+    keywords: ['preferences', 'currency', 'passkeys', 'keys', 'mcp', 'profile'],
     keys: ['G', ','],
     icon: SettingsIcon,
     run: (navigate) => navigate({ to: '/settings', search: { tab: undefined } }),
@@ -169,10 +178,12 @@ const allCommands = [...quickActions, ...navActions];
 const commandByValue = new Map(allCommands.map((entry) => [entry.value, entry]));
 
 const goShortcuts = new Map([
-  ['d', 'go-dashboard'],
+  ['h', 'go-home'],
+  ['d', 'go-home'],
   ['t', 'go-transactions'],
-  ['b', 'go-budgets'],
   ['a', 'go-accounts'],
+  ['b', 'go-budgets'],
+  ['l', 'go-bills'],
   ['u', 'go-subscriptions'],
   ['s', 'go-salaries'],
   ['e', 'go-debts'],
@@ -195,7 +206,7 @@ function ShortcutKeys(props: { keys?: ReadonlyArray<string> }) {
     <span class="ms-auto flex items-center gap-1" aria-hidden="true">
       <For each={props.keys ?? []}>
         {(key) => (
-          <kbd class="inline-flex min-w-5 items-center justify-center rounded border border-(--ui-border) bg-(--ui-background) px-1 py-0.5 font-sans text-[11px] font-medium text-(--ui-muted-foreground)">
+          <kbd class="inline-flex min-w-5 items-center justify-center rounded-md border border-(--ui-border) bg-(--ui-background) px-1.5 py-0.5 font-sans text-[11px] font-medium text-(--ui-muted-foreground)">
             {key}
           </kbd>
         )}
@@ -286,14 +297,14 @@ export function CommandPalette(props: {
   return (
     <Dialog open={props.open()} onOpenChange={props.onOpenChange}>
       <DialogBackdrop />
-      <DialogContent class="w-full max-w-lg overflow-hidden rounded-xl border border-(--ui-border) bg-(--ui-surface) p-0 shadow-lg">
+      <DialogContent class="w-full max-w-lg overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-0 shadow-xl">
         <DialogTitle class="sr-only">Command menu</DialogTitle>
         <Command onAction={handleAction} class="flex flex-col border-0 bg-transparent p-0">
-          <div class="flex items-center gap-2.5 border-b border-(--ui-border) px-3.5 py-2.5">
+          <div class="flex items-center gap-2.5 border-b border-(--ui-border) px-4 py-3">
             <SearchIcon class="size-4 shrink-0 text-(--ui-muted-foreground)" />
             <CommandInput
               aria-label="Search commands"
-              placeholder="Type a command or jump to..."
+              placeholder="Jump to a page or record a transaction..."
               autocapitalize="none"
               autocorrect="off"
               spellcheck={false}
@@ -304,9 +315,9 @@ export function CommandPalette(props: {
           <CommandEmpty class="px-4 py-8 text-center text-sm text-(--ui-muted-foreground)">
             No matching commands.
           </CommandEmpty>
-          <CommandList class="max-h-80 overflow-y-auto overscroll-contain p-1.5">
+          <CommandList class="max-h-80 overflow-y-auto overscroll-contain p-2">
             <CommandGroup>
-              <CommandGroupLabel class="px-2 py-1.5 text-xs font-medium text-(--ui-muted-foreground)">
+              <CommandGroupLabel class="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-(--ui-muted-foreground) uppercase">
                 Quick actions
               </CommandGroupLabel>
               <For each={quickActions}>
@@ -316,22 +327,22 @@ export function CommandPalette(props: {
                     <CommandItem
                       value={item.value}
                       keywords={[...item.keywords]}
-                      class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm data-highlighted:bg-(--ui-muted)"
+                      class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm data-highlighted:bg-(--ui-muted)"
                     >
                       <CommandItemIcon>
-                        <Icon class="size-4 text-(--ui-muted-foreground)" />
+                        <Icon class="size-4 text-(--finn-forest)" />
                       </CommandItemIcon>
-                      <span>{item.label}</span>
+                      <span class="font-medium">{item.label}</span>
                       <ShortcutKeys keys={item.keys} />
                     </CommandItem>
                   );
                 }}
               </For>
             </CommandGroup>
-            <CommandSeparator class="my-1.5 h-px bg-(--ui-border)" />
+            <CommandSeparator class="my-2 h-px bg-(--ui-border)" />
             <CommandGroup>
-              <CommandGroupLabel class="px-2 py-1.5 text-xs font-medium text-(--ui-muted-foreground)">
-                Go to
+              <CommandGroupLabel class="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-(--ui-muted-foreground) uppercase">
+                Pages
               </CommandGroupLabel>
               <For each={navActions}>
                 {(item) => {
@@ -340,7 +351,7 @@ export function CommandPalette(props: {
                     <CommandItem
                       value={item.value}
                       keywords={[...item.keywords]}
-                      class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm data-highlighted:bg-(--ui-muted)"
+                      class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm data-highlighted:bg-(--ui-muted)"
                     >
                       <CommandItemIcon>
                         <Icon class="size-4 text-(--ui-muted-foreground)" />

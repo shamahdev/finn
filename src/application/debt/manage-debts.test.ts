@@ -126,7 +126,7 @@ describe('Debts', () => {
       yield* addDebt(userId, debt({ disbursedTo: bca.id }));
 
       // Rp3.000.000 minus the 1% admin fee reaches BCA.
-      expect((yield* listAccounts(userId))[0]?.balance).toBe(12_970_000);
+      expect((yield* listAccounts(userId)).find((a) => a.id === bca.id)?.balance).toBe(12_970_000);
       // BCA 12.970.000 + US$100 × 16.000 − Remaining debt 3.265.500.
       expect(yield* netWorth(userId)).toBe(12_970_000 + 1_600_000 - 3_265_500);
     }).pipe(Effect.provide(repositories.layer));

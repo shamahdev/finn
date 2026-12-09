@@ -16,9 +16,17 @@ import {
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
 import { Field, FieldLabel } from '@ui-sdk/solid/field';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuItemIcon,
+  MenuSeparator,
+  MenuTrigger,
+} from '@ui-sdk/solid/menu';
 import { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from '@ui-sdk/solid/meter';
 import { Separator } from '@ui-sdk/solid/separator';
-import { Toolbar } from '@ui-sdk/solid/toolbar';
+import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 
 import type {
@@ -37,11 +45,14 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CornerDownRightIcon,
+  MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  TargetIcon,
   TrashIcon,
 } from '../../presentation/components/icons';
 import { CurrencyMoneyInput, readMinorUnits } from '../../presentation/components/money-input';
+import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
 
 export const Route = createFileRoute('/_app/budgets')({
   head: () => ({ meta: [{ title: 'Budgets · Finn' }] }),
@@ -61,36 +72,23 @@ const compactDate = (date: string) =>
     timeZone: 'UTC',
   });
 
-const statusLabel = (status: BudgetStatus | null) => {
+const statusMeta = (status: BudgetStatus | null) => {
   switch (status) {
     case 'over_budget':
-      return 'Over budget';
+      return { label: 'Over budget', tone: 'danger' as const };
     case 'near_limit':
-      return 'Near limit';
+      return { label: 'Near limit', tone: 'warning' as const };
     case 'on_track':
-      return 'On track';
+      return { label: 'On track', tone: 'positive' as const };
     default:
-      return 'Unavailable';
-  }
-};
-
-const statusBadgeClass = (status: BudgetStatus | null) => {
-  switch (status) {
-    case 'over_budget':
-      return 'text-(--ui-destructive) font-medium';
-    case 'near_limit':
-      return 'text-amber-600 dark:text-amber-400 font-medium';
-    case 'on_track':
-      return 'text-(--ui-muted-foreground)';
-    default:
-      return 'text-(--ui-muted-foreground)';
+      return { label: 'Unavailable', tone: 'neutral' as const };
   }
 };
 
 const meterIndicatorClass = (status: BudgetStatus | null) => {
   switch (status) {
     case 'over_budget':
-      return 'bg-(--ui-destructive)';
+      return 'bg-(--finn-danger)';
     case 'near_limit':
       return 'bg-amber-500';
     default:
@@ -98,29 +96,16 @@ const meterIndicatorClass = (status: BudgetStatus | null) => {
   }
 };
 
-const paceLabel = (pace: BudgetPaceStatus | null) => {
+const paceMeta = (pace: BudgetPaceStatus | null) => {
   switch (pace) {
     case 'fast_pace':
-      return 'Spending fast';
+      return { label: 'Spending fast', tone: 'warning' as const };
     case 'under_pace':
-      return 'Under pace';
+      return { label: 'Under pace', tone: 'positive' as const };
     case 'on_pace':
-      return 'On pace';
+      return { label: 'On pace', tone: 'neutral' as const };
     default:
       return null;
-  }
-};
-
-const paceBadgeClass = (pace: BudgetPaceStatus | null) => {
-  switch (pace) {
-    case 'fast_pace':
-      return 'bg-amber-500/12 text-amber-700';
-    case 'under_pace':
-      return 'bg-emerald-600/10 text-emerald-700';
-    case 'on_pace':
-      return 'bg-(--ui-muted) text-(--ui-muted-foreground)';
-    default:
-      return '';
   }
 };
 
@@ -153,8 +138,11 @@ function BudgetRow(props: {
     return base;
   };
 
+  const status = () => statusMeta(props.item.status);
+  const pace = () => paceMeta(props.item.paceStatus);
+
   return (
-    <div class={props.indented ? 'flex flex-col gap-1.5 ps-6' : 'flex flex-col gap-1.5'}>
+    <div class={props.indented ? 'flex flex-col gap-2 ps-6' : 'flex flex-col gap-2'}>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-1.5">
           <Show when={props.indented}>
@@ -162,52 +150,53 @@ function BudgetRow(props: {
           </Show>
           <span
             class={
-              props.indented ? 'truncate text-sm font-medium' : 'truncate text-base font-medium'
+              props.indented ? 'truncate text-sm font-semibold' : 'truncate text-base font-semibold'
             }
           >
             {props.item.name}
           </span>
           <Show when={props.item.hidden}>
-            <span class="rounded bg-(--ui-muted) px-1.5 py-0.5 text-xs text-(--ui-muted-foreground)">
-              Hidden
-            </span>
+            <StatusPill>Hidden</StatusPill>
           </Show>
         </div>
-        <div class="flex items-center gap-2 text-xs">
-          <Show when={paceLabel(props.item.paceStatus)}>
-            {(label) => (
-              <span
-                class={`rounded px-1.5 py-0.5 text-[11px] font-medium ${paceBadgeClass(props.item.paceStatus)}`}
-              >
-                {label()}
-              </span>
-            )}
+
+        <div class="flex items-center gap-2">
+          <Show when={pace()}>
+            {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
           </Show>
-          <span class={statusBadgeClass(props.item.status)}>
-            {statusLabel(props.item.status)}
+          <StatusPill tone={status().tone}>
+            {status().label}
             <Show when={props.item.percent !== null}> ({props.item.percent}%)</Show>
-          </span>
+          </StatusPill>
           <Show when={!props.readOnly}>
-            <Button
-              aria-label={`Edit budget for ${props.item.name}`}
-              disabled={props.pending}
-              onClick={() => props.onEdit(props.item)}
-              class="h-7 px-2 text-xs"
-            >
-              <PencilIcon class="size-3.5" />
-              Edit
-            </Button>
-            <Button
-              aria-label={`Remove budget for ${props.item.name}`}
-              disabled={props.pending}
-              onClick={() => props.onRemove(props.item)}
-              class="h-7 px-2 text-xs"
-            >
-              <TrashIcon class="size-3.5" />
-            </Button>
+            <Menu>
+              <MenuTrigger
+                aria-label={`Actions for ${props.item.name}`}
+                disabled={props.pending}
+                class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+              >
+                <MoreHorizontalIcon class="size-4" />
+              </MenuTrigger>
+              <MenuContent align="end">
+                <MenuItem onSelect={() => props.onEdit(props.item)}>
+                  <MenuItemIcon>
+                    <PencilIcon />
+                  </MenuItemIcon>
+                  Edit limit
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem class="text-(--finn-danger)" onSelect={() => props.onRemove(props.item)}>
+                  <MenuItemIcon>
+                    <TrashIcon />
+                  </MenuItemIcon>
+                  Remove budget
+                </MenuItem>
+              </MenuContent>
+            </Menu>
           </Show>
         </div>
       </div>
+
       <Meter
         value={Math.min(props.item.spent ?? 0, props.item.limit)}
         min={0}
@@ -215,7 +204,7 @@ function BudgetRow(props: {
         format={() => spentText()}
       >
         <MeterLabel class="text-xs text-(--ui-muted-foreground)">{remainingText()}</MeterLabel>
-        <MeterValue class="text-xs tabular-nums" />
+        <MeterValue class="text-xs font-medium tabular-nums" />
         <MeterTrack class="relative">
           <MeterIndicator class={meterIndicatorClass(props.item.status)} />
           <Show when={props.isCurrentPeriod}>
@@ -223,7 +212,7 @@ function BudgetRow(props: {
               aria-hidden="true"
               title={`Day pace (${props.timeProgressPercent}% of Period)`}
               style={{ left: `${props.timeProgressPercent}%` }}
-              class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/50"
+              class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/60"
             />
           </Show>
         </MeterTrack>
@@ -270,50 +259,62 @@ function BudgetsPage() {
 
   return (
     <div class="flex flex-col gap-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-col gap-1">
-          <div class="flex items-center gap-2">
-            <h1 class="text-2xl font-semibold">Budgets</h1>
-            <Show when={view().isPastPeriod}>
-              <span class="rounded bg-(--ui-muted) px-2 py-0.5 text-xs text-(--ui-muted-foreground)">
-                Read-only history
-              </span>
-            </Show>
-          </div>
-          <p class="text-sm text-(--ui-muted-foreground)">
-            {periodLabel(view().period)} ({compactDate(view().period.start)} –{' '}
-            {compactDate(view().period.end)})
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <Toolbar aria-label="Period navigation" class="flex items-center gap-1">
-            <Button
-              aria-label="Previous period"
-              onClick={() => void navigate({ search: { period: prev() } })}
-            >
-              <ChevronLeftIcon />
-            </Button>
-            <Button
-              aria-label="Next period"
-              onClick={() => void navigate({ search: { period: next() } })}
-            >
-              <ChevronRightIcon />
-            </Button>
-          </Toolbar>
-          <Show when={!view().isPastPeriod}>
-            <Button data-variant="solid" onClick={() => vm.openNew(view().defaultCurrency)}>
-              <PlusIcon />
-              Set budget
-            </Button>
+      <PageHeader
+        title="Budgets"
+        badge={
+          <Show when={view().isPastPeriod}>
+            <StatusPill>Read-only history</StatusPill>
           </Show>
-        </div>
-      </div>
+        }
+        subtitle={`${periodLabel(view().period)} (${compactDate(view().period.start)} to ${compactDate(view().period.end)})`}
+        actions={
+          <>
+            <Toolbar
+              aria-label="Period navigation"
+              class="flex items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface) p-1"
+            >
+              <ToolbarButton
+                aria-label="Previous period"
+                class="size-8 rounded-full border-0 p-0"
+                onClick={() => void navigate({ search: { period: prev() } })}
+              >
+                <ChevronLeftIcon class="size-4" />
+              </ToolbarButton>
+              <Show when={!view().isCurrentPeriod}>
+                <ToolbarButton
+                  class="h-8 rounded-full border-0 px-3 text-xs font-semibold"
+                  onClick={() => void navigate({ search: {} })}
+                >
+                  Current
+                </ToolbarButton>
+              </Show>
+              <ToolbarButton
+                aria-label="Next period"
+                class="size-8 rounded-full border-0 p-0"
+                onClick={() => void navigate({ search: { period: next() } })}
+              >
+                <ChevronRightIcon class="size-4" />
+              </ToolbarButton>
+            </Toolbar>
+            <Show when={!view().isPastPeriod}>
+              <Button
+                data-variant="accent"
+                class="h-10 w-full rounded-full px-4 sm:w-auto"
+                onClick={() => vm.openNew(view().defaultCurrency)}
+              >
+                <PlusIcon class="size-4" />
+                Set budget
+              </Button>
+            </Show>
+          </>
+        }
+      />
 
       <FormMessage error={vm.editor() || vm.removing() ? '' : vm.error()} />
 
       <section
         aria-labelledby="budget-summary-heading"
-        class="flex flex-col gap-4 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs sm:p-5"
+        class="flex flex-col gap-5 rounded-3xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs sm:p-6"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="budget-summary-heading" class="text-base font-semibold">
@@ -322,33 +323,34 @@ function BudgetsPage() {
           <Link
             to="/settings"
             search={{ tab: 'profile' }}
-            class="text-xs text-(--ui-muted-foreground) underline underline-offset-4"
+            class="text-xs font-medium text-(--ui-muted-foreground) underline underline-offset-4 hover:text-(--ui-foreground)"
           >
             Warning at {view().warningThreshold}%
           </Link>
         </div>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="flex flex-col">
+
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3">
             <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
-            <span class="text-lg font-semibold tabular-nums">
+            <span class="font-display text-lg font-bold tabular-nums">
               {view().totalBudgeted === null
                 ? 'Unavailable'
                 : formatMoney(view().totalBudgeted ?? 0, view().defaultCurrency)}
             </span>
           </div>
-          <div class="flex flex-col">
+          <div class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3">
             <span class="text-xs text-(--ui-muted-foreground)">Spent in budgeted</span>
-            <span class="text-lg font-semibold tabular-nums">
+            <span class="font-display text-lg font-bold tabular-nums">
               {view().totalSpent === null
                 ? 'Unavailable'
                 : formatMoney(view().totalSpent ?? 0, view().defaultCurrency)}
             </span>
           </div>
-          <div class="flex flex-col">
+          <div class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3">
             <span class="text-xs text-(--ui-muted-foreground)">Remaining</span>
             <span
-              class={`text-lg font-semibold tabular-nums ${
-                (view().totalRemaining ?? 0) < 0 ? 'text-(--ui-destructive)' : ''
+              class={`font-display text-lg font-bold tabular-nums ${
+                (view().totalRemaining ?? 0) < 0 ? 'text-(--finn-danger)' : 'text-(--finn-positive)'
               }`}
             >
               {view().totalRemaining === null
@@ -356,19 +358,20 @@ function BudgetsPage() {
                 : formatMoney(view().totalRemaining ?? 0, view().defaultCurrency)}
             </span>
           </div>
-          <div class="flex flex-col">
-            <span class="text-xs text-(--ui-muted-foreground)">
+          <div class="flex flex-col gap-0.5 rounded-2xl bg-(--finn-accent-soft)/60 px-4 py-3">
+            <span class="text-xs font-medium text-(--finn-forest)">
               {view().isCurrentPeriod
                 ? `Safe to spend (${view().daysRemaining}d left)`
                 : 'Daily allowance'}
             </span>
-            <span class="text-lg font-semibold tabular-nums">
+            <span class="font-display text-lg font-bold text-(--finn-forest) tabular-nums">
               {view().totalDailySafeToSpend === null
                 ? 'Not active'
                 : `${formatMoney(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
             </span>
           </div>
         </div>
+
         <Show when={(view().totalBudgeted ?? 0) > 0}>
           <Meter
             value={Math.min(view().totalSpent ?? 0, view().totalBudgeted ?? 1)}
@@ -379,20 +382,14 @@ function BudgetsPage() {
             }
           >
             <MeterLabel class="flex items-center gap-2 text-xs">
-              <span class={statusBadgeClass(view().totalStatus)}>
-                {statusLabel(view().totalStatus)}
-              </span>
-              <Show when={paceLabel(view().totalPaceStatus)}>
-                {(label) => (
-                  <span
-                    class={`rounded px-1.5 py-0.5 text-[11px] font-medium ${paceBadgeClass(view().totalPaceStatus)}`}
-                  >
-                    {label()}
-                  </span>
-                )}
+              <StatusPill tone={statusMeta(view().totalStatus).tone}>
+                {statusMeta(view().totalStatus).label}
+              </StatusPill>
+              <Show when={paceMeta(view().totalPaceStatus)}>
+                {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
               </Show>
             </MeterLabel>
-            <MeterValue class="text-xs tabular-nums" />
+            <MeterValue class="text-xs font-semibold tabular-nums" />
             <MeterTrack class="relative">
               <MeterIndicator class={meterIndicatorClass(view().totalStatus)} />
               <Show when={view().isCurrentPeriod}>
@@ -400,7 +397,7 @@ function BudgetsPage() {
                   aria-hidden="true"
                   title={`Day ${view().daysElapsed} of ${view().totalDays} (${view().timeProgressPercent}%)`}
                   style={{ left: `${view().timeProgressPercent}%` }}
-                  class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/50"
+                  class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/60"
                 />
               </Show>
             </MeterTrack>
@@ -409,31 +406,35 @@ function BudgetsPage() {
       </section>
 
       <section aria-labelledby="category-budgets-heading" class="flex flex-col gap-3">
-        <h2 id="category-budgets-heading" class="text-lg font-semibold">
+        <h2 id="category-budgets-heading" class="text-base font-semibold">
           Category budgets
         </h2>
         <Show
           when={view().branches.length > 0}
           fallback={
-            <div class="rounded-xl border border-(--ui-border) bg-(--ui-surface) p-6 text-center text-sm text-(--ui-muted-foreground) shadow-2xs">
-              <p>No Budgets set for {periodLabel(view().period)}.</p>
-              <Show when={!view().isPastPeriod}>
-                <Button
-                  data-variant="solid"
-                  class="mt-3"
-                  onClick={() => vm.openNew(view().defaultCurrency)}
-                >
-                  <PlusIcon />
-                  Set your first budget
-                </Button>
-              </Show>
-            </div>
+            <EmptyState
+              icon={<TargetIcon class="size-5" />}
+              title={`No Budgets set for ${periodLabel(view().period)}`}
+              description="Set spending limits on categories to track your pace and daily safe-to-spend amount."
+              action={
+                <Show when={!view().isPastPeriod}>
+                  <Button
+                    data-variant="accent"
+                    class="rounded-full"
+                    onClick={() => vm.openNew(view().defaultCurrency)}
+                  >
+                    <PlusIcon class="size-4" />
+                    Set your first budget
+                  </Button>
+                </Show>
+              }
+            />
           }
         >
           <div class="flex flex-col gap-3">
             <For each={view().branches}>
               {(branch) => (
-                <div class="flex flex-col gap-3 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+                <div class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs">
                   <Show
                     when={branch.parentBudget}
                     fallback={
@@ -443,7 +444,7 @@ function BudgetsPage() {
                         </span>
                         <Show when={!view().isPastPeriod}>
                           <Button
-                            class="h-7 px-2 text-xs"
+                            class="h-8 rounded-full px-3 text-xs"
                             onClick={() => vm.openNew(view().defaultCurrency, branch.categoryId)}
                           >
                             <PlusIcon class="size-3.5" />
@@ -468,7 +469,7 @@ function BudgetsPage() {
 
                   <Show when={branch.childrenExceedParent && branch.parentBudget}>
                     {(parentBudget) => (
-                      <p class="rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                      <p class="rounded-xl bg-(--finn-warning-bg) px-3.5 py-2 text-xs font-medium text-(--finn-warning)">
                         Subcategory budgets total{' '}
                         {formatMoney(branch.childrenBudgetTotal ?? 0, parentBudget().currency)},
                         which exceeds the {branch.name} limit.
@@ -478,7 +479,7 @@ function BudgetsPage() {
 
                   <Show when={branch.children.length > 0}>
                     <Separator />
-                    <div class="flex flex-col gap-3">
+                    <div class="flex flex-col gap-4">
                       <For each={branch.children}>
                         {(child) => (
                           <BudgetRow
@@ -504,23 +505,23 @@ function BudgetsPage() {
 
       <Show when={view().unbudgeted.length > 0}>
         <section aria-labelledby="unbudgeted-heading" class="flex flex-col gap-3">
-          <h2 id="unbudgeted-heading" class="text-lg font-semibold">
+          <h2 id="unbudgeted-heading" class="text-base font-semibold">
             Unbudgeted spending
           </h2>
-          <ul class="divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+          <ul class="divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
             <For each={view().unbudgeted}>
               {(item) => (
                 <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <div class="flex min-w-0 flex-col">
-                    <span class="truncate font-medium">
-                      {item.parentName ? `${item.parentName} / ${item.name}` : item.name}
-                    </span>
-                  </div>
+                  <span class="min-w-0 truncate font-medium">
+                    {item.parentName ? `${item.parentName} / ${item.name}` : item.name}
+                  </span>
                   <div class="flex items-center gap-3">
-                    <span class="tabular-nums">{formatMoney(item.spent, item.currency)}</span>
+                    <span class="font-semibold tabular-nums">
+                      {formatMoney(item.spent, item.currency)}
+                    </span>
                     <Show when={!view().isPastPeriod}>
                       <Button
-                        class="h-7 px-2 text-xs"
+                        class="h-8 rounded-full px-3 text-xs"
                         onClick={() => vm.openNew(item.currency, item.categoryId)}
                       >
                         <PlusIcon class="size-3.5" />
@@ -581,9 +582,14 @@ function BudgetsPage() {
                   required
                 />
                 <FormMessage error={vm.error()} />
-                <div class="flex justify-end gap-2">
-                  <DialogClose>Cancel</DialogClose>
-                  <Button type="submit" data-variant="solid" disabled={vm.pending()}>
+                <div class="flex justify-end gap-2 pt-1">
+                  <DialogClose class="rounded-full">Cancel</DialogClose>
+                  <Button
+                    type="submit"
+                    data-variant="accent"
+                    class="rounded-full px-5"
+                    disabled={vm.pending()}
+                  >
                     Save
                   </Button>
                 </div>
@@ -611,9 +617,10 @@ function BudgetsPage() {
             </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <AlertDialogClose>Cancel</AlertDialogClose>
+              <AlertDialogClose class="rounded-full">Cancel</AlertDialogClose>
               <Button
                 data-variant="destructive"
+                class="rounded-full px-5"
                 disabled={vm.pending()}
                 onClick={() => void vm.confirmRemove(view().period.key)}
               >

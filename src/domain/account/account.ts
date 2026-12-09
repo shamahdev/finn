@@ -2,7 +2,7 @@ import { Data, Schema } from 'effect';
 
 import { Currency, MinorUnits } from '../money/money';
 import { UserId } from '../user/user';
-import { accountColors, accountIcons, accountPresetIds } from './account-presets';
+import { accountColors, accountIcons, accountPreset, accountPresetIds } from './account-presets';
 
 export const AccountId = Schema.String.pipe(Schema.brand('AccountId'));
 export type AccountId = typeof AccountId.Type;
@@ -38,8 +38,22 @@ export type NewAccount = Omit<Account, 'id' | 'archived'>;
 
 export type AccountWithBalance = Account & { readonly balance: number };
 
+export const defaultCashAccountFor = (userId: UserId, currency: Currency = 'IDR'): NewAccount => ({
+  userId,
+  preset: 'cash',
+  ...accountPreset('cash'),
+  currency,
+  startingBalance: 0,
+});
+
 export class AccountNotFound extends Data.TaggedError('AccountNotFound') {
   override get message() {
     return 'That Account no longer exists.';
+  }
+}
+
+export class DefaultCashAccountProtected extends Data.TaggedError('DefaultCashAccountProtected') {
+  override get message() {
+    return 'Cash is always available and cannot be archived, deleted, or changed into another Account.';
   }
 }

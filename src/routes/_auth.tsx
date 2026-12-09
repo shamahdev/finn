@@ -15,13 +15,18 @@ export const Route = createFileRoute('/_auth')({
 
 function AuthLayout() {
   return (
-    <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4 pt-[max(2rem,env(safe-area-inset-top,0px))] pb-[max(2rem,env(safe-area-inset-bottom,0px))]">
-      <div class="flex items-center">
-        <FinnWordmark class="h-4 w-auto shrink-0 text-(--ui-foreground)" label="Finn" />
-      </div>
-      <div class="flex flex-col gap-5 rounded-xl border border-(--ui-border) bg-(--ui-surface) p-6 shadow-xs">
-        <Outlet />
-      </div>
-    </main>
+    <div class="flex min-h-dvh flex-col bg-(--ui-background)">
+      <header class="mx-auto flex h-16 w-full max-w-5xl items-center px-6">
+        <FinnWordmark class="h-4 w-auto shrink-0 text-(--finn-forest)" label="Finn" />
+      </header>
+      <main class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-[max(3rem,env(safe-area-inset-bottom,0px))]">
+        <div class="flex flex-col gap-5 rounded-3xl border border-(--ui-border) bg-(--ui-surface) p-6 shadow-sm sm:p-8">
+          <Outlet />
+        </div>
+        <p class="mt-6 text-center text-xs text-(--ui-muted-foreground)">
+          Private personal finance tracking for IDR and USD accounts.
+        </p>
+      </main>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/solid-router';
+import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
@@ -52,10 +53,11 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
     setEditing(subscription);
   };
 
-  const refresh = async (result: { ok: boolean }) => {
+  const refresh = (message: string) => async (result: { ok: boolean }) => {
     if (result.ok) {
       setEditing(null);
       setDeleting(null);
+      toast.success(message);
       await router.invalidate();
     }
   };
@@ -86,7 +88,7 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
         current
           ? updateSubscription({ data: { id: current.id, input } })
           : createSubscription({ data: input }),
-      refresh,
+      refresh(current ? 'Subscription updated' : 'Subscription added'),
     );
   };
 
@@ -95,14 +97,23 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
     if (!subscription) {
       return;
     }
-    return action.run(() => removeSubscription({ data: { id: subscription.id } }), refresh);
+    return action.run(
+      () => removeSubscription({ data: { id: subscription.id } }),
+      refresh('Subscription deleted'),
+    );
   };
 
   const setPause = (subscription: SubscriptionView, until: string | null) =>
-    action.run(() => pauseSubscription({ data: { id: subscription.id, until } }), refresh);
+    action.run(
+      () => pauseSubscription({ data: { id: subscription.id, until } }),
+      refresh(until ? 'Subscription paused' : 'Subscription resumed'),
+    );
 
   const endAfterNext = (subscription: SubscriptionView) =>
-    action.run(() => endSubscriptionAfterNext({ data: { id: subscription.id } }), refresh);
+    action.run(
+      () => endSubscriptionAfterNext({ data: { id: subscription.id } }),
+      refresh('Subscription scheduled to end'),
+    );
 
   return {
     pending: action.pending,

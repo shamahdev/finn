@@ -1,10 +1,11 @@
 import { useNavigate, useRouter } from '@tanstack/solid-router';
+import { toast } from '@ui-sdk/solid/toast';
 import { createMemo, createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
 import { convertAmount } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
-import { periodLabel, shiftPeriod } from '../../domain/period/period';
+import { periodLabel, periodOf, shiftPeriod } from '../../domain/period/period';
 import { createFormAction } from '../components/create-form-action';
 import { readMinorUnits } from '../components/money-input';
 import { createTransaction, removeTransaction, updateTransaction } from './transactions.functions';
@@ -40,11 +41,21 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
   const categoryNamed = (id: string) => categoriesById().get(id);
 
   const period = () => page().view.period;
+  const currentPeriodKey = () => periodOf(page().today, page().view.periodStartDay).key;
+  const isCurrentPeriod = () => period().key === currentPeriodKey();
   const label = () => periodLabel(period());
-  const goToPeriod = (by: number) =>
+  const goToPeriod = (by: number, account?: string) =>
     navigate({
       to: '/transactions',
-      search: { period: shiftPeriod(period(), by, page().view.periodStartDay).key },
+      search: {
+        period: shiftPeriod(period(), by, page().view.periodStartDay).key,
+        account,
+      },
+    });
+  const goToCurrentPeriod = (account?: string) =>
+    navigate({
+      to: '/transactions',
+      search: { period: undefined, account },
     });
 
   const totals = (kindOf: 'expense' | 'income') =>
@@ -67,6 +78,8 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     return page().accounts.filter((a) => !a.archived || keep.has(a.id));
   };
 
+  const activeAccountCount = () => page().accounts.filter((a) => !a.archived).length;
+
   const categoryChoices = () => {
     const edited = editedTransaction();
     const keep = edited && 'categoryId' in edited ? edited.categoryId : '';
@@ -76,7 +89,10 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
   const currencyOf = (id: string | null): Currency =>
     (id ? accountNamed(id)?.currency : undefined) ?? 'IDR';
   const crossCurrency = () =>
-    kind() === 'transfer' && currencyOf(accountId()) !== currencyOf(toAccountId());
+    kind() === 'transfer' &&
+    accountId() !== null &&
+    toAccountId() !== null &&
+    currencyOf(accountId()) !== currencyOf(toAccountId());
 
   // The received amount the form starts with: the edited value, or the sent
   // amount at the latest Exchange rate.
@@ -101,11 +117,14 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     page().view.transactions.find((t) => t.kind === 'expense' && t.transferId === transfer.id)
       ?.amount ?? 0;
 
-  const openNew = (initialKind: RecordKind = 'expense') => {
-    const first = firstUsable(page().accounts);
+  const openNew = (initialKind: RecordKind = 'expense', preferredAccountId?: string) => {
+    const preferred =
+      preferredAccountId && page().accounts.some((a) => a.id === preferredAccountId && !a.archived)
+        ? preferredAccountId
+        : firstUsable(page().accounts);
     setKind(initialKind);
-    setAccountId(first);
-    setToAccountId(firstUsable(page().accounts, first ?? undefined));
+    setAccountId(preferred);
+    setToAccountId(firstUsable(page().accounts, preferred ?? undefined));
     setAmount(null);
     setEditing('new');
   };
@@ -124,10 +143,11 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
 
   const closeEdit = () => setEditing(null);
 
-  const refresh = async (result: { ok: boolean }) => {
+  const refresh = (successMessage: string) => async (result: { ok: boolean }) => {
     if (result.ok) {
       setEditing(null);
       setDeleting(null);
+      toast.success(successMessage);
       await router.invalidate();
     }
   };
@@ -152,7 +172,7 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
               },
             },
           }),
-        refresh,
+        refresh('Adjustment updated'),
       );
     }
 
@@ -182,7 +202,7 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
         edited
           ? updateTransaction({ data: { id: edited.id, input } })
           : createTransaction({ data: input }),
-      refresh,
+      refresh(edited ? 'Transaction updated' : 'Transaction recorded'),
     );
   };
 
@@ -193,19 +213,25 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     if (!transaction) {
       return;
     }
-    return action.run(() => removeTransaction({ data: { id: transaction.id } }), refresh);
+    return action.run(
+      () => removeTransaction({ data: { id: transaction.id } }),
+      refresh('Transaction deleted'),
+    );
   };
 
   return {
     pending: action.pending,
     error: action.error,
     period,
+    isCurrentPeriod,
     label,
     goToPeriod,
+    goToCurrentPeriod,
     totals,
     accountNamed,
     categoryNamed,
     accountChoices,
+    activeAccountCount,
     categoryChoices,
     currencyOf,
     crossCurrency,
@@ -219,6 +245,7 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     setAccountId,
     toAccountId,
     setToAccountId,
+    amount,
     setAmount,
     openNew,
     openEdit,

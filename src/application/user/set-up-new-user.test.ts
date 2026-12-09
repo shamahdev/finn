@@ -45,4 +45,23 @@ describe('setUpNewUser', () => {
       });
     }).pipe(Effect.provide(repositories.layer));
   });
+
+  it.effect('gives a new User an active Cash Account so nothing is blocked', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      yield* setUpNewUser(userId);
+
+      expect(repositories.accounts).toMatchObject([
+        {
+          userId,
+          name: 'Cash',
+          preset: 'cash',
+          icon: 'cash',
+          currency: 'IDR',
+          startingBalance: 0,
+          archived: false,
+        },
+      ]);
+    }).pipe(Effect.provide(repositories.layer));
+  });
 });

@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/solid-router';
+import { toast } from '@ui-sdk/solid/toast';
 import { createMemo, createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
@@ -100,11 +101,12 @@ export function createDebtsViewModel(page: Accessor<Page>) {
     setAdding(true);
   };
 
-  const refresh = async (result: { ok: boolean }) => {
+  const refresh = (message: string) => async (result: { ok: boolean }) => {
     if (result.ok) {
       setAdding(false);
       setPaying(null);
       setDeleting(null);
+      toast.success(message);
       await router.invalidate();
     }
   };
@@ -151,7 +153,7 @@ export function createDebtsViewModel(page: Accessor<Page>) {
             disbursedTo: disbursedTo === '' || disbursedTo === 'none' ? null : disbursedTo,
           },
         }),
-      refresh,
+      refresh('Debt added'),
     );
   };
 
@@ -170,7 +172,7 @@ export function createDebtsViewModel(page: Accessor<Page>) {
             date: String(data.get('date')),
           },
         }),
-      refresh,
+      refresh('Installment paid'),
     );
   };
 
@@ -179,7 +181,7 @@ export function createDebtsViewModel(page: Accessor<Page>) {
     if (!debt) {
       return;
     }
-    return action.run(() => removeDebt({ data: { id: debt.id } }), refresh);
+    return action.run(() => removeDebt({ data: { id: debt.id } }), refresh('Debt deleted'));
   };
 
   return {

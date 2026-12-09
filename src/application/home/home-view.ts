@@ -53,6 +53,24 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
   });
 
   const accounts = allAccounts.filter((a) => !a.archived);
+  const accountsById = new Map(allAccounts.map((a) => [a.id, a]));
+  const recentTransactions = period.transactions
+    .filter((t) => !(t.kind === 'expense' && t.transferId !== null))
+    .slice(0, 6)
+    .map((t) => {
+      const account = accountsById.get(t.accountId);
+      const toAccount = t.kind === 'transfer' ? accountsById.get(t.toAccountId) : undefined;
+      return {
+        ...t,
+        accountName: account?.name ?? 'Deleted Account',
+        accountPreset: account?.preset ?? null,
+        accountIcon: account?.icon ?? ('wallet' as const),
+        accountColor: account?.color ?? '#475569',
+        currency: account?.currency ?? ('IDR' as const),
+        toAccountName: toAccount?.name ?? null,
+        toCurrency: toAccount?.currency ?? null,
+      };
+    });
   const subscriptions = allSubscriptions
     .filter((s) => s.nextDue !== null)
     .sort((a, b) => (a.nextDue ?? '').localeCompare(b.nextDue ?? ''))
@@ -70,6 +88,8 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
     categories,
     budgets,
     accounts,
+    recentTransactions,
+    exchangeRate: Option.getOrNull(latestRate),
     netWorth: debts.netWorth,
     netWorthHistory,
     paydayGroups: debts.groupedBy === 'payday' ? debts.groups.slice(0, 3) : [],

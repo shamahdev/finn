@@ -19,8 +19,8 @@ export const Route = createRootRouteWithContext()({
       { name: 'application-name', content: 'Finn' },
       { name: 'apple-mobile-web-app-title', content: 'Finn' },
       { name: 'color-scheme', content: 'light' },
-      { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#faf9f6' },
-      { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#faf9f6' },
+      { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#f4f7f2' },
+      { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#f4f7f2' },
     ],
     links: [
       { rel: 'icon', type: 'image/svg+xml', href: faviconSvg },
@@ -28,7 +28,7 @@ export const Route = createRootRouteWithContext()({
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       {
         rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap',
+        href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap',
       },
       { rel: 'stylesheet', href: styleCss },
     ],

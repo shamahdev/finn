@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/solid-router';
+import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 
 import type { BudgetItemView } from '../../domain/budget/budget-summary';
@@ -49,6 +50,7 @@ export function createBudgetsViewModel() {
       async (result) => {
         if (result.ok) {
           setEditor(null);
+          toast.success('Budget saved');
           await router.invalidate();
         }
       },
@@ -67,6 +69,7 @@ export function createBudgetsViewModel() {
       async (result) => {
         if (result.ok) {
           setRemoving(null);
+          toast.success('Budget removed');
           await router.invalidate();
         }
       },

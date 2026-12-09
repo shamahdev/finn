@@ -91,3 +91,11 @@ export const accountPresetIds: ReadonlyArray<AccountPresetId> =
 export const accountPresets = accountPresetIds.map((id) => ({ id, ...presetDefinitions[id] }));
 
 export const accountPreset = (id: AccountPresetId): PresetDefinition => presetDefinitions[id];
+
+export const isLastActiveCashAccount = (
+  account: { readonly preset: string | null; readonly archived: boolean },
+  accounts: ReadonlyArray<{ readonly preset: string | null; readonly archived: boolean }>,
+): boolean =>
+  account.preset === 'cash' &&
+  !account.archived &&
+  accounts.filter((a) => a.preset === 'cash' && !a.archived).length <= 1;

@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/solid-router';
+import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
@@ -6,6 +7,7 @@ import {
   isAccountColor,
   isAccountIcon,
   isAccountPresetId,
+  isLastActiveCashAccount,
 } from '../../domain/account/account-presets';
 import type { Currency } from '../../domain/money/amounts';
 import { todayIn } from '../../domain/period/period';
@@ -48,17 +50,20 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
   const [lookMode, setLookMode] = createSignal<LookMode>('preset');
   const [currency, setCurrency] = createSignal<Currency>('IDR');
 
-  const refresh = async (result: { ok: boolean }) => {
+  const refresh = (message: string) => async (result: { ok: boolean }) => {
     if (result.ok) {
       setEditing(null);
       setRemoving(null);
       setAdjusting(null);
+      toast.success(message);
       await router.invalidate();
     }
   };
 
   const active = () => page().accounts.filter((a) => !a.archived);
   const archived = () => page().accounts.filter((a) => a.archived);
+  const isProtectedCash = (account: AccountView) =>
+    isLastActiveCashAccount(account, page().accounts);
   const editedAccount = () => {
     const edited = editing();
     return edited === 'new' ? null : edited;
@@ -80,9 +85,12 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
 
   const save = (form: HTMLFormElement) => {
     const data = new FormData(form);
-    const look = readLook(data, lookMode());
-    const startingBalance = readMinorUnits(data, 'startingBalance', currency());
     const edited = editedAccount();
+    const look =
+      edited && isProtectedCash(edited)
+        ? ({ preset: 'cash' } as const)
+        : readLook(data, lookMode());
+    const startingBalance = readMinorUnits(data, 'startingBalance', currency());
     return action.run(
       () =>
         edited
@@ -94,7 +102,7 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
                 startingBalance,
               },
             }),
-      refresh,
+      refresh(edited ? 'Account updated' : 'Account added'),
     );
   };
 
@@ -108,7 +116,7 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     }
     return action.run(
       () => deleteAccount({ data: { id: account.id, deleteTransactions } }),
-      refresh,
+      refresh(deleteTransactions ? 'Account deleted' : 'Account archived'),
     );
   };
 
@@ -131,18 +139,19 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
             note: String(data.get('note') ?? '').trim(),
           },
         }),
-      refresh,
+      refresh('Balance adjusted'),
     );
   };
 
   const restore = (account: AccountView) =>
-    action.run(() => unarchiveAccount({ data: { id: account.id } }), refresh);
+    action.run(() => unarchiveAccount({ data: { id: account.id } }), refresh('Account restored'));
 
   return {
     pending: action.pending,
     error: action.error,
     active,
     archived,
+    isProtectedCash,
     editing,
     editedAccount,
     lookMode,
