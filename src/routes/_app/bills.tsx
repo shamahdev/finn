@@ -93,7 +93,7 @@ const dotClass = (status: BillStatus) => {
     case 'paused':
       return 'bg-(--ui-muted-foreground)/40';
     case 'upcoming':
-      return 'bg-amber-500';
+      return 'bg-(--finn-warning-indicator)';
   }
 };
 
@@ -339,7 +339,7 @@ function BillsPage() {
                     Paid
                   </span>
                   <span class="inline-flex items-center gap-1.5">
-                    <span class="size-2 rounded-full bg-amber-500" />
+                    <span class="size-2 rounded-full bg-(--finn-warning-indicator)" />
                     Upcoming
                   </span>
                   <span class="inline-flex items-center gap-1.5">
@@ -396,7 +396,7 @@ function BillsPage() {
                               )}
                             </For>
                             <Show when={cell.bills.length > 4}>
-                              <span class="text-[10px] font-medium text-(--ui-muted-foreground)">
+                              <span class="text-xs font-medium text-(--ui-muted-foreground)">
                                 +{cell.bills.length - 4}
                               </span>
                             </Show>

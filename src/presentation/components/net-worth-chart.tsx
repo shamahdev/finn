@@ -193,10 +193,13 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                 {(pt) => (
                   <button
                     type="button"
+                    aria-pressed={activePoint()?.key === pt.key ? 'true' : 'false'}
                     onMouseEnter={() => setHoveredKey(pt.key)}
                     onMouseLeave={() => setHoveredKey(null)}
+                    onFocus={() => setHoveredKey(pt.key)}
+                    onBlur={() => setHoveredKey(null)}
                     onClick={() => setHoveredKey((prev) => (prev === pt.key ? null : pt.key))}
-                    class={`rounded-full py-1 transition-colors ${
+                    class={`rounded-full py-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) ${
                       activePoint()?.key === pt.key
                         ? 'bg-(--ui-muted) font-semibold text-(--ui-foreground)'
                         : 'hover:text-(--ui-foreground)'

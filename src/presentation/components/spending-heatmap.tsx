@@ -20,13 +20,13 @@ const cellClass = (level: HeatmapIntensity) => {
     case 0:
       return 'bg-(--ui-muted)/60 text-(--ui-muted-foreground)';
     case 1:
-      return 'bg-amber-500/20 text-(--ui-foreground)';
+      return 'bg-(--finn-heat-1) text-(--ui-foreground)';
     case 2:
-      return 'bg-amber-500/40 text-(--ui-foreground)';
+      return 'bg-(--finn-heat-2) text-(--ui-foreground)';
     case 3:
-      return 'bg-orange-600/60 text-white';
+      return 'bg-(--finn-heat-3) text-white';
     case 4:
-      return 'bg-(--ui-destructive)/85 text-white';
+      return 'bg-(--finn-danger) text-white';
   }
 };
 
@@ -76,7 +76,7 @@ export function SpendingHeatmap(props: {
                 }. Click a day to filter.`}
           </p>
         </div>
-        <div class="flex items-center gap-1 text-[11px] text-(--ui-muted-foreground)">
+        <div class="flex items-center gap-1 text-xs text-(--ui-muted-foreground)">
           <span>Less</span>
           <For each={[0, 1, 2, 3, 4] as const}>
             {(level) => <span class={`size-3 rounded-xs ${cellClass(level)}`} />}
@@ -96,7 +96,7 @@ export function SpendingHeatmap(props: {
                 title={`${shortDate(day.date)}: ${formatMoney(day.amount, props.heatmap.currency)}`}
                 aria-label={`${shortDate(day.date)}, ${formatMoney(day.amount, props.heatmap.currency)}`}
                 aria-pressed={isPicked() ? 'true' : 'false'}
-                class={`flex h-9 flex-col items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-transform hover:scale-[1.03] ${cellClass(day.level)} ${
+                class={`flex h-11 flex-col items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) sm:h-9 ${cellClass(day.level)} ${
                   isPicked() ? 'ring-2 ring-(--ui-foreground) ring-offset-1' : ''
                 }`}
               >

@@ -142,7 +142,7 @@ const budgetMeterClass = (status: BudgetStatus | null) => {
     case 'over_budget':
       return 'bg-(--finn-danger)';
     case 'near_limit':
-      return 'bg-amber-500';
+      return 'bg-(--finn-warning-indicator)';
     default:
       return '';
   }
@@ -221,10 +221,7 @@ function Home() {
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center gap-1.5">
-              <h1
-                id="hero-balance-heading"
-                class="text-sm font-medium text-(--ui-muted-foreground)"
-              >
+              <h1 id="hero-balance-heading" class="text-base font-semibold text-(--ui-foreground)">
                 Total Net worth
               </h1>
               <HelpTooltip label="About net worth">
@@ -453,7 +450,7 @@ function Home() {
                     <span class="flex items-center gap-1.5 truncate text-sm font-medium text-(--ui-muted-foreground) group-hover:text-(--ui-foreground)">
                       <span class="truncate">{account.name}</span>
                       <Show when={protectedCash()}>
-                        <StatusPill class="text-[10px]">Default</StatusPill>
+                        <StatusPill>Default</StatusPill>
                       </Show>
                     </span>
                     <span class="truncate text-lg font-semibold tabular-nums">

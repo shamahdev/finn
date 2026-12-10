@@ -138,7 +138,7 @@ function FloatingBottomBar() {
     'inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted)/70 hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)';
 
   const mobileItemClass =
-    'flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[11px] font-medium tracking-[-0.01em] text-(--ui-muted-foreground) no-underline transition-colors hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)';
+    'flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[11px] font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)';
 
   return (
     <nav
@@ -215,6 +215,12 @@ function AppLayout() {
 
   return (
     <div class="flex min-h-dvh flex-col bg-(--ui-background) text-(--ui-foreground)">
+      <a
+        href="#main-content"
+        class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-(--ui-primary) focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:text-(--ui-primary-foreground) focus:shadow-md focus:outline-2 focus:outline-offset-2 focus:outline-(--ui-ring-border)"
+      >
+        Skip to main content
+      </a>
       <Show when={isLoading()}>
         <div
           aria-hidden="true"
@@ -259,7 +265,11 @@ function AppLayout() {
         </div>
       </header>
 
-      <main class="min-w-0 flex-1 px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 md:pt-8 lg:px-8">
+      <main
+        id="main-content"
+        tabindex={-1}
+        class="min-w-0 flex-1 px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-8 lg:px-8"
+      >
         <div class="mx-auto flex max-w-5xl flex-col gap-4">
           <FormMessage error={vm.error()} />
           <Outlet />

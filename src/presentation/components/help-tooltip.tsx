@@ -9,7 +9,7 @@ export function HelpTooltip(props: ParentProps<{ label: string }>) {
     <Tooltip toggleable>
       <TooltipTrigger
         aria-label={props.label}
-        class="inline-flex size-5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+        class="relative inline-flex size-6 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) before:absolute before:-inset-2.5 before:content-[''] hover:bg-(--ui-muted) hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) sm:before:inset-0"
       >
         <CircleHelpIcon class="size-3.5" />
       </TooltipTrigger>

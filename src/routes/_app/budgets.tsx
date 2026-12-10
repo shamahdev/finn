@@ -90,7 +90,7 @@ const meterIndicatorClass = (status: BudgetStatus | null) => {
     case 'over_budget':
       return 'bg-(--finn-danger)';
     case 'near_limit':
-      return 'bg-amber-500';
+      return 'bg-(--finn-warning-indicator)';
     default:
       return '';
   }
