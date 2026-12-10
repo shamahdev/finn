@@ -13,7 +13,6 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
 import { For, Show } from 'solid-js';
 
 import { currencies, formatMoney } from '../../domain/money/amounts';
-import { getCategories } from '../../presentation/categories/categories.functions';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
 import { ArrowRightIcon, LogOutIcon, TargetIcon } from '../../presentation/components/icons';
@@ -22,10 +21,8 @@ import { createHomeViewModel } from '../../presentation/home/home.view-model';
 import { AgentConnectionSection } from '../../presentation/settings/agent-connection-section';
 import { CategoriesSection } from '../../presentation/settings/categories-section';
 import { PasskeysSection } from '../../presentation/settings/passkeys-section';
-import { getPasskeys } from '../../presentation/settings/passkeys.functions';
 import { PersonalKeysSection } from '../../presentation/settings/personal-keys-section';
-import { getPersonalKeys } from '../../presentation/settings/personal-keys.functions';
-import { getSettings } from '../../presentation/settings/settings.functions';
+import { getAccountPage } from '../../presentation/settings/settings.functions';
 import { createSettingsViewModel } from '../../presentation/settings/settings.view-model';
 
 type SettingsTab = 'categories' | 'profile' | 'security';
@@ -39,15 +36,7 @@ export const Route = createFileRoute('/_app/settings')({
     tab: parseSettingsTab(search.tab),
   }),
   head: () => ({ meta: [{ title: 'Account · Finn' }] }),
-  loader: async () => {
-    const [settings, keys, passkeys, categories] = await Promise.all([
-      getSettings(),
-      getPersonalKeys(),
-      getPasskeys(),
-      getCategories(),
-    ]);
-    return { settings, keys, passkeys, categories };
-  },
+  loader: () => getAccountPage(),
   component: Settings,
 });
 

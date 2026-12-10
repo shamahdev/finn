@@ -2,7 +2,7 @@ import { Effect, Option } from 'effect';
 
 import type { AccountColor, AccountIcon, AccountId } from '../../domain/account/account';
 import { DebtNotFound, InvalidDebt, isOverdue, remainingDebt } from '../../domain/debt/debt';
-import type { DebtId, InstallmentId, NewDebt } from '../../domain/debt/debt';
+import type { DebtId, DebtWithInstallments, InstallmentId, NewDebt } from '../../domain/debt/debt';
 import {
   feeAmount,
   installmentAmount,
@@ -185,15 +185,11 @@ export const deleteDebt = Effect.fn('deleteDebt')(function* (userId: UserId, id:
   yield* debts.remove(debt.value);
 });
 
-// Account Balances minus Remaining debt, in IDR. USD amounts use the latest
-// Exchange rate; without one, Net worth is unknown (null).
-export const netWorth = Effect.fn('netWorth')(function* (userId: UserId) {
-  const debts = yield* DebtRepository;
-  const rates = yield* ExchangeRateRepository;
-  const [rate, allAccounts, allDebts] = yield* Effect.all(
-    [rates.latest(), listAccounts(userId), debts.listFor(userId)],
-    { concurrency: 'unbounded' },
-  );
+export const computeNetWorth = (
+  allAccounts: ReadonlyArray<{ readonly balance: number; readonly currency: Currency }>,
+  allDebts: ReadonlyArray<DebtWithInstallments>,
+  rate: Option.Option<{ readonly date: string; readonly idrPerUsd: number }>,
+): number | null => {
   const toIdr = (amount: number, currency: Currency) =>
     currency === 'IDR'
       ? amount
@@ -210,16 +206,36 @@ export const netWorth = Effect.fn('netWorth')(function* (userId: UserId) {
     total = total === null || value === null ? null : total - value;
   }
   return total;
+};
+
+// Account Balances minus Remaining debt, in IDR. USD amounts use the latest
+// Exchange rate; without one, Net worth is unknown (null).
+export const netWorth = Effect.fn('netWorth')(function* (userId: UserId) {
+  const debts = yield* DebtRepository;
+  const rates = yield* ExchangeRateRepository;
+  const [rate, allAccounts, allDebts] = yield* Effect.all(
+    [rates.latest(), listAccounts(userId), debts.listFor(userId)],
+    { concurrency: 'unbounded' },
+  );
+  return computeNetWorth(allAccounts, allDebts, rate);
 });
 
 export const debtsView = Effect.fn('debtsView')(function* (userId: UserId, today: string) {
   const debts = yield* DebtRepository;
   const salaries = yield* SalaryRepository;
   const settings = yield* UserSettingsRepository;
-  const [all, allSalaries, userSettings, currentNetWorth] = yield* Effect.all(
-    [debts.listFor(userId), salaries.listFor(userId), settings.get(userId), netWorth(userId)],
+  const rates = yield* ExchangeRateRepository;
+  const [all, allSalaries, userSettings, allAccounts, rate] = yield* Effect.all(
+    [
+      debts.listFor(userId),
+      salaries.listFor(userId),
+      settings.get(userId),
+      listAccounts(userId),
+      rates.latest(),
+    ],
     { concurrency: 'unbounded' },
   );
+  const currentNetWorth = computeNetWorth(allAccounts, all, rate);
   const unpaid = all.flatMap((debt) =>
     debt.installments
       .filter((i) => i.paidBy === null)

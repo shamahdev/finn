@@ -18,10 +18,10 @@ import {
 } from '@ui-sdk/solid/menu';
 import { Show, createSignal } from 'solid-js';
 
-import { getSessionUser } from '../presentation/auth/auth.functions';
 import { FinnWordmark } from '../presentation/components/brand-mark';
 import { CommandPalette } from '../presentation/components/command-palette';
 import { FormMessage } from '../presentation/components/form-message';
+import { getCachedSessionUser } from '../presentation/components/invalidate-data';
 import {
   ArrowLeftRightIcon,
   CalendarIcon,
@@ -40,7 +40,7 @@ import { createHomeViewModel } from '../presentation/home/home.view-model';
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
-    const user = await getSessionUser();
+    const user = await getCachedSessionUser();
     if (!user) {
       throw redirect({ to: '/sign-in' });
     }

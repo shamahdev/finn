@@ -18,9 +18,7 @@ import {
   PlusIcon,
 } from '../../presentation/components/icons';
 import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
-import { getSalariesPage } from '../../presentation/salaries/salaries.functions';
 import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
-import { getSubscriptionsPage } from '../../presentation/subscriptions/subscriptions.functions';
 import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
 
 type BillsTab = 'calendar' | 'subscriptions' | 'salaries';
@@ -54,14 +52,7 @@ export const Route = createFileRoute('/_app/bills')({
     return result;
   },
   loaderDeps: ({ search }) => ({ month: search.month }),
-  loader: async ({ deps }) => {
-    const [bills, subscriptions, salaries] = await Promise.all([
-      getBillsPage({ data: { month: deps.month } }),
-      getSubscriptionsPage(),
-      getSalariesPage(),
-    ]);
-    return { bills, subscriptions, salaries };
-  },
+  loader: ({ deps }) => getBillsPage({ data: { month: deps.month } }),
   component: BillsPage,
 });
 

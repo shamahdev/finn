@@ -62,9 +62,6 @@ const requiredSystemCategories = new Set([
 export const listCategories = Effect.fn('listCategories')(function* (userId: UserId) {
   const categories = yield* CategoryRepository;
   const existing = yield* categories.listFor(userId);
-  if (!existing.some((c) => c.system)) {
-    return existing;
-  }
   const missing = systemCategoriesFor(userId).filter((cat) => {
     const isRequired = requiredSystemCategories.has(`${cat.kind}:${cat.name}`);
     return !existing.some(

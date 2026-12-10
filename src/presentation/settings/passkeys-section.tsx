@@ -8,6 +8,7 @@ import { authClient } from '../auth/auth-client';
 import { FormMessage } from '../components/form-message';
 import { HelpTooltip } from '../components/help-tooltip';
 import { FingerprintIcon, TrashIcon } from '../components/icons';
+import { invalidateAppData } from '../components/invalidate-data';
 import type { getPasskeys } from './passkeys.functions';
 
 type Passkey = Awaited<ReturnType<typeof getPasskeys>>[number];
@@ -26,7 +27,7 @@ export function PasskeysSection(props: { passkeys: ReadonlyArray<Passkey> }) {
       setError(result.error.message ?? 'That did not work. Try again.');
       return false;
     }
-    await router.invalidate();
+    void invalidateAppData(router);
     return true;
   };
 

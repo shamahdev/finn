@@ -2,6 +2,7 @@ import { useRouter } from '@tanstack/solid-router';
 import { createSignal } from 'solid-js';
 
 import { createFormAction } from '../components/create-form-action';
+import { invalidateAppData } from '../components/invalidate-data';
 import { createPersonalKey, revokePersonalKey, rollPersonalKey } from './personal-keys.functions';
 import type { Permission } from './personal-keys.functions';
 
@@ -25,10 +26,10 @@ export function createPersonalKeysViewModel() {
             expiresInDays: expiry === 'never' ? null : Number(expiry),
           },
         }),
-      async (result) => {
+      (result) => {
         form.reset();
         setCreated(result.key);
-        await router.invalidate();
+        void invalidateAppData(router);
       },
     );
   };
@@ -40,10 +41,10 @@ export function createPersonalKeysViewModel() {
     }
     return action.run(
       () => rollPersonalKey({ data: { id: key.id } }),
-      async (result) => {
+      (result) => {
         setRolling(null);
         setCreated(result.key);
-        await router.invalidate();
+        void invalidateAppData(router);
       },
     );
   };
@@ -55,9 +56,9 @@ export function createPersonalKeysViewModel() {
     }
     return action.run(
       () => revokePersonalKey({ data: { id: key.id } }),
-      async () => {
+      () => {
         setRevoking(null);
-        await router.invalidate();
+        void invalidateAppData(router);
       },
     );
   };

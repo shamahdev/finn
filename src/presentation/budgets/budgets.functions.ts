@@ -35,11 +35,14 @@ export const getBudgetsPage = createServerFn({ method: 'GET' })
     const userId = await requireUserId('read');
     const today = todayIn(timeZone);
     const page = await runQuery(
-      Effect.all({
-        view: budgetPeriodView(userId, data.period, today),
-        categories: listCategories(userId),
-        settings: getUserSettings(userId),
-      }),
+      Effect.all(
+        {
+          view: budgetPeriodView(userId, data.period, today),
+          categories: listCategories(userId),
+          settings: getUserSettings(userId),
+        },
+        { concurrency: 'unbounded' },
+      ),
     );
     return {
       view: page.view,

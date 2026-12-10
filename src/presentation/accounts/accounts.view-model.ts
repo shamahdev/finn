@@ -12,6 +12,7 @@ import {
 import type { Currency } from '../../domain/money/amounts';
 import { todayIn } from '../../domain/period/period';
 import { createFormAction } from '../components/create-form-action';
+import { invalidateAppData } from '../components/invalidate-data';
 import { readMinorUnits } from '../components/money-input';
 import {
   createAccount,
@@ -50,13 +51,13 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
   const [lookMode, setLookMode] = createSignal<LookMode>('preset');
   const [currency, setCurrency] = createSignal<Currency>('IDR');
 
-  const refresh = (message: string) => async (result: { ok: boolean }) => {
+  const refresh = (message: string) => (result: { ok: boolean }) => {
     if (result.ok) {
       setEditing(null);
       setRemoving(null);
       setAdjusting(null);
       toast.success(message);
-      await router.invalidate();
+      void invalidateAppData(router);
     }
   };
 

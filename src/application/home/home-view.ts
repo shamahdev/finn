@@ -1,61 +1,181 @@
 import { Effect, Option } from 'effect';
 
+import type { AccountId } from '../../domain/account/account';
+import { computeBudgetPeriodView } from '../../domain/budget/budget-summary';
+import type { ExchangeRateValue } from '../../domain/budget/budget-summary';
+import { isOverdue, remainingDebt } from '../../domain/debt/debt';
+import { groupByPayday } from '../../domain/debt/payday-groups';
 import {
   computeNetWorthHistory,
   periodHistoryDates,
 } from '../../domain/net-worth/net-worth-history';
+import { periodOf } from '../../domain/period/period';
+import { paydaysBetween } from '../../domain/salary/salary';
 import { addDays } from '../../domain/schedule/recurrence';
+import { summarizePeriod } from '../../domain/transaction/period-summary';
 import type { UserId } from '../../domain/user/user';
 import { listAccounts } from '../account/manage-accounts';
-import { budgetPeriodView } from '../budget/manage-budgets';
+import { BudgetRepository } from '../budget/budget-repository';
 import { listCategories } from '../category/manage-categories';
-import { debtsView } from '../debt/manage-debts';
+import { DebtRepository } from '../debt/debt-repository';
+import { computeNetWorth } from '../debt/manage-debts';
 import { ExchangeRateRepository } from '../exchange-rate/exchange-rate-ports';
-import { listSalaries } from '../salary/manage-salaries';
+import { nextPayday } from '../salary/manage-salaries';
+import { SalaryRepository } from '../salary/salary-repository';
 import { listSubscriptions } from '../subscription/manage-subscriptions';
-import { periodView } from '../transaction/manage-transactions';
 import { TransactionRepository } from '../transaction/transaction-repository';
+import { UserSettingsRepository } from '../user-settings/user-settings-repository';
 
-// Every figure comes from the same use case as its detail screen, so the
-// two always agree.
+// Fetches each underlying table once per Home load and computes every figure
+// with the same domain functions as its detail screen.
 export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: string) {
+  const settingsRepo = yield* UserSettingsRepository;
+  const budgetsRepo = yield* BudgetRepository;
+  const debtsRepo = yield* DebtRepository;
+  const salariesRepo = yield* SalaryRepository;
   const transactionsRepo = yield* TransactionRepository;
   const ratesRepo = yield* ExchangeRateRepository;
 
-  const [period, budgets, allAccounts, categories, debts, allSubscriptions, salaries, latestRate] =
-    yield* Effect.all(
-      [
-        periodView(userId, undefined, today),
-        budgetPeriodView(userId, undefined, today),
-        listAccounts(userId),
-        listCategories(userId),
-        debtsView(userId, today),
-        listSubscriptions(userId),
-        listSalaries(userId),
-        ratesRepo.latest(),
-      ],
-      { concurrency: 'unbounded' },
-    );
+  const [
+    settings,
+    allAccounts,
+    categories,
+    budgetEntries,
+    allDebts,
+    allSubscriptions,
+    rawSalaries,
+    latestRate,
+  ] = yield* Effect.all(
+    [
+      settingsRepo.get(userId),
+      listAccounts(userId),
+      listCategories(userId),
+      budgetsRepo.listFor(userId),
+      debtsRepo.listFor(userId),
+      listSubscriptions(userId),
+      salariesRepo.listFor(userId),
+      ratesRepo.latest(),
+    ],
+    { concurrency: 'unbounded' },
+  );
 
-  const historyDates = periodHistoryDates(period.period, period.periodStartDay, today, 6);
-  const earliestDate = historyDates[0]?.date ?? today;
-  const transactionsAfterEarliest = yield* transactionsRepo.listBetween(
+  const period = periodOf(today, settings.periodStartDay);
+  const historyDates = periodHistoryDates(period, settings.periodStartDay, today, 6);
+  const historyStart = addDays(historyDates[0]?.date ?? today, 1);
+  const txStart = historyStart < period.start ? historyStart : period.start;
+
+  const allRelevantTransactions = yield* transactionsRepo.listBetween(
     userId,
-    addDays(earliestDate, 1),
+    txStart,
     '9999-12-31',
   );
+  const inPeriod = allRelevantTransactions.filter(
+    (t) => t.date >= period.start && t.date <= period.end,
+  );
+  const transactionsAfterEarliest = allRelevantTransactions.filter((t) => t.date >= historyStart);
+
+  const accountsById = new Map(allAccounts.map((a) => [a.id, a]));
+  const currencyOf = (accountId: AccountId) => accountsById.get(accountId)?.currency ?? 'IDR';
+  const periodTotals = summarizePeriod(inPeriod, currencyOf);
+
+  const latestRateValue: ExchangeRateValue | null = Option.getOrNull(latestRate);
+  const expenses = inPeriod.flatMap((t) => {
+    if (t.kind !== 'expense') {
+      return [];
+    }
+    const currency = accountsById.get(t.accountId)?.currency;
+    if (!currency) {
+      return [];
+    }
+    return [{ categoryId: t.categoryId, amount: t.amount, currency, date: t.date }];
+  });
+
+  const budgetCurrencies = new Set(
+    budgetEntries.flatMap((entry) => (entry.currency ? [entry.currency] : [])),
+  );
+  const datesNeedingRate =
+    budgetCurrencies.size === 0
+      ? []
+      : [
+          ...new Set(
+            expenses
+              .filter(
+                (expense) => budgetCurrencies.size > 1 || !budgetCurrencies.has(expense.currency),
+              )
+              .map((e) => e.date),
+          ),
+        ];
+  const rateEntries =
+    datesNeedingRate.length === 0
+      ? []
+      : yield* Effect.all(
+          datesNeedingRate.map((date) =>
+            ratesRepo
+              .onOrBefore(date)
+              .pipe(
+                Effect.map((rate): readonly [string, ExchangeRateValue | null] => [
+                  date,
+                  Option.getOrElse(rate, () => latestRateValue),
+                ]),
+              ),
+          ),
+          { concurrency: 'unbounded' },
+        );
+  const rateByDate = new Map<string, ExchangeRateValue | null>(rateEntries);
+
+  const budgets = computeBudgetPeriodView({
+    period,
+    currentPeriodKey: period.key,
+    today,
+    categories,
+    entries: budgetEntries,
+    expenses,
+    rateForDate: (date) => rateByDate.get(date) ?? latestRateValue,
+    latestRate: latestRateValue,
+    defaultCurrency: settings.currency,
+    warningThreshold: settings.budgetWarningThreshold,
+  });
+
+  const debtSummaries = allDebts.map((debt) => ({
+    ...debt,
+    remaining: remainingDebt(debt.installments),
+    total: debt.installments.reduce((sum, i) => sum + i.amount, 0),
+    overdue: debt.installments.filter((i) => isOverdue(i, today)).length,
+  }));
+  const unpaid = allDebts.flatMap((debt) =>
+    debt.installments
+      .filter((i) => i.paidBy === null)
+      .map((i) => ({
+        ...i,
+        debtName: debt.name,
+        currency: debt.currency,
+        overdue: isOverdue(i, today),
+      })),
+  );
+  const dueDates = unpaid.map((i) => i.dueDate).sort();
+  const firstDue = dueDates[0];
+  const lastDue = dueDates.at(-1);
+  const paydays =
+    firstDue && lastDue
+      ? rawSalaries.flatMap((salary) =>
+          paydaysBetween(salary, addDays(firstDue, -400), lastDue).map((payday) => payday.date),
+        )
+      : [];
+  const paydayGroups =
+    paydays.length > 0 ? groupByPayday(unpaid, paydays, settings.periodStartDay).slice(0, 3) : [];
+  const currentNetWorth = computeNetWorth(allAccounts, allDebts, latestRate);
+
   const netWorthHistory = computeNetWorthHistory({
     dates: historyDates,
     accounts: allAccounts,
     transactionsAfterEarliest,
-    debts: debts.debts,
-    latestRate: Option.getOrNull(latestRate),
+    debts: debtSummaries,
+    latestRate: latestRateValue,
   });
 
   const accounts = allAccounts.filter((a) => !a.archived);
   const archivedAccounts = allAccounts.filter((a) => a.archived);
-  const accountsById = new Map(allAccounts.map((a) => [a.id, a]));
-  const recentTransactions = period.transactions
+  const recentTransactions = inPeriod
     .filter((t) => !(t.kind === 'expense' && t.transferId !== null))
     .slice(0, 6)
     .map((t) => {
@@ -76,9 +196,16 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
     .filter((s) => s.nextDue !== null)
     .sort((a, b) => (a.nextDue ?? '').localeCompare(b.nextDue ?? ''))
     .slice(0, 5);
+  const nextPaydays = rawSalaries
+    .flatMap((salary) => {
+      const next = nextPayday(salary);
+      return next ? [{ name: salary.name, date: next.date }] : [];
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+
   return {
-    period: period.period,
-    totals: period.totals.map((t) => {
+    period,
+    totals: periodTotals.map((t) => {
       const cat = categories.find((c) => c.id === t.categoryId);
       return {
         ...t,
@@ -91,15 +218,13 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
     accounts,
     archivedAccounts,
     allAccounts,
-    defaultCurrency: period.defaultCurrency,
+    defaultCurrency: settings.currency,
     recentTransactions,
-    exchangeRate: Option.getOrNull(latestRate),
-    netWorth: debts.netWorth,
+    exchangeRate: latestRateValue,
+    netWorth: currentNetWorth,
     netWorthHistory,
-    paydayGroups: debts.groupedBy === 'payday' ? debts.groups.slice(0, 3) : [],
-    nextPaydays: salaries
-      .flatMap((s) => (s.nextPayday ? [{ name: s.name, date: s.nextPayday.date }] : []))
-      .sort((a, b) => a.date.localeCompare(b.date)),
+    paydayGroups,
+    nextPaydays,
     subscriptions,
   };
 });

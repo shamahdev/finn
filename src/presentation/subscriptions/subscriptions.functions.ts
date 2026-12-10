@@ -45,11 +45,14 @@ const PauseInput = Schema.Struct({ id: SubscriptionId, until: Schema.NullOr(IsoD
 export const getSubscriptionsPage = createServerFn({ method: 'GET' }).handler(async () => {
   const userId = await requireUserId('read');
   const page = await runQuery(
-    Effect.all({
-      subscriptions: listSubscriptions(userId),
-      accounts: listAccounts(userId),
-      categories: listCategories(userId),
-    }),
+    Effect.all(
+      {
+        subscriptions: listSubscriptions(userId),
+        accounts: listAccounts(userId),
+        categories: listCategories(userId),
+      },
+      { concurrency: 'unbounded' },
+    ),
   );
   return { ...page, today: todayIn(timeZone) };
 });

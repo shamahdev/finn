@@ -5,6 +5,7 @@ import type { Accessor } from 'solid-js';
 
 import type { CategoryKind } from '../../domain/category/category';
 import { createFormAction } from '../components/create-form-action';
+import { invalidateAppData } from '../components/invalidate-data';
 import {
   createCategory,
   removeCategory,
@@ -25,12 +26,12 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
   const [deleting, setDeleting] = createSignal<CategoryView | null>(null);
   const [needsReplacement, setNeedsReplacement] = createSignal(false);
 
-  const refresh = async (result: { ok: boolean }, message?: string) => {
+  const refresh = (result: { ok: boolean }, message?: string) => {
     if (result.ok) {
       if (message) {
         toast.success(message);
       }
-      await router.invalidate();
+      void invalidateAppData(router);
     }
   };
 
@@ -40,11 +41,11 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     const name = String(new FormData(form).get('name')).trim();
     return action.run(
       () => createCategory({ data: { name, kind, parentId: null } }),
-      async (result) => {
+      (result) => {
         if (result.ok) {
           form.reset();
         }
-        await refresh(result, 'Category added');
+        refresh(result, 'Category added');
       },
     );
   };
@@ -62,11 +63,11 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
         createCategory({
           data: { name: name.trim(), kind: parent.kind, parentId: parent.id },
         }),
-      async (result) => {
+      (result) => {
         if (result.ok) {
           setAddingUnder(null);
         }
-        await refresh(result, 'Subcategory added');
+        refresh(result, 'Subcategory added');
       },
     );
   };
@@ -89,11 +90,11 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     }
     return action.run(
       () => updateCategoryParent({ data: { id: category.id, parentId } }),
-      async (result) => {
+      (result) => {
         if (result.ok) {
           setMoving(null);
         }
-        await refresh(result, 'Category moved');
+        refresh(result, 'Category moved');
       },
     );
   };
@@ -109,11 +110,11 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     }
     return action.run(
       () => updateCategoryName({ data: { id: category.id, name: name.trim() } }),
-      async (result) => {
+      (result) => {
         if (result.ok) {
           setRenaming(null);
         }
-        await refresh(result, 'Category renamed');
+        refresh(result, 'Category renamed');
       },
     );
   };
@@ -143,7 +144,7 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     }
     return action.run(
       () => removeCategory({ data: { id: category.id, replacementId } }),
-      async (result) => {
+      (result) => {
         if (!result.ok && result.code === 'ReplacementRequired') {
           setNeedsReplacement(true);
           return;
@@ -151,7 +152,7 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
         if (result.ok) {
           setDeleting(null);
         }
-        await refresh(result, 'Category deleted');
+        refresh(result, 'Category deleted');
       },
     );
   };

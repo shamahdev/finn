@@ -56,12 +56,8 @@ export const findEmailAuthMethods = async (email: string): Promise<EmailAuthMeth
   };
 };
 
-// `cookies: false` for callers outside a TanStack Start request, such as the
-// MCP Durable Object, where there is no response to set cookies on.
-export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
-  const db = createDb(env.DB);
-
-  return betterAuth({
+const buildAuth = (db: ReturnType<typeof createDb>, cookies: boolean) =>
+  betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: 'sqlite', schema }),
@@ -139,4 +135,26 @@ export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
       ...(cookies ? [tanstackStartCookies()] : []),
     ],
   });
+
+type AuthInstance = ReturnType<typeof buildAuth>;
+const authCache = new WeakMap<
+  D1Database,
+  { withCookies?: AuthInstance; withoutCookies?: AuthInstance }
+>();
+
+// `cookies: false` for callers outside a TanStack Start request, such as the
+// MCP Durable Object, where there is no response to set cookies on.
+export const createAuth = ({ cookies = true }: { cookies?: boolean } = {}) => {
+  const binding = env.DB;
+  let entry = authCache.get(binding);
+  if (!entry) {
+    entry = {};
+    authCache.set(binding, entry);
+  }
+  if (cookies) {
+    entry.withCookies ??= buildAuth(createDb(binding), true);
+    return entry.withCookies;
+  }
+  entry.withoutCookies ??= buildAuth(createDb(binding), false);
+  return entry.withoutCookies;
 };

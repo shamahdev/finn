@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/solid-router';
 
 import { signOut } from '../auth/auth.functions';
 import { createFormAction } from '../components/create-form-action';
+import { clearSessionUserCache } from '../components/invalidate-data';
 
 export function createHomeViewModel() {
   const navigate = useNavigate();
@@ -10,6 +11,7 @@ export function createHomeViewModel() {
   const signOutAndLeave = () =>
     action.run(signOut, async (result) => {
       if (result.ok) {
+        clearSessionUserCache();
         await navigate({ to: '/sign-in' });
       }
     });

@@ -85,10 +85,12 @@ describe('Categories', () => {
       expect(pets).toMatchObject({ name: 'Pets', kind: 'expense', system: false, hidden: false });
 
       yield* renameCategory(userId, pets.id, 'Pet care');
-      expect((yield* listCategories(userId)).map((c) => c.name)).toEqual(['Pet care']);
+      expect((yield* listCategories(userId)).filter((c) => !c.system).map((c) => c.name)).toEqual([
+        'Pet care',
+      ]);
 
       yield* deleteCategory(userId, pets.id, Option.none());
-      expect(yield* listCategories(userId)).toEqual([]);
+      expect((yield* listCategories(userId)).filter((c) => !c.system)).toEqual([]);
     }).pipe(Effect.provide(repositories.layer));
   });
 

@@ -62,12 +62,15 @@ export const getTransactionsPage = createServerFn({ method: 'GET' })
     const userId = await requireUserId('read');
     const today = todayIn(timeZone);
     const page = await runQuery(
-      Effect.all({
-        view: periodView(userId, data.period, today),
-        accounts: listAccounts(userId),
-        categories: listCategories(userId),
-        rate: latestExchangeRate(),
-      }),
+      Effect.all(
+        {
+          view: periodView(userId, data.period, today),
+          accounts: listAccounts(userId),
+          categories: listCategories(userId),
+          rate: latestExchangeRate(),
+        },
+        { concurrency: 'unbounded' },
+      ),
     );
     return { ...page, today, rate: Option.getOrNull(page.rate) };
   });

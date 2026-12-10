@@ -7,6 +7,7 @@ import { convertAmount } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel, periodOf, shiftPeriod } from '../../domain/period/period';
 import { createFormAction } from '../components/create-form-action';
+import { invalidateAppData } from '../components/invalidate-data';
 import { readMinorUnits } from '../components/money-input';
 import { createTransaction, removeTransaction, updateTransaction } from './transactions.functions';
 import type { getTransactionsPage } from './transactions.functions';
@@ -143,12 +144,12 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
 
   const closeEdit = () => setEditing(null);
 
-  const refresh = (successMessage: string) => async (result: { ok: boolean }) => {
+  const refresh = (successMessage: string) => (result: { ok: boolean }) => {
     if (result.ok) {
       setEditing(null);
       setDeleting(null);
       toast.success(successMessage);
-      await router.invalidate();
+      void invalidateAppData(router);
     }
   };
 

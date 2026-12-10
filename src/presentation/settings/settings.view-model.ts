@@ -4,6 +4,7 @@ import { createSignal } from 'solid-js';
 
 import type { Currency } from '../../domain/money/amounts';
 import { createFormAction } from '../components/create-form-action';
+import { invalidateAppData } from '../components/invalidate-data';
 import {
   updateBudgetWarningThreshold,
   updateDefaultCurrency,
@@ -19,12 +20,12 @@ export function createSettingsViewModel() {
     setNotice('');
     return action.run(
       () => updateDefaultCurrency({ data: { currency } }),
-      async (result) => {
+      (result) => {
         if (result.ok) {
           const message = `New Accounts now default to ${currency}.`;
           setNotice(message);
           toast.success(message);
-          await router.invalidate();
+          void invalidateAppData(router);
         }
       },
     );
@@ -34,12 +35,12 @@ export function createSettingsViewModel() {
     setNotice('');
     return action.run(
       () => updatePeriodStartDay({ data: { periodStartDay } }),
-      async (result) => {
+      (result) => {
         if (result.ok) {
           const message = `Periods now start on day ${periodStartDay}.`;
           setNotice(message);
           toast.success(message);
-          await router.invalidate();
+          void invalidateAppData(router);
         }
       },
     );
@@ -49,12 +50,12 @@ export function createSettingsViewModel() {
     setNotice('');
     return action.run(
       () => updateBudgetWarningThreshold({ data: { budgetWarningThreshold } }),
-      async (result) => {
+      (result) => {
         if (result.ok) {
           const message = `Budgets now warn at ${budgetWarningThreshold}% spent.`;
           setNotice(message);
           toast.success(message);
-          await router.invalidate();
+          void invalidateAppData(router);
         }
       },
     );

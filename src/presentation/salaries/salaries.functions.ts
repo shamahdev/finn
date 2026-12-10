@@ -35,7 +35,10 @@ const IdInput = Schema.Struct({ id: SalaryId });
 export const getSalariesPage = createServerFn({ method: 'GET' }).handler(async () => {
   const userId = await requireUserId('read');
   const page = await runQuery(
-    Effect.all({ salaries: listSalaries(userId), accounts: listAccounts(userId) }),
+    Effect.all(
+      { salaries: listSalaries(userId), accounts: listAccounts(userId) },
+      { concurrency: 'unbounded' },
+    ),
   );
   return { ...page, today: todayIn(timeZone) };
 });

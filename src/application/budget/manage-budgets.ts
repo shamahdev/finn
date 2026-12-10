@@ -75,20 +75,37 @@ export const budgetPeriodView = Effect.fn('budgetPeriodView')(function* (
     return [{ categoryId: t.categoryId, amount: t.amount, currency, date: t.date }];
   });
 
-  const uniqueDates = [...new Set(expenses.map((e) => e.date))];
-  const rateEntries = yield* Effect.all(
-    uniqueDates.map((date) =>
-      ratesRepo
-        .onOrBefore(date)
-        .pipe(
-          Effect.map((rate): readonly [string, ExchangeRateValue | null] => [
-            date,
-            Option.getOrElse(rate, () => latestRate),
-          ]),
-        ),
-    ),
-    { concurrency: 'unbounded' },
+  const budgetCurrencies = new Set(
+    entries.flatMap((entry) => (entry.currency ? [entry.currency] : [])),
   );
+  const uniqueDates =
+    budgetCurrencies.size === 0
+      ? []
+      : [
+          ...new Set(
+            expenses
+              .filter(
+                (expense) => budgetCurrencies.size > 1 || !budgetCurrencies.has(expense.currency),
+              )
+              .map((e) => e.date),
+          ),
+        ];
+  const rateEntries =
+    uniqueDates.length === 0
+      ? []
+      : yield* Effect.all(
+          uniqueDates.map((date) =>
+            ratesRepo
+              .onOrBefore(date)
+              .pipe(
+                Effect.map((rate): readonly [string, ExchangeRateValue | null] => [
+                  date,
+                  Option.getOrElse(rate, () => latestRate),
+                ]),
+              ),
+          ),
+          { concurrency: 'unbounded' },
+        );
   const rateByDate = new Map<string, ExchangeRateValue | null>(rateEntries);
 
   return computeBudgetPeriodView({

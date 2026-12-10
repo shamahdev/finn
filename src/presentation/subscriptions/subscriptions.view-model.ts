@@ -5,6 +5,7 @@ import type { Accessor } from 'solid-js';
 
 import type { Currency } from '../../domain/money/amounts';
 import { createFormAction } from '../components/create-form-action';
+import { invalidateAppData } from '../components/invalidate-data';
 import { readFrequency } from '../components/frequency-field';
 import { readMinorUnits } from '../components/money-input';
 import {
@@ -53,12 +54,12 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
     setEditing(subscription);
   };
 
-  const refresh = (message: string) => async (result: { ok: boolean }) => {
+  const refresh = (message: string) => (result: { ok: boolean }) => {
     if (result.ok) {
       setEditing(null);
       setDeleting(null);
       toast.success(message);
-      await router.invalidate();
+      void invalidateAppData(router);
     }
   };
 

@@ -5,6 +5,7 @@ import { createSignal } from 'solid-js';
 import type { BudgetItemView } from '../../domain/budget/budget-summary';
 import type { Currency } from '../../domain/money/amounts';
 import { createFormAction } from '../components/create-form-action';
+import { invalidateAppData } from '../components/invalidate-data';
 import { deleteBudget, saveBudget } from './budgets.functions';
 
 export type BudgetEditorState = {
@@ -47,11 +48,11 @@ export function createBudgetsViewModel() {
   }) =>
     action.run(
       () => saveBudget({ data: input }),
-      async (result) => {
+      (result) => {
         if (result.ok) {
           setEditor(null);
           toast.success('Budget saved');
-          await router.invalidate();
+          void invalidateAppData(router);
         }
       },
     );
@@ -66,11 +67,11 @@ export function createBudgetsViewModel() {
     }
     return action.run(
       () => deleteBudget({ data: { categoryId: target.categoryId, effectiveFrom } }),
-      async (result) => {
+      (result) => {
         if (result.ok) {
           setRemoving(null);
           toast.success('Budget removed');
-          await router.invalidate();
+          void invalidateAppData(router);
         }
       },
     );
