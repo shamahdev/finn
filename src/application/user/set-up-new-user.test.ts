@@ -16,18 +16,38 @@ describe('setUpNewUser', () => {
       const namesOf = (kind: string) =>
         repositories.categories.filter((c) => c.kind === kind).map((c) => c.name);
       expect(namesOf('expense')).toEqual([
+        'Housing',
+        'Groceries',
         'Food & Drinks',
         'Transport',
-        'Shopping',
         'Bills',
-        'Entertainment',
+        'Subscriptions',
+        'Shopping',
+        'Personal Care',
         'Health',
+        'Insurance',
+        'Family',
+        'Entertainment',
+        'Travel',
         'Education',
+        'Gifts & Donations',
+        'Investments',
+        'Taxes',
         'Admin Fees',
         'Debt Payment',
         'Uncategorized',
       ]);
-      expect(namesOf('income')).toEqual(['Salary', 'Bonus', 'Gift', 'Loan Disbursement', 'Other']);
+      expect(namesOf('income')).toEqual([
+        'Salary',
+        'Bonus',
+        'Freelance',
+        'Interest',
+        'Investments',
+        'Refunds & Cashback',
+        'Gift',
+        'Loan Disbursement',
+        'Other',
+      ]);
       expect(repositories.categories.every((c) => c.system && c.userId === userId)).toBe(true);
     }).pipe(Effect.provide(repositories.layer));
   });

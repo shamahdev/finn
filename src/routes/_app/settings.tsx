@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/solid-router';
+import { Link, createFileRoute } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldLabel } from '@ui-sdk/solid/field';
 import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
@@ -16,7 +16,9 @@ import { currencies, formatMoney } from '../../domain/money/amounts';
 import { getCategories } from '../../presentation/categories/categories.functions';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
+import { ArrowRightIcon, LogOutIcon, TargetIcon } from '../../presentation/components/icons';
 import { PageHeader } from '../../presentation/components/ui-primitives';
+import { createHomeViewModel } from '../../presentation/home/home.view-model';
 import { AgentConnectionSection } from '../../presentation/settings/agent-connection-section';
 import { CategoriesSection } from '../../presentation/settings/categories-section';
 import { PasskeysSection } from '../../presentation/settings/passkeys-section';
@@ -36,7 +38,7 @@ export const Route = createFileRoute('/_app/settings')({
   validateSearch: (search: { tab?: unknown }) => ({
     tab: parseSettingsTab(search.tab),
   }),
-  head: () => ({ meta: [{ title: 'Settings · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Account · Finn' }] }),
   loader: async () => {
     const [settings, keys, passkeys, categories] = await Promise.all([
       getSettings(),
@@ -59,12 +61,13 @@ function Settings() {
   const settings = () => data().settings;
   const activeTab = (): SettingsTab => search().tab ?? 'profile';
   const vm = createSettingsViewModel();
+  const sessionVm = createHomeViewModel();
 
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
-        title="Settings"
-        subtitle="Manage your profile, period preferences, categories, and security."
+        title="Account"
+        subtitle="Manage your profile, budgets, period preferences, categories, and security."
       />
       <Tabs
         value={activeTab()}
@@ -75,7 +78,7 @@ function Settings() {
           }
         }}
       >
-        <TabsList aria-label="Settings" class="overflow-x-auto">
+        <TabsList aria-label="Account sections" class="overflow-x-auto">
           <TabsTab value="profile">Profile</TabsTab>
           <TabsTab value="categories">Categories</TabsTab>
           <TabsTab value="security">Security</TabsTab>
@@ -83,15 +86,25 @@ function Settings() {
 
         <TabsPanel value="profile" class="pt-6">
           <div class="flex flex-col gap-5">
-            <FormMessage error={vm.error()} notice={vm.notice()} />
+            <FormMessage error={vm.error() || sessionVm.error()} notice={vm.notice()} />
 
             <section
               class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
               aria-labelledby="account-heading"
             >
-              <h2 id="account-heading" class="text-base font-semibold">
-                Profile
-              </h2>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="account-heading" class="text-base font-semibold">
+                  Profile
+                </h2>
+                <Button
+                  class="h-8 rounded-full px-3 text-xs font-medium"
+                  disabled={sessionVm.pending()}
+                  onClick={() => void sessionVm.signOut()}
+                >
+                  <LogOutIcon class="size-3.5" />
+                  Sign out
+                </Button>
+              </div>
               <dl class="grid max-w-md grid-cols-[auto_1fr] gap-x-8 gap-y-2.5 text-sm">
                 <dt class="text-(--ui-muted-foreground)">Name</dt>
                 <dd class="min-w-0 font-medium break-words">{context().user.name}</dd>
@@ -99,6 +112,25 @@ function Settings() {
                 <dd class="min-w-0 font-medium break-all">{context().user.email}</dd>
               </dl>
             </section>
+
+            <Link
+              to="/budgets"
+              search={{}}
+              class="flex items-center justify-between gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 text-(--ui-foreground) no-underline shadow-2xs transition-colors hover:border-(--ui-input) hover:bg-(--ui-background)/60"
+            >
+              <div class="flex min-w-0 items-center gap-3.5">
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--ui-muted) text-(--ui-foreground)">
+                  <TargetIcon class="size-5" />
+                </div>
+                <div class="flex min-w-0 flex-col gap-0.5">
+                  <span class="text-sm font-semibold">Budgets</span>
+                  <span class="text-xs text-(--ui-muted-foreground)">
+                    Set spending limits by category and track period progress.
+                  </span>
+                </div>
+              </div>
+              <ArrowRightIcon class="size-4 shrink-0 text-(--ui-muted-foreground)" />
+            </Link>
 
             <section
               class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
@@ -190,8 +222,8 @@ function Settings() {
                 </Field>
                 <Button
                   type="submit"
-                  data-variant="accent"
-                  class="rounded-full px-4"
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
                   disabled={vm.pending()}
                 >
                   Save
@@ -216,7 +248,7 @@ function Settings() {
                 fallback={<p class="text-sm text-(--ui-muted-foreground)">No IDR/USD rate yet.</p>}
               >
                 {(rate) => (
-                  <p class="font-display text-lg font-bold tabular-nums">
+                  <p class="text-lg font-semibold tabular-nums">
                     US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}
                     <span class="ms-2 font-sans text-xs font-normal text-(--ui-muted-foreground)">
                       Updated{' '}

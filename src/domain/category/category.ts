@@ -14,6 +14,7 @@ export const CategoryName = Schema.Trim.check(
 );
 
 export const NewCategory = Schema.Struct({
+  id: Schema.optional(CategoryId),
   userId: UserId,
   parentId: Schema.NullOr(CategoryId),
   name: Schema.NonEmptyString,
@@ -33,23 +34,53 @@ export const Category = Schema.Struct({
 });
 export type Category = typeof Category.Type;
 
-const systemExpenseNames = [
+const categorySlug = (name: string) =>
+  name
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-|-$/g, '');
+
+export const systemCategoryId = (userId: UserId, kind: CategoryKind, name: string): CategoryId =>
+  CategoryId.make(`sys-${kind}-${categorySlug(name)}-${userId}`);
+
+export const systemExpenseNames = [
+  'Housing',
+  'Groceries',
   'Food & Drinks',
   'Transport',
-  'Shopping',
   'Bills',
-  'Entertainment',
+  'Subscriptions',
+  'Shopping',
+  'Personal Care',
   'Health',
+  'Insurance',
+  'Family',
+  'Entertainment',
+  'Travel',
   'Education',
+  'Gifts & Donations',
+  'Investments',
+  'Taxes',
   'Admin Fees',
   'Debt Payment',
   'Uncategorized',
-];
+] as const;
 
-const systemIncomeNames = ['Salary', 'Bonus', 'Gift', 'Loan Disbursement', 'Other'];
+export const systemIncomeNames = [
+  'Salary',
+  'Bonus',
+  'Freelance',
+  'Interest',
+  'Investments',
+  'Refunds & Cashback',
+  'Gift',
+  'Loan Disbursement',
+  'Other',
+] as const;
 
 export const systemCategoriesFor = (userId: UserId): ReadonlyArray<NewCategory> => [
   ...systemExpenseNames.map((name) => ({
+    id: systemCategoryId(userId, 'expense', name),
     userId,
     parentId: null,
     name,
@@ -57,6 +88,7 @@ export const systemCategoriesFor = (userId: UserId): ReadonlyArray<NewCategory> 
     system: true,
   })),
   ...systemIncomeNames.map((name) => ({
+    id: systemCategoryId(userId, 'income', name),
     userId,
     parentId: null,
     name,

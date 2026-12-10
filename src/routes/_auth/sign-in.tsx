@@ -67,8 +67,8 @@ function SignIn() {
               <FormMessage error={vm.error()} />
               <Button
                 type="submit"
-                data-variant="accent"
-                class="h-11 rounded-full"
+                data-variant="solid"
+                class="h-10 rounded-full"
                 disabled={vm.pending()}
               >
                 Continue
@@ -77,18 +77,18 @@ function SignIn() {
             <GoogleSignIn enabled={options().google} />
             <p class="text-center text-sm text-(--ui-muted-foreground)">
               New to Finn?{' '}
-              <Link to="/sign-up" class="font-semibold text-(--finn-forest) underline">
+              <Link to="/sign-up" class="font-medium text-(--ui-foreground) underline">
                 Create an account
               </Link>
             </p>
           </>
         }
       >
-        <div class="flex items-center justify-between gap-2 rounded-2xl border border-(--ui-border) bg-(--ui-background) px-3.5 py-2.5 text-sm">
-          <span class="truncate font-semibold">{vm.email()}</span>
+        <div class="flex items-center justify-between gap-2 rounded-xl border border-(--ui-border) bg-(--ui-background) px-3.5 py-2.5 text-sm">
+          <span class="truncate font-medium">{vm.email()}</span>
           <button
             type="button"
-            class="shrink-0 text-xs font-semibold text-(--finn-forest) underline"
+            class="shrink-0 text-xs font-medium text-(--ui-muted-foreground) underline hover:text-(--ui-foreground)"
             disabled={vm.pending()}
             onClick={() => vm.backToEmail()}
           >
@@ -114,8 +114,8 @@ function SignIn() {
             </Field>
             <Button
               type="submit"
-              data-variant="accent"
-              class="h-11 rounded-full"
+              data-variant="solid"
+              class="h-10 rounded-full"
               disabled={vm.pending()}
             >
               Sign in with password
@@ -126,8 +126,8 @@ function SignIn() {
         <div class="flex flex-col gap-2">
           <Show when={vm.methods().hasPasskey}>
             <Button
-              data-variant={vm.methods().hasPassword ? undefined : 'accent'}
-              class="h-11 rounded-full"
+              data-variant={vm.methods().hasPassword ? undefined : 'solid'}
+              class="h-10 rounded-full"
               disabled={vm.pending()}
               onClick={() => void vm.submitPasskey()}
             >
@@ -137,9 +137,9 @@ function SignIn() {
           </Show>
           <Button
             data-variant={
-              !vm.methods().hasPassword && !vm.methods().hasPasskey ? 'accent' : undefined
+              !vm.methods().hasPassword && !vm.methods().hasPasskey ? 'solid' : undefined
             }
-            class="h-11 rounded-full"
+            class="h-10 rounded-full"
             disabled={vm.pending()}
             onClick={() => void vm.submitOtp()}
           >

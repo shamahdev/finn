@@ -21,12 +21,11 @@ import {
   BanknoteIcon,
   CalendarIcon,
   HomeIcon,
-  ReceiptTextIcon,
   RepeatIcon,
   SearchIcon,
-  SettingsIcon,
   TagsIcon,
   TargetIcon,
+  UserIcon,
   WalletCardsIcon,
 } from './icons';
 
@@ -67,28 +66,21 @@ const quickActions: ReadonlyArray<CommandEntry> = [
     label: 'Add account',
     keywords: ['create', 'bank', 'wallet', 'cash', 'account', 'balance'],
     icon: WalletCardsIcon,
-    run: (navigate) => navigate({ to: '/accounts', search: { new: '1' } }),
+    run: (navigate) => navigate({ to: '/', search: { newAccount: '1' } }),
   },
   {
     value: 'new-subscription',
     label: 'Add subscription',
     keywords: ['create', 'recurring', 'bill', 'subscription'],
     icon: RepeatIcon,
-    run: (navigate) => navigate({ to: '/subscriptions', search: { new: '1' } }),
+    run: (navigate) => navigate({ to: '/bills', search: { tab: 'subscriptions', new: '1' } }),
   },
   {
     value: 'new-salary',
     label: 'Add salary',
     keywords: ['create', 'payday', 'income', 'salary'],
     icon: BanknoteIcon,
-    run: (navigate) => navigate({ to: '/salaries', search: { new: '1' } }),
-  },
-  {
-    value: 'new-debt',
-    label: 'Add debt',
-    keywords: ['create', 'loan', 'installment', 'paylater', 'debt'],
-    icon: ReceiptTextIcon,
-    run: (navigate) => navigate({ to: '/debts', search: { new: '1' } }),
+    run: (navigate) => navigate({ to: '/bills', search: { tab: 'salaries', new: '1' } }),
   },
 ];
 
@@ -96,7 +88,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
   {
     value: 'go-home',
     label: 'Home',
-    keywords: ['home', 'dashboard', 'overview', 'summary'],
+    keywords: ['home', 'dashboard', 'overview', 'summary', 'accounts', 'balances'],
     keys: ['G', 'H'],
     icon: HomeIcon,
     run: (navigate) => navigate({ to: '/' }),
@@ -108,14 +100,6 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keys: ['G', 'T'],
     icon: ArrowLeftRightIcon,
     run: (navigate) => navigate({ to: '/transactions', search: {} }),
-  },
-  {
-    value: 'go-accounts',
-    label: 'Accounts',
-    keywords: ['banks', 'wallets', 'balances'],
-    keys: ['G', 'A'],
-    icon: WalletCardsIcon,
-    run: (navigate) => navigate({ to: '/accounts', search: {} }),
   },
   {
     value: 'go-budgets',
@@ -139,7 +123,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['bills', 'recurring'],
     keys: ['G', 'U'],
     icon: RepeatIcon,
-    run: (navigate) => navigate({ to: '/subscriptions', search: {} }),
+    run: (navigate) => navigate({ to: '/bills', search: { tab: 'subscriptions' } }),
   },
   {
     value: 'go-salaries',
@@ -147,15 +131,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['paydays', 'payroll'],
     keys: ['G', 'S'],
     icon: BanknoteIcon,
-    run: (navigate) => navigate({ to: '/salaries', search: {} }),
-  },
-  {
-    value: 'go-debts',
-    label: 'Debts',
-    keywords: ['loans', 'installments'],
-    keys: ['G', 'E'],
-    icon: ReceiptTextIcon,
-    run: (navigate) => navigate({ to: '/debts', search: {} }),
+    run: (navigate) => navigate({ to: '/bills', search: { tab: 'salaries' } }),
   },
   {
     value: 'go-categories',
@@ -166,10 +142,10 @@ const navActions: ReadonlyArray<CommandEntry> = [
   },
   {
     value: 'go-settings',
-    label: 'Settings',
-    keywords: ['preferences', 'currency', 'passkeys', 'keys', 'mcp', 'profile'],
+    label: 'Account',
+    keywords: ['user', 'profile', 'settings', 'preferences', 'currency', 'passkeys', 'keys', 'mcp'],
     keys: ['G', ','],
-    icon: SettingsIcon,
+    icon: UserIcon,
     run: (navigate) => navigate({ to: '/settings', search: { tab: undefined } }),
   },
 ];
@@ -181,12 +157,10 @@ const goShortcuts = new Map([
   ['h', 'go-home'],
   ['d', 'go-home'],
   ['t', 'go-transactions'],
-  ['a', 'go-accounts'],
   ['b', 'go-budgets'],
   ['l', 'go-bills'],
   ['u', 'go-subscriptions'],
   ['s', 'go-salaries'],
-  ['e', 'go-debts'],
   [',', 'go-settings'],
 ]);
 
@@ -330,7 +304,7 @@ export function CommandPalette(props: {
                       class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm data-highlighted:bg-(--ui-muted)"
                     >
                       <CommandItemIcon>
-                        <Icon class="size-4 text-(--finn-forest)" />
+                        <Icon class="size-4 text-(--ui-foreground)" />
                       </CommandItemIcon>
                       <span class="font-medium">{item.label}</span>
                       <ShortcutKeys keys={item.keys} />

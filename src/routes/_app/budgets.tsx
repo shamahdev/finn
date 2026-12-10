@@ -271,7 +271,7 @@ function BudgetsPage() {
           <>
             <Toolbar
               aria-label="Period navigation"
-              class="flex items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface) p-1"
+              class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
             >
               <ToolbarButton
                 aria-label="Previous period"
@@ -282,7 +282,7 @@ function BudgetsPage() {
               </ToolbarButton>
               <Show when={!view().isCurrentPeriod}>
                 <ToolbarButton
-                  class="h-8 rounded-full border-0 px-3 text-xs font-semibold"
+                  class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
                   onClick={() => void navigate({ search: {} })}
                 >
                   Current
@@ -298,8 +298,8 @@ function BudgetsPage() {
             </Toolbar>
             <Show when={!view().isPastPeriod}>
               <Button
-                data-variant="accent"
-                class="h-10 w-full rounded-full px-4 sm:w-auto"
+                data-variant="solid"
+                class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
                 onClick={() => vm.openNew(view().defaultCurrency)}
               >
                 <PlusIcon class="size-4" />
@@ -314,7 +314,7 @@ function BudgetsPage() {
 
       <section
         aria-labelledby="budget-summary-heading"
-        class="flex flex-col gap-5 rounded-3xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs sm:p-6"
+        class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="budget-summary-heading" class="text-base font-semibold">
@@ -330,26 +330,26 @@ function BudgetsPage() {
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3">
+          <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
             <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
-            <span class="font-display text-lg font-bold tabular-nums">
+            <span class="text-lg font-semibold tabular-nums">
               {view().totalBudgeted === null
                 ? 'Unavailable'
                 : formatMoney(view().totalBudgeted ?? 0, view().defaultCurrency)}
             </span>
           </div>
-          <div class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3">
+          <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
             <span class="text-xs text-(--ui-muted-foreground)">Spent in budgeted</span>
-            <span class="font-display text-lg font-bold tabular-nums">
+            <span class="text-lg font-semibold tabular-nums">
               {view().totalSpent === null
                 ? 'Unavailable'
                 : formatMoney(view().totalSpent ?? 0, view().defaultCurrency)}
             </span>
           </div>
-          <div class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3">
+          <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
             <span class="text-xs text-(--ui-muted-foreground)">Remaining</span>
             <span
-              class={`font-display text-lg font-bold tabular-nums ${
+              class={`text-lg font-semibold tabular-nums ${
                 (view().totalRemaining ?? 0) < 0 ? 'text-(--finn-danger)' : 'text-(--finn-positive)'
               }`}
             >
@@ -358,13 +358,13 @@ function BudgetsPage() {
                 : formatMoney(view().totalRemaining ?? 0, view().defaultCurrency)}
             </span>
           </div>
-          <div class="flex flex-col gap-0.5 rounded-2xl bg-(--finn-accent-soft)/60 px-4 py-3">
-            <span class="text-xs font-medium text-(--finn-forest)">
+          <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-muted)/70 px-4 py-3">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">
               {view().isCurrentPeriod
                 ? `Safe to spend (${view().daysRemaining}d left)`
                 : 'Daily allowance'}
             </span>
-            <span class="font-display text-lg font-bold text-(--finn-forest) tabular-nums">
+            <span class="text-lg font-semibold text-(--ui-foreground) tabular-nums">
               {view().totalDailySafeToSpend === null
                 ? 'Not active'
                 : `${formatMoney(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
@@ -419,8 +419,8 @@ function BudgetsPage() {
               action={
                 <Show when={!view().isPastPeriod}>
                   <Button
-                    data-variant="accent"
-                    class="rounded-full"
+                    data-variant="solid"
+                    class="h-9 rounded-full px-4"
                     onClick={() => vm.openNew(view().defaultCurrency)}
                   >
                     <PlusIcon class="size-4" />
@@ -583,11 +583,11 @@ function BudgetsPage() {
                 />
                 <FormMessage error={vm.error()} />
                 <div class="flex justify-end gap-2 pt-1">
-                  <DialogClose class="rounded-full">Cancel</DialogClose>
+                  <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
                   <Button
                     type="submit"
-                    data-variant="accent"
-                    class="rounded-full px-5"
+                    data-variant="solid"
+                    class="h-9 rounded-full px-4"
                     disabled={vm.pending()}
                   >
                     Save
@@ -617,10 +617,10 @@ function BudgetsPage() {
             </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <AlertDialogClose class="rounded-full">Cancel</AlertDialogClose>
+              <AlertDialogClose class="h-9 rounded-full px-4">Cancel</AlertDialogClose>
               <Button
                 data-variant="destructive"
-                class="rounded-full px-5"
+                class="h-9 rounded-full px-4"
                 disabled={vm.pending()}
                 onClick={() => void vm.confirmRemove(view().period.key)}
               >

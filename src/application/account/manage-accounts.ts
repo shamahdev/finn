@@ -52,8 +52,8 @@ export const ensureCashAccount = Effect.fn('ensureCashAccount')(function* (userI
     yield* accounts.update(restored);
     return all.map((a) => (a.id === restored.id ? restored : a));
   }
-  const created = yield* accounts.add(defaultCashAccountFor(userId));
-  return [...all, created];
+  yield* accounts.addIfAbsent(defaultCashAccountFor(userId));
+  return yield* accounts.listFor(userId);
 });
 
 export const listAccounts = Effect.fn('listAccounts')(function* (userId: UserId) {

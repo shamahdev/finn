@@ -53,6 +53,7 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
   });
 
   const accounts = allAccounts.filter((a) => !a.archived);
+  const archivedAccounts = allAccounts.filter((a) => a.archived);
   const accountsById = new Map(allAccounts.map((a) => [a.id, a]));
   const recentTransactions = period.transactions
     .filter((t) => !(t.kind === 'expense' && t.transferId !== null))
@@ -88,6 +89,9 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
     categories,
     budgets,
     accounts,
+    archivedAccounts,
+    allAccounts,
+    defaultCurrency: period.defaultCurrency,
     recentTransactions,
     exchangeRate: Option.getOrNull(latestRate),
     netWorth: debts.netWorth,

@@ -242,14 +242,14 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                   maxlength={50}
                   aria-label={`New ${section.kind} category`}
                   placeholder={`New ${section.kind} category`}
-                  class="rounded-full bg-(--ui-surface) px-4"
+                  class="h-9 rounded-full bg-(--ui-surface) px-4"
                 />
                 <FieldError match="valueMissing">Enter a name.</FieldError>
               </Field>
               <Button
                 type="submit"
-                data-variant="accent"
-                class="h-10 rounded-full px-4"
+                data-variant="solid"
+                class="h-9 rounded-full px-4"
                 disabled={vm.pending()}
               >
                 <PlusIcon class="size-4" />
@@ -285,11 +285,11 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
             </Field>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2 pt-1">
-              <DialogClose class="rounded-full">Cancel</DialogClose>
+              <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
               <Button
                 type="submit"
-                data-variant="accent"
-                class="rounded-full px-5"
+                data-variant="solid"
+                class="h-9 rounded-full px-4"
                 disabled={vm.pending()}
               >
                 Add
@@ -334,11 +334,11 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
             </Field>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2 pt-1">
-              <DialogClose class="rounded-full">Cancel</DialogClose>
+              <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
               <Button
                 type="submit"
-                data-variant="accent"
-                class="rounded-full px-5"
+                data-variant="solid"
+                class="h-9 rounded-full px-4"
                 disabled={vm.pending()}
               >
                 Save
@@ -373,11 +373,11 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
             </Field>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2 pt-1">
-              <DialogClose class="rounded-full">Cancel</DialogClose>
+              <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
               <Button
                 type="submit"
-                data-variant="accent"
-                class="rounded-full px-5"
+                data-variant="solid"
+                class="h-9 rounded-full px-4"
                 disabled={vm.pending()}
               >
                 Save
@@ -436,11 +436,11 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
             </Show>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <AlertDialogClose class="rounded-full">Cancel</AlertDialogClose>
+              <AlertDialogClose class="h-9 rounded-full px-4">Cancel</AlertDialogClose>
               <Button
                 type="submit"
                 data-variant="destructive"
-                class="rounded-full px-5"
+                class="h-9 rounded-full px-4"
                 disabled={vm.pending()}
               >
                 Delete

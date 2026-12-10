@@ -1,9 +1,18 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/solid/collapsible';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuItemIcon,
+  MenuSeparator,
+  MenuTrigger,
+} from '@ui-sdk/solid/menu';
 import { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from '@ui-sdk/solid/meter';
 import { Separator } from '@ui-sdk/solid/separator';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
-import { For, Show, createMemo } from 'solid-js';
+import { For, Show, createEffect, createMemo } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
 import type { BudgetItemView, BudgetStatus } from '../../domain/budget/budget-summary';
@@ -11,22 +20,37 @@ import { categoryDisplayName, categoryMap } from '../../domain/category/category
 import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel } from '../../domain/period/period';
+import { AccountDialogs } from '../../presentation/accounts/account-dialogs';
+import { createAccountsViewModel } from '../../presentation/accounts/accounts.view-model';
 import { AccountBadge } from '../../presentation/components/account-badge';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
+import { FormMessage } from '../../presentation/components/form-message';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
 import {
   ArrowDownLeftIcon,
   ArrowLeftRightIcon,
   ArrowRightIcon,
   ArrowUpRightIcon,
+  ChevronDownIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
   PlusIcon,
+  RotateCcwIcon,
+  SlidersHorizontalIcon,
   TargetIcon,
+  TrashIcon,
 } from '../../presentation/components/icons';
 import { NetWorthChart } from '../../presentation/components/net-worth-chart';
 import { EmptyState, StatusPill } from '../../presentation/components/ui-primitives';
 import { getHome } from '../../presentation/home/home.functions';
 
+type HomeSearch = {
+  newAccount?: '1';
+};
+
 export const Route = createFileRoute('/_app/')({
+  validateSearch: (search: { newAccount?: unknown }): HomeSearch =>
+    search.newAccount === '1' || search.newAccount === true ? { newAccount: '1' } : {},
   head: () => ({ meta: [{ title: 'Home · Finn' }] }),
   loader: () => getHome(),
   component: Home,
@@ -71,6 +95,7 @@ function SectionCard(
   props: ParentProps<{
     title: string;
     to: string;
+    search?: Record<string, string | undefined>;
     linkLabel?: string;
     id: string;
     class?: string;
@@ -87,7 +112,8 @@ function SectionCard(
         </h2>
         <Link
           to={props.to}
-          class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-(--finn-forest) no-underline transition-colors hover:bg-(--finn-accent-soft)"
+          search={props.search}
+          class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
         >
           <span>{props.linkLabel ?? 'See all'}</span>
           <ArrowRightIcon class="size-3.5" />
@@ -124,7 +150,26 @@ const budgetMeterClass = (status: BudgetStatus | null) => {
 
 function Home() {
   const home = Route.useLoaderData();
+  const search = Route.useSearch();
+  const routeNavigate = Route.useNavigate();
   const navigate = useNavigate();
+
+  const accountsData = createMemo(() => ({
+    accounts: home().allAccounts,
+    defaultCurrency: home().defaultCurrency,
+  }));
+  const accountVm = createAccountsViewModel(accountsData);
+
+  createEffect(
+    () => search().newAccount,
+    (requested) => {
+      if (requested === '1') {
+        accountVm.openAdd();
+        void routeNavigate({ search: {}, replace: true });
+      }
+    },
+  );
+
   const expenses = createMemo(() => home().totals.filter((t) => t.kind === 'expense'));
   const incomes = createMemo(() => home().totals.filter((t) => t.kind === 'income'));
   const expenseSummary = createMemo(() => formatCurrencySummary(sumByCurrency(expenses())));
@@ -161,9 +206,17 @@ function Home() {
 
   return (
     <div class="flex flex-col gap-7">
+      <FormMessage
+        error={
+          accountVm.editing() || accountVm.removing() || accountVm.adjusting()
+            ? ''
+            : accountVm.error()
+        }
+      />
+
       <section
         aria-labelledby="hero-balance-heading"
-        class="flex flex-col gap-5 rounded-3xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs sm:p-7"
+        class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs sm:p-6"
       >
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="flex flex-col gap-1.5">
@@ -180,7 +233,7 @@ function Home() {
               </HelpTooltip>
             </div>
             <div class="flex flex-wrap items-baseline gap-3">
-              <p class="font-display text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">
+              <p class="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
                 {home().netWorth === null
                   ? 'Unavailable'
                   : formatMoney(home().netWorth ?? 0, 'IDR')}
@@ -216,10 +269,10 @@ function Home() {
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <Button
-            data-variant="accent"
-            class="h-10 rounded-full px-4"
+            data-variant="solid"
+            class="h-9 rounded-full px-4 text-sm"
             onClick={() =>
               void navigate({
                 to: '/transactions',
@@ -231,7 +284,7 @@ function Home() {
             Record expense
           </Button>
           <Button
-            class="h-10 rounded-full border-transparent bg-(--finn-accent-soft) px-4 font-semibold text-(--finn-forest) hover:bg-(--finn-accent)/45"
+            class="h-9 rounded-full border-(--ui-border) bg-(--ui-surface) px-4 text-sm font-medium text-(--ui-foreground) hover:bg-(--ui-muted)"
             onClick={() =>
               void navigate({
                 to: '/transactions',
@@ -243,7 +296,7 @@ function Home() {
             Add income
           </Button>
           <Button
-            class="h-10 rounded-full border-transparent bg-(--finn-accent-soft) px-4 font-semibold text-(--finn-forest) hover:bg-(--finn-accent)/45"
+            class="h-9 rounded-full border-(--ui-border) bg-(--ui-surface) px-4 text-sm font-medium text-(--ui-foreground) hover:bg-(--ui-muted)"
             onClick={() =>
               void navigate({
                 to: '/transactions',
@@ -255,8 +308,8 @@ function Home() {
             Transfer
           </Button>
           <Button
-            class="h-10 rounded-full border-(--ui-border) bg-(--ui-surface) px-4 font-semibold text-(--ui-foreground) hover:bg-(--ui-muted)"
-            onClick={() => void navigate({ to: '/accounts', search: { new: '1' } })}
+            class="h-9 rounded-full border-(--ui-border) bg-(--ui-surface) px-4 text-sm font-medium text-(--ui-foreground) hover:bg-(--ui-muted)"
+            onClick={() => accountVm.openAdd()}
           >
             <PlusIcon class="size-4" />
             Add account
@@ -269,32 +322,32 @@ function Home() {
           <Link
             to="/transactions"
             search={{}}
-            class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
+            class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
           >
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Spending this Period
             </span>
-            <span class="truncate text-lg font-bold tabular-nums">{expenseSummary()}</span>
+            <span class="truncate text-lg font-semibold tabular-nums">{expenseSummary()}</span>
           </Link>
           <Link
             to="/transactions"
             search={{}}
-            class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
+            class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
           >
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Income this Period</span>
-            <span class="truncate text-lg font-bold text-(--finn-positive) tabular-nums">
+            <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
               {incomeSummary()}
             </span>
           </Link>
           <Link
             to="/budgets"
             search={{}}
-            class="flex flex-col gap-0.5 rounded-2xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
+            class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
           >
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               {home().budgets.totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgets'}
             </span>
-            <span class="truncate text-lg font-bold tabular-nums">
+            <span class="truncate text-lg font-semibold tabular-nums">
               {home().budgets.totalDailySafeToSpend !== null
                 ? `${formatMoney(home().budgets.totalDailySafeToSpend ?? 0, home().budgets.defaultCurrency)}/day`
                 : (home().budgets.totalBudgeted ?? 0) > 0
@@ -317,51 +370,150 @@ function Home() {
           <h2 id="home-accounts-strip" class="text-base font-semibold">
             Accounts
           </h2>
-          <Link
-            to="/accounts"
-            search={{}}
-            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-(--finn-forest) no-underline transition-colors hover:bg-(--finn-accent-soft)"
+          <Button
+            data-variant="ghost"
+            class="h-8 rounded-full px-3 text-xs font-medium"
+            onClick={() => accountVm.openAdd()}
           >
-            <span>Manage</span>
-            <ArrowRightIcon class="size-3.5" />
-          </Link>
+            <PlusIcon class="size-3.5" />
+            Add account
+          </Button>
         </div>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <For each={home().accounts}>
-            {(account) => (
-              <Link
-                to="/transactions"
-                search={{ account: account.id }}
-                class="group flex flex-col justify-between gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 text-inherit no-underline shadow-2xs transition-all hover:border-(--finn-forest)/35 hover:shadow-xs"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <AccountBadge preset={account.preset} icon={account.icon} color={account.color} />
-                  <span class="rounded-full bg-(--ui-muted) px-2 py-0.5 text-[11px] font-semibold text-(--ui-muted-foreground)">
-                    {account.currency}
-                  </span>
-                </div>
-                <div class="flex flex-col gap-0.5">
-                  <span class="truncate text-sm font-medium text-(--ui-muted-foreground) group-hover:text-(--ui-foreground)">
-                    {account.name}
-                  </span>
-                  <span class="truncate font-display text-lg font-bold tabular-nums">
-                    {formatMoney(account.balance, account.currency)}
-                  </span>
-                </div>
-              </Link>
-            )}
+            {(account) => {
+              const protectedCash = () => accountVm.isProtectedCash(account);
+              return (
+                <article class="flex flex-col justify-between gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs transition-colors hover:border-(--ui-ring-border)">
+                  <div class="flex items-center justify-between gap-2">
+                    <AccountBadge
+                      preset={account.preset}
+                      icon={account.icon}
+                      color={account.color}
+                    />
+                    <div class="flex items-center gap-1">
+                      <span class="rounded-full bg-(--ui-muted) px-2 py-0.5 text-[11px] font-medium text-(--ui-muted-foreground)">
+                        {account.currency}
+                      </span>
+                      <Menu>
+                        <MenuTrigger
+                          aria-label={`Actions for ${account.name}`}
+                          disabled={accountVm.pending()}
+                          class="flex size-7 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                        >
+                          <MoreHorizontalIcon class="size-4" />
+                        </MenuTrigger>
+                        <MenuContent align="end">
+                          <MenuItem
+                            onSelect={() =>
+                              void navigate({
+                                to: '/transactions',
+                                search: { new: 'expense', account: account.id },
+                              })
+                            }
+                          >
+                            <MenuItemIcon>
+                              <PlusIcon />
+                            </MenuItemIcon>
+                            Record transaction
+                          </MenuItem>
+                          <MenuItem onSelect={() => accountVm.openAdjust(account)}>
+                            <MenuItemIcon>
+                              <SlidersHorizontalIcon />
+                            </MenuItemIcon>
+                            Adjust balance
+                          </MenuItem>
+                          <MenuItem onSelect={() => accountVm.openEdit(account)}>
+                            <MenuItemIcon>
+                              <PencilIcon />
+                            </MenuItemIcon>
+                            {protectedCash() ? 'Edit starting balance' : 'Edit account'}
+                          </MenuItem>
+                          <Show when={!protectedCash()}>
+                            <MenuSeparator />
+                            <MenuItem
+                              class="text-(--finn-danger)"
+                              onSelect={() => accountVm.openRemove(account)}
+                            >
+                              <MenuItemIcon>
+                                <TrashIcon />
+                              </MenuItemIcon>
+                              Archive or delete
+                            </MenuItem>
+                          </Show>
+                        </MenuContent>
+                      </Menu>
+                    </div>
+                  </div>
+                  <Link
+                    to="/transactions"
+                    search={{ account: account.id }}
+                    class="group flex flex-col gap-0.5 text-inherit no-underline"
+                  >
+                    <span class="flex items-center gap-1.5 truncate text-sm font-medium text-(--ui-muted-foreground) group-hover:text-(--ui-foreground)">
+                      <span class="truncate">{account.name}</span>
+                      <Show when={protectedCash()}>
+                        <StatusPill class="text-[10px]">Default</StatusPill>
+                      </Show>
+                    </span>
+                    <span class="truncate text-lg font-semibold tabular-nums">
+                      {formatMoney(account.balance, account.currency)}
+                    </span>
+                  </Link>
+                </article>
+              );
+            }}
           </For>
-          <Link
-            to="/accounts"
-            search={{ new: '1' }}
-            class="flex min-h-30 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface)/60 p-4 text-sm font-semibold text-(--finn-forest) no-underline transition-colors hover:border-(--finn-forest)/40 hover:bg-(--finn-accent-soft)/40"
+          <button
+            type="button"
+            onClick={() => accountVm.openAdd()}
+            class="flex min-h-30 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface)/60 p-4 text-sm font-medium text-(--ui-muted-foreground) transition-colors hover:border-(--ui-ring-border) hover:bg-(--ui-surface) hover:text-(--ui-foreground)"
           >
-            <span class="flex size-9 items-center justify-center rounded-full bg-(--finn-accent-soft)">
+            <span class="flex size-9 items-center justify-center rounded-full bg-(--ui-muted) text-(--ui-foreground)">
               <PlusIcon class="size-4" />
             </span>
             <span>Add account</span>
-          </Link>
+          </button>
         </div>
+
+        <Show when={home().archivedAccounts.length > 0}>
+          <Collapsible>
+            <CollapsibleTrigger class="group inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-(--ui-muted-foreground) hover:text-(--ui-foreground)">
+              <span>Archived accounts ({home().archivedAccounts.length})</span>
+              <ChevronDownIcon class="size-3.5 transition-transform group-data-open:rotate-180" />
+            </CollapsibleTrigger>
+            <CollapsiblePanel>
+              <ul class="mt-2 flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+                <For each={home().archivedAccounts}>
+                  {(account) => (
+                    <li class="flex flex-wrap items-center gap-3 px-4 py-3">
+                      <AccountBadge
+                        preset={account.preset}
+                        icon={account.icon}
+                        color={account.color}
+                      />
+                      <div class="flex min-w-0 flex-1 flex-col">
+                        <span class="truncate text-sm font-medium">{account.name}</span>
+                        <span class="text-xs text-(--ui-muted-foreground)">{account.currency}</span>
+                      </div>
+                      <span class="shrink-0 text-sm font-semibold tabular-nums">
+                        {formatMoney(account.balance, account.currency)}
+                      </span>
+                      <Button
+                        class="h-8 rounded-full px-3 text-xs"
+                        disabled={accountVm.pending()}
+                        onClick={() => accountVm.restore(account)}
+                      >
+                        <RotateCcwIcon class="size-3.5" />
+                        Restore
+                      </Button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </CollapsiblePanel>
+          </Collapsible>
+        </Show>
       </section>
 
       <div class="grid gap-6 lg:grid-cols-12">
@@ -376,8 +528,8 @@ function Home() {
                   description="Record an expense, income, or transfer to see your activity here."
                   action={
                     <Button
-                      data-variant="accent"
-                      class="rounded-full"
+                      data-variant="solid"
+                      class="h-9 rounded-full px-4"
                       onClick={() =>
                         void navigate({
                           to: '/transactions',
@@ -482,7 +634,7 @@ function Home() {
                   description="Set monthly spending limits to see your daily safe-to-spend allowance."
                   action={
                     <Button
-                      class="rounded-full"
+                      class="h-9 rounded-full px-4"
                       onClick={() => void navigate({ to: '/budgets', search: {} })}
                     >
                       Set a budget
@@ -576,12 +728,22 @@ function Home() {
       </div>
 
       <div class="grid gap-6 md:grid-cols-2">
-        <SectionCard title="Upcoming Paydays" to="/debts" linkLabel="Debts" id="home-paydays">
+        <SectionCard
+          title="Upcoming Paydays"
+          to="/bills"
+          search={{ tab: 'salaries' }}
+          linkLabel="Salaries"
+          id="home-paydays"
+        >
           <Show
             when={home().nextPaydays.length > 0}
             fallback={
               <p class="text-sm text-(--ui-muted-foreground)">
-                <Link to="/salaries" class="font-medium text-(--finn-forest) underline">
+                <Link
+                  to="/bills"
+                  search={{ tab: 'salaries' }}
+                  class="font-medium text-(--ui-foreground) underline"
+                >
                   Add a Salary
                 </Link>{' '}
                 to see Paydays and the Installments each one funds.
@@ -640,7 +802,8 @@ function Home() {
 
         <SectionCard
           title="Upcoming Subscriptions"
-          to="/subscriptions"
+          to="/bills"
+          search={{ tab: 'subscriptions' }}
           linkLabel="Manage"
           id="home-subscriptions"
         >
@@ -650,9 +813,9 @@ function Home() {
               <p class="text-sm text-(--ui-muted-foreground)">
                 No Subscriptions due.{' '}
                 <Link
-                  to="/subscriptions"
-                  search={{ new: '1' }}
-                  class="font-medium text-(--finn-forest) underline"
+                  to="/bills"
+                  search={{ tab: 'subscriptions', new: '1' }}
+                  class="font-medium text-(--ui-foreground) underline"
                 >
                   Add one
                 </Link>
@@ -680,6 +843,8 @@ function Home() {
           </Show>
         </SectionCard>
       </div>
+
+      <AccountDialogs vm={accountVm} />
     </div>
   );
 }

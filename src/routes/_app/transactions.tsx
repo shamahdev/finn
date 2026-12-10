@@ -302,7 +302,7 @@ function Transactions() {
           <>
             <Toolbar
               aria-label="Period navigation"
-              class="flex items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface) p-1"
+              class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
             >
               <ToolbarButton
                 aria-label="Previous Period"
@@ -313,7 +313,7 @@ function Transactions() {
               </ToolbarButton>
               <Show when={!vm.isCurrentPeriod()}>
                 <ToolbarButton
-                  class="h-8 rounded-full border-0 px-3 text-xs font-semibold"
+                  class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
                   onClick={() => void vm.goToCurrentPeriod(search().account)}
                 >
                   Current
@@ -328,9 +328,9 @@ function Transactions() {
               </ToolbarButton>
             </Toolbar>
             <Button
-              data-variant="accent"
+              data-variant="solid"
               onClick={() => vm.openNew('expense', search().account)}
-              class="h-10 w-full rounded-full px-4 sm:w-auto"
+              class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
             >
               <PlusIcon class="size-4" />
               Record transaction
@@ -344,19 +344,17 @@ function Transactions() {
       <div class="grid gap-3 sm:grid-cols-3">
         <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
-          <span class="truncate font-display text-xl font-bold text-(--finn-positive) tabular-nums">
+          <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
             {incomeSummary()}
           </span>
         </div>
         <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Spending</span>
-          <span class="truncate font-display text-xl font-bold tabular-nums">
-            {expenseSummary()}
-          </span>
+          <span class="truncate text-lg font-semibold tabular-nums">{expenseSummary()}</span>
         </div>
         <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Transactions</span>
-          <span class="font-display text-xl font-bold tabular-nums">
+          <span class="text-lg font-semibold tabular-nums">
             {filteredTransactions().length}
             <Show when={hasFilters()}>
               <span class="ms-1.5 text-sm font-normal text-(--ui-muted-foreground)">
@@ -377,12 +375,12 @@ function Transactions() {
                 placeholder="Search category, account, or note..."
                 value={query()}
                 onInput={(event) => setQuery(event.currentTarget.value)}
-                class="w-full rounded-full ps-9"
+                class="h-9 w-full rounded-full ps-9"
               />
             </div>
             <div class="w-full sm:w-52">
               <Select value={selectedAccountId()} onValueChange={setSelectedAccount}>
-                <SelectTrigger aria-label="Filter by account" class="w-full rounded-full">
+                <SelectTrigger aria-label="Filter by account" class="h-9 w-full rounded-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -429,7 +427,7 @@ function Transactions() {
                   <button
                     type="button"
                     onClick={() => setDayFilter(null)}
-                    class="inline-flex items-center gap-1 rounded-full bg-(--finn-accent-soft) px-2.5 py-1 text-xs font-semibold text-(--finn-forest)"
+                    class="inline-flex items-center gap-1 rounded-full bg-(--ui-muted) px-2.5 py-1 text-xs font-medium text-(--ui-foreground)"
                   >
                     <span>Day: {shortDate(picked())}</span>
                     <XIcon class="size-3" />
@@ -465,8 +463,8 @@ function Transactions() {
                   description="Record an expense, income, or transfer to start tracking your cashflow."
                   action={
                     <Button
-                      data-variant="accent"
-                      class="rounded-full"
+                      data-variant="solid"
+                      class="h-9 rounded-full px-4"
                       onClick={() => vm.openNew('expense', search().account)}
                     >
                       <PlusIcon class="size-4" />
@@ -481,7 +479,7 @@ function Transactions() {
                 title="No matching Transactions"
                 description="Try clearing your search or changing the account and type filters."
                 action={
-                  <Button class="rounded-full" onClick={clearFilters}>
+                  <Button class="h-9 rounded-full px-4" onClick={clearFilters}>
                     Clear filters
                   </Button>
                 }
@@ -577,7 +575,10 @@ function Transactions() {
                               </Show>
                             </div>
 
-                            <Show when={!isFee()}>
+                            <Show
+                              when={!isFee()}
+                              fallback={<span aria-hidden="true" class="size-8 shrink-0" />}
+                            >
                               <Menu>
                                 <MenuTrigger
                                   aria-label={`Actions for ${describe(transaction)}`}
@@ -714,10 +715,10 @@ function Transactions() {
                     </p>
                     <div>
                       <Link
-                        to="/accounts"
-                        search={{ new: '1' }}
+                        to="/"
+                        search={{ newAccount: '1' }}
                         onClick={() => vm.closeEdit()}
-                        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-(--finn-accent) px-4 text-xs font-semibold text-(--finn-forest) no-underline"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-(--ui-primary) px-4 text-xs font-medium text-(--ui-primary-foreground) no-underline hover:opacity-90"
                       >
                         <PlusIcon class="size-3.5" />
                         Add account
@@ -840,7 +841,7 @@ function Transactions() {
                           <span class="font-medium text-(--ui-muted-foreground)">
                             Live Exchange rate
                           </span>
-                          <span class="font-semibold text-(--finn-forest) tabular-nums">
+                          <span class="font-semibold text-(--ui-foreground) tabular-nums">
                             US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}
                           </span>
                         </div>
@@ -906,11 +907,11 @@ function Transactions() {
 
                 <FormMessage error={vm.error()} />
                 <div class="flex justify-end gap-2 pt-1">
-                  <DialogClose class="rounded-full">Cancel</DialogClose>
+                  <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
                   <Button
                     type="submit"
-                    data-variant="accent"
-                    class="rounded-full px-5"
+                    data-variant="solid"
+                    class="h-9 rounded-full px-4"
                     disabled={vm.pending()}
                   >
                     Save
@@ -932,11 +933,11 @@ function Transactions() {
               </Field>
               <FormMessage error={vm.error()} />
               <div class="flex justify-end gap-2 pt-1">
-                <DialogClose class="rounded-full">Cancel</DialogClose>
+                <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
                 <Button
                   type="submit"
-                  data-variant="accent"
-                  class="rounded-full px-5"
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
                   disabled={vm.pending()}
                 >
                   Save
@@ -966,10 +967,10 @@ function Transactions() {
             </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <AlertDialogClose class="rounded-full">Cancel</AlertDialogClose>
+              <AlertDialogClose class="h-9 rounded-full px-4">Cancel</AlertDialogClose>
               <Button
                 data-variant="destructive"
-                class="rounded-full px-5"
+                class="h-9 rounded-full px-4"
                 disabled={vm.pending()}
                 onClick={() => vm.confirmDelete()}
               >

@@ -56,8 +56,8 @@ function Verify() {
         <FormMessage error={vm.error()} notice={vm.notice()} />
         <Button
           type="submit"
-          data-variant="accent"
-          class="h-11 rounded-full"
+          data-variant="solid"
+          class="h-10 rounded-full"
           disabled={vm.pending()}
         >
           {vm.submitLabel()}

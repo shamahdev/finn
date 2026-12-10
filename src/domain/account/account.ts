@@ -38,12 +38,16 @@ export type NewAccount = Omit<Account, 'id' | 'archived'>;
 
 export type AccountWithBalance = Account & { readonly balance: number };
 
-export const defaultCashAccountFor = (userId: UserId, currency: Currency = 'IDR'): NewAccount => ({
+export const defaultCashAccountId = (userId: UserId): AccountId => AccountId.make(`cash-${userId}`);
+
+export const defaultCashAccountFor = (userId: UserId, currency: Currency = 'IDR'): Account => ({
+  id: defaultCashAccountId(userId),
   userId,
   preset: 'cash',
   ...accountPreset('cash'),
   currency,
   startingBalance: 0,
+  archived: false,
 });
 
 export class AccountNotFound extends Data.TaggedError('AccountNotFound') {

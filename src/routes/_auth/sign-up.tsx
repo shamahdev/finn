@@ -51,8 +51,8 @@ function SignUp() {
         <FormMessage error={vm.error()} />
         <Button
           type="submit"
-          data-variant="accent"
-          class="h-11 rounded-full"
+          data-variant="solid"
+          class="h-10 rounded-full"
           disabled={vm.pending()}
         >
           Continue with email
@@ -61,7 +61,7 @@ function SignUp() {
       <GoogleSignIn enabled={options().google} />
       <p class="text-center text-sm text-(--ui-muted-foreground)">
         Already signed up?{' '}
-        <Link to="/sign-in" class="font-semibold text-(--finn-forest) underline">
+        <Link to="/sign-in" class="font-medium text-(--ui-foreground) underline">
           Sign in
         </Link>
       </p>

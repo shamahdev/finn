@@ -254,6 +254,20 @@ describe('Accounts', () => {
     }).pipe(Effect.provide(repositories.layer));
   });
 
+  it.effect('creates only one Cash Account under concurrent listAccounts calls', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      const [first, second, third] = yield* Effect.all(
+        [listAccounts(userId), listAccounts(userId), listAccounts(userId)],
+        { concurrency: 'unbounded' },
+      );
+      expect(first).toHaveLength(1);
+      expect(second).toHaveLength(1);
+      expect(third).toHaveLength(1);
+      expect(first[0]?.preset).toBe('cash');
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
   it.effect("cannot change or see another User's Account", () => {
     const repositories = makeInMemoryRepositories();
     return Effect.gen(function* () {

@@ -7,6 +7,7 @@ import {
   InvalidReplacement,
   ReplacementRequired,
   SystemCategoryLocked,
+  systemCategoriesFor,
 } from '../../domain/category/category';
 import type { CategoryId, CategoryKind } from '../../domain/category/category';
 import type { UserId } from '../../domain/user/user';
@@ -49,8 +50,36 @@ const validateParent = Effect.fn('validateParentCategory')(function* (
   return parent;
 });
 
+const requiredSystemCategories = new Set([
+  'expense:Admin Fees',
+  'expense:Debt Payment',
+  'expense:Uncategorized',
+  'income:Salary',
+  'income:Loan Disbursement',
+  'income:Other',
+]);
+
 export const listCategories = Effect.fn('listCategories')(function* (userId: UserId) {
   const categories = yield* CategoryRepository;
+  const existing = yield* categories.listFor(userId);
+  if (!existing.some((c) => c.system)) {
+    return existing;
+  }
+  const missing = systemCategoriesFor(userId).filter((cat) => {
+    const isRequired = requiredSystemCategories.has(`${cat.kind}:${cat.name}`);
+    return !existing.some(
+      (c) =>
+        c.parentId === null &&
+        c.kind === cat.kind &&
+        (isRequired
+          ? c.system && c.name === cat.name
+          : c.name.toLowerCase() === cat.name.toLowerCase()),
+    );
+  });
+  if (missing.length === 0) {
+    return existing;
+  }
+  yield* categories.addAll(missing);
   return yield* categories.listFor(userId);
 });
 

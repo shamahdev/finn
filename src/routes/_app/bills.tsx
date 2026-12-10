@@ -1,27 +1,67 @@
-import { Link, createFileRoute } from '@tanstack/solid-router';
+import { createFileRoute } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
 import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
-import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
+import { For, Match, Show, Switch, createEffect, createMemo, createSignal } from 'solid-js';
 
 import type { BillItem, BillStatus, CurrencyTotal } from '../../domain/bills/bills-calendar';
 import { formatMoney } from '../../domain/money/amounts';
 import { getBillsPage } from '../../presentation/bills/bills.functions';
+import { SalariesTab } from '../../presentation/bills/salaries-tab';
+import { SubscriptionsTab } from '../../presentation/bills/subscriptions-tab';
+import { HelpTooltip } from '../../presentation/components/help-tooltip';
 import {
   ArrowRightIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  PlusIcon,
 } from '../../presentation/components/icons';
 import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
+import { getSalariesPage } from '../../presentation/salaries/salaries.functions';
+import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
+import { getSubscriptionsPage } from '../../presentation/subscriptions/subscriptions.functions';
+import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
+
+type BillsTab = 'calendar' | 'subscriptions' | 'salaries';
+
+type BillsSearch = {
+  tab?: BillsTab;
+  month?: string;
+  new?: '1';
+};
+
+function parseBillsTab(value: unknown): BillsTab | undefined {
+  return value === 'calendar' || value === 'subscriptions' || value === 'salaries'
+    ? value
+    : undefined;
+}
 
 export const Route = createFileRoute('/_app/bills')({
   head: () => ({ meta: [{ title: 'Bills · Finn' }] }),
-  validateSearch: (search: { month?: unknown }): { month?: string } =>
-    typeof search.month === 'string' && /^\d{4}-\d{2}$/.test(search.month)
-      ? { month: search.month }
-      : {},
+  validateSearch: (search: { tab?: unknown; month?: unknown; new?: unknown }): BillsSearch => {
+    const result: BillsSearch = {};
+    const tab = parseBillsTab(search.tab);
+    if (tab) {
+      result.tab = tab;
+    }
+    if (typeof search.month === 'string' && /^\d{4}-\d{2}$/.test(search.month)) {
+      result.month = search.month;
+    }
+    if (search.new === '1' || search.new === true) {
+      result.new = '1';
+    }
+    return result;
+  },
   loaderDeps: ({ search }) => ({ month: search.month }),
-  loader: ({ deps }) => getBillsPage({ data: { month: deps.month } }),
+  loader: async ({ deps }) => {
+    const [bills, subscriptions, salaries] = await Promise.all([
+      getBillsPage({ data: { month: deps.month } }),
+      getSubscriptionsPage(),
+      getSalariesPage(),
+    ]);
+    return { bills, subscriptions, salaries };
+  },
   component: BillsPage,
 });
 
@@ -66,9 +106,8 @@ const dotClass = (status: BillStatus) => {
   }
 };
 
-function BillRow(props: { bill: BillItem }) {
+function BillRow(props: { bill: BillItem; onOpenSubscriptions: () => void }) {
   const badge = () => statusBadge(props.bill.status);
-  const destination = () => (props.bill.kind === 'subscription' ? '/subscriptions' : '/debts');
 
   return (
     <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-(--ui-background)/70">
@@ -85,13 +124,16 @@ function BillRow(props: { bill: BillItem }) {
         <span class="text-sm font-semibold tabular-nums">
           {formatMoney(props.bill.amount, props.bill.currency)}
         </span>
-        <Link
-          to={destination()}
-          aria-label={`Open ${props.bill.title}`}
-          class="inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-        >
-          <ArrowRightIcon class="size-4" />
-        </Link>
+        <Show when={props.bill.kind === 'subscription'}>
+          <button
+            type="button"
+            aria-label={`Manage ${props.bill.title}`}
+            onClick={() => props.onOpenSubscriptions()}
+            class="inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+          >
+            <ArrowRightIcon class="size-4" />
+          </button>
+        </Show>
       </div>
     </li>
   );
@@ -99,15 +141,37 @@ function BillRow(props: { bill: BillItem }) {
 
 function BillsPage() {
   const data = Route.useLoaderData();
+  const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const calendar = () => data().calendar;
-  const currentMonthKey = () => data().today.slice(0, 7);
+
+  const activeTab = (): BillsTab => search().tab ?? 'calendar';
+  const calendar = () => data().bills.calendar;
+  const currentMonthKey = () => data().bills.today.slice(0, 7);
   const [selectedDate, setSelectedDate] = createSignal<string | null>(null);
+
+  const subscriptionsVm = createSubscriptionsViewModel(() => data().subscriptions);
+  const salariesVm = createSalariesViewModel(() => data().salaries);
 
   createEffect(
     () => calendar().monthKey,
     () => {
       setSelectedDate(null);
+    },
+  );
+
+  createEffect(
+    () => [activeTab(), search().new] as const,
+    ([tab, requested]) => {
+      if (requested !== '1') {
+        return;
+      }
+      if (tab === 'subscriptions') {
+        subscriptionsVm.openNew();
+        void navigate({ search: (prev) => ({ ...prev, new: undefined }), replace: true });
+      } else if (tab === 'salaries') {
+        salariesVm.openNew();
+        void navigate({ search: (prev) => ({ ...prev, new: undefined }), replace: true });
+      }
     },
   );
 
@@ -119,204 +183,315 @@ function BillsPage() {
     return calendar().bills.filter((b) => b.date === picked);
   });
 
+  const subtitle = () => {
+    switch (activeTab()) {
+      case 'calendar':
+        return `Upcoming bills and due dates for ${calendar().label}.`;
+      case 'subscriptions':
+        return 'Recurring expenses posted automatically on each due date.';
+      case 'salaries':
+        return 'Scheduled take-home pay posted automatically on each Payday.';
+    }
+  };
+
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
         title="Bills"
-        subtitle={`Subscriptions and Debt Installments for ${calendar().label}`}
+        badge={
+          <Show when={activeTab() !== 'calendar'}>
+            <HelpTooltip
+              label={activeTab() === 'subscriptions' ? 'About subscriptions' : 'About salaries'}
+            >
+              {activeTab() === 'subscriptions'
+                ? 'Recorded as an Expense on each due date at midnight in Jakarta.'
+                : 'Recorded as an Income in Salary on each Payday at midnight in Jakarta.'}
+            </HelpTooltip>
+          </Show>
+        }
+        subtitle={subtitle()}
         actions={
-          <Toolbar
-            aria-label="Month navigation"
-            class="flex items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface) p-1"
-          >
-            <ToolbarButton
-              aria-label="Previous month"
-              class="size-8 rounded-full border-0 p-0"
-              onClick={() => void navigate({ search: { month: calendar().prevMonthKey } })}
-            >
-              <ChevronLeftIcon class="size-4" />
-            </ToolbarButton>
-            <Show when={calendar().monthKey !== currentMonthKey()}>
-              <ToolbarButton
-                class="h-8 rounded-full border-0 px-3 text-xs font-semibold"
-                onClick={() => void navigate({ search: {} })}
+          <Switch>
+            <Match when={activeTab() === 'calendar'}>
+              <Toolbar
+                aria-label="Month navigation"
+                class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
               >
-                Today
-              </ToolbarButton>
-            </Show>
-            <ToolbarButton
-              aria-label="Next month"
-              class="size-8 rounded-full border-0 p-0"
-              onClick={() => void navigate({ search: { month: calendar().nextMonthKey } })}
-            >
-              <ChevronRightIcon class="size-4" />
-            </ToolbarButton>
-          </Toolbar>
+                <ToolbarButton
+                  aria-label="Previous month"
+                  class="size-8 rounded-full border-0 p-0"
+                  onClick={() =>
+                    void navigate({
+                      search: (prev) => ({ ...prev, month: calendar().prevMonthKey }),
+                    })
+                  }
+                >
+                  <ChevronLeftIcon class="size-4" />
+                </ToolbarButton>
+                <Show when={calendar().monthKey !== currentMonthKey()}>
+                  <ToolbarButton
+                    class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
+                    onClick={() =>
+                      void navigate({ search: (prev) => ({ ...prev, month: undefined }) })
+                    }
+                  >
+                    Today
+                  </ToolbarButton>
+                </Show>
+                <ToolbarButton
+                  aria-label="Next month"
+                  class="size-8 rounded-full border-0 p-0"
+                  onClick={() =>
+                    void navigate({
+                      search: (prev) => ({ ...prev, month: calendar().nextMonthKey }),
+                    })
+                  }
+                >
+                  <ChevronRightIcon class="size-4" />
+                </ToolbarButton>
+              </Toolbar>
+            </Match>
+            <Match when={activeTab() === 'subscriptions'}>
+              <Button
+                data-variant="solid"
+                onClick={() => subscriptionsVm.openNew()}
+                class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
+              >
+                <PlusIcon class="size-4" />
+                Add subscription
+              </Button>
+            </Match>
+            <Match when={activeTab() === 'salaries'}>
+              <Button
+                data-variant="solid"
+                onClick={() => salariesVm.openNew()}
+                class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
+              >
+                <PlusIcon class="size-4" />
+                Add salary
+              </Button>
+            </Match>
+          </Switch>
         }
       />
 
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Total this month</span>
-          <p class="truncate font-display text-xl font-bold tabular-nums">
-            {formatTotals(calendar().summary.totalByCurrency)}
-          </p>
-        </div>
-        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Paid</span>
-          <p class="truncate font-display text-xl font-bold text-(--finn-positive) tabular-nums">
-            {formatTotals(calendar().summary.paidByCurrency)}
-          </p>
-        </div>
-        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Left to pay</span>
-          <p class="truncate font-display text-xl font-bold tabular-nums">
-            {formatTotals(calendar().summary.remainingByCurrency)}
-          </p>
-        </div>
-        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Overdue</span>
-          <p
-            class={`truncate font-display text-xl font-bold tabular-nums ${
-              calendar().summary.overdueCount > 0 ? 'text-(--finn-danger)' : ''
-            }`}
-          >
-            {calendar().summary.overdueCount}
-          </p>
-        </div>
-      </div>
-
-      <section
-        aria-labelledby="bills-calendar-heading"
-        class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+      <Tabs
+        value={activeTab()}
+        onValueChange={(value) => {
+          const next = parseBillsTab(value);
+          if (next && next !== activeTab()) {
+            void navigate({
+              search: (prev) => ({
+                ...prev,
+                tab: next === 'calendar' ? undefined : next,
+                new: undefined,
+              }),
+              replace: true,
+            });
+          }
+        }}
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="bills-calendar-heading" class="text-base font-semibold">
-            {calendar().label}
-          </h2>
-          <div class="flex flex-wrap items-center gap-3 text-xs text-(--ui-muted-foreground)">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-(--finn-positive)" />
-              Paid
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-amber-500" />
-              Upcoming
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-(--finn-danger)" />
-              Overdue
-            </span>
-          </div>
-        </div>
+        <TabsList aria-label="Bills sections" class="overflow-x-auto">
+          <TabsTab value="calendar">Calendar</TabsTab>
+          <TabsTab value="subscriptions">
+            Subscriptions ({data().subscriptions.subscriptions.length})
+          </TabsTab>
+          <TabsTab value="salaries">Salaries ({data().salaries.salaries.length})</TabsTab>
+        </TabsList>
 
-        <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-(--ui-muted-foreground)">
-          <For each={weekdays}>{(day) => <div class="py-1">{day}</div>}</For>
-        </div>
-
-        <div class="grid grid-cols-7 gap-1.5">
-          <For each={calendar().cells}>
-            {(cell) => {
-              const isSelected = () => selectedDate() === cell.date;
-              return (
-                <button
-                  type="button"
-                  disabled={!cell.inMonth}
-                  onClick={() => setSelectedDate((prev) => (prev === cell.date ? null : cell.date))}
-                  aria-label={`${shortDate(cell.date)}, ${cell.bills.length} bills`}
-                  aria-pressed={isSelected() ? 'true' : 'false'}
-                  class={`flex min-h-14 flex-col items-start justify-between rounded-xl border p-2 text-start transition-colors sm:min-h-18 ${
-                    !cell.inMonth
-                      ? 'border-transparent bg-transparent text-(--ui-muted-foreground)/35'
-                      : isSelected()
-                        ? 'border-(--finn-forest) bg-(--finn-accent-soft)/65'
-                        : cell.isToday
-                          ? 'border-(--finn-forest)/40 bg-(--ui-background)'
-                          : 'border-(--ui-border) bg-(--ui-surface) hover:bg-(--ui-muted)/50'
+        <TabsPanel value="calendar" class="pt-6">
+          <div class="flex flex-col gap-6">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+                <span class="text-xs font-medium text-(--ui-muted-foreground)">
+                  Total this month
+                </span>
+                <p class="truncate text-lg font-semibold tabular-nums">
+                  {formatTotals(calendar().summary.totalByCurrency)}
+                </p>
+              </div>
+              <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+                <span class="text-xs font-medium text-(--ui-muted-foreground)">Paid</span>
+                <p class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
+                  {formatTotals(calendar().summary.paidByCurrency)}
+                </p>
+              </div>
+              <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+                <span class="text-xs font-medium text-(--ui-muted-foreground)">Left to pay</span>
+                <p class="truncate text-lg font-semibold tabular-nums">
+                  {formatTotals(calendar().summary.remainingByCurrency)}
+                </p>
+              </div>
+              <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+                <span class="text-xs font-medium text-(--ui-muted-foreground)">Overdue</span>
+                <p
+                  class={`truncate text-lg font-semibold tabular-nums ${
+                    calendar().summary.overdueCount > 0 ? 'text-(--finn-danger)' : ''
                   }`}
                 >
-                  <span
-                    class={`text-xs tabular-nums ${
-                      cell.isToday
-                        ? 'inline-flex size-5 items-center justify-center rounded-full bg-(--finn-forest) font-semibold text-white'
-                        : 'font-medium'
-                    }`}
-                  >
-                    {cell.dayOfMonth}
+                  {calendar().summary.overdueCount}
+                </p>
+              </div>
+            </div>
+
+            <section
+              aria-labelledby="bills-calendar-heading"
+              class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="bills-calendar-heading" class="text-base font-semibold">
+                  {calendar().label}
+                </h2>
+                <div class="flex flex-wrap items-center gap-3 text-xs text-(--ui-muted-foreground)">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="size-2 rounded-full bg-(--finn-positive)" />
+                    Paid
                   </span>
-                  <Show when={cell.bills.length > 0}>
-                    <div class="flex flex-wrap items-center gap-1">
-                      <For each={cell.bills.slice(0, 4)}>
-                        {(bill) => (
-                          <span
-                            title={`${bill.title}: ${formatMoney(bill.amount, bill.currency)}`}
-                            class={`size-1.5 rounded-full sm:size-2 ${dotClass(bill.status)}`}
-                          />
-                        )}
-                      </For>
-                      <Show when={cell.bills.length > 4}>
-                        <span class="text-[10px] font-medium text-(--ui-muted-foreground)">
-                          +{cell.bills.length - 4}
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="size-2 rounded-full bg-amber-500" />
+                    Upcoming
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="size-2 rounded-full bg-(--finn-danger)" />
+                    Overdue
+                  </span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-(--ui-muted-foreground)">
+                <For each={weekdays}>{(day) => <div class="py-1">{day}</div>}</For>
+              </div>
+
+              <div class="grid grid-cols-7 gap-1.5">
+                <For each={calendar().cells}>
+                  {(cell) => {
+                    const isSelected = () => selectedDate() === cell.date;
+                    return (
+                      <button
+                        type="button"
+                        disabled={!cell.inMonth}
+                        onClick={() =>
+                          setSelectedDate((prev) => (prev === cell.date ? null : cell.date))
+                        }
+                        aria-label={`${shortDate(cell.date)}, ${cell.bills.length} bills`}
+                        aria-pressed={isSelected() ? 'true' : 'false'}
+                        class={`flex min-h-14 flex-col items-start justify-between rounded-xl border p-2 text-start transition-colors sm:min-h-18 ${
+                          !cell.inMonth
+                            ? 'border-transparent bg-transparent text-(--ui-muted-foreground)/35'
+                            : isSelected()
+                              ? 'border-(--ui-foreground) bg-(--ui-muted)/70'
+                              : cell.isToday
+                                ? 'border-(--ui-ring-border) bg-(--ui-background)'
+                                : 'border-(--ui-border) bg-(--ui-surface) hover:bg-(--ui-muted)/50'
+                        }`}
+                      >
+                        <span
+                          class={`text-xs tabular-nums ${
+                            cell.isToday
+                              ? 'inline-flex size-5 items-center justify-center rounded-full bg-(--ui-primary) font-semibold text-(--ui-primary-foreground)'
+                              : 'font-medium'
+                          }`}
+                        >
+                          {cell.dayOfMonth}
                         </span>
-                      </Show>
-                    </div>
-                  </Show>
-                </button>
-              );
-            }}
-          </For>
-        </div>
-      </section>
+                        <Show when={cell.bills.length > 0}>
+                          <div class="flex flex-wrap items-center gap-1">
+                            <For each={cell.bills.slice(0, 4)}>
+                              {(bill) => (
+                                <span
+                                  title={`${bill.title}: ${formatMoney(bill.amount, bill.currency)}`}
+                                  class={`size-1.5 rounded-full sm:size-2 ${dotClass(bill.status)}`}
+                                />
+                              )}
+                            </For>
+                            <Show when={cell.bills.length > 4}>
+                              <span class="text-[10px] font-medium text-(--ui-muted-foreground)">
+                                +{cell.bills.length - 4}
+                              </span>
+                            </Show>
+                          </div>
+                        </Show>
+                      </button>
+                    );
+                  }}
+                </For>
+              </div>
+            </section>
 
-      <section aria-labelledby="bills-list-heading" class="flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="bills-list-heading" class="text-base font-semibold">
-            {selectedDate()
-              ? `Bills on ${shortDate(selectedDate() ?? '')}`
-              : `All bills in ${calendar().label}`}
-          </h2>
-          <Show when={selectedDate() !== null}>
-            <Button class="h-8 rounded-full px-3 text-xs" onClick={() => setSelectedDate(null)}>
-              Show entire month
-            </Button>
-          </Show>
-        </div>
-
-        <Show
-          when={visibleBills().length > 0}
-          fallback={
-            <EmptyState
-              icon={<CalendarIcon class="size-5" />}
-              title={selectedDate() ? 'No bills on this date' : 'No bills this month'}
-              description="Subscriptions and Debt Installments appear here automatically as they come due."
-              action={
-                <Show when={!selectedDate()}>
-                  <>
-                    <Link
-                      to="/subscriptions"
-                      search={{ new: '1' }}
-                      class="inline-flex h-9 items-center rounded-full bg-(--finn-accent-soft) px-4 text-xs font-semibold text-(--finn-forest) no-underline hover:bg-(--finn-accent)"
-                    >
-                      Add subscription
-                    </Link>
-                    <Link
-                      to="/debts"
-                      search={{ new: '1' }}
-                      class="inline-flex h-9 items-center rounded-full border border-(--ui-border) bg-(--ui-surface) px-4 text-xs font-semibold text-(--ui-foreground) no-underline hover:bg-(--ui-muted)"
-                    >
-                      Add debt
-                    </Link>
-                  </>
+            <section aria-labelledby="bills-list-heading" class="flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="bills-list-heading" class="text-base font-semibold">
+                  {selectedDate()
+                    ? `Bills on ${shortDate(selectedDate() ?? '')}`
+                    : `All bills in ${calendar().label}`}
+                </h2>
+                <Show when={selectedDate() !== null}>
+                  <Button
+                    class="h-8 rounded-full px-3 text-xs"
+                    onClick={() => setSelectedDate(null)}
+                  >
+                    Show entire month
+                  </Button>
                 </Show>
-              }
-            />
-          }
-        >
-          <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
-            <For each={visibleBills()}>{(bill) => <BillRow bill={bill} />}</For>
-          </ul>
-        </Show>
-      </section>
+              </div>
+
+              <Show
+                when={visibleBills().length > 0}
+                fallback={
+                  <EmptyState
+                    icon={<CalendarIcon class="size-5" />}
+                    title={selectedDate() ? 'No bills on this date' : 'No bills this month'}
+                    description="Subscriptions and scheduled bills appear here automatically as they come due."
+                    action={
+                      <Show when={!selectedDate()}>
+                        <Button
+                          data-variant="solid"
+                          class="h-9 rounded-full px-4"
+                          onClick={() => {
+                            void navigate({
+                              search: (prev) => ({
+                                ...prev,
+                                tab: 'subscriptions',
+                                new: '1',
+                              }),
+                            });
+                          }}
+                        >
+                          <PlusIcon class="size-4" />
+                          Add subscription
+                        </Button>
+                      </Show>
+                    }
+                  />
+                }
+              >
+                <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+                  <For each={visibleBills()}>
+                    {(bill) => (
+                      <BillRow
+                        bill={bill}
+                        onOpenSubscriptions={() =>
+                          void navigate({
+                            search: (prev) => ({ ...prev, tab: 'subscriptions' }),
+                          })
+                        }
+                      />
+                    )}
+                  </For>
+                </ul>
+              </Show>
+            </section>
+          </div>
+        </TabsPanel>
+
+        <TabsPanel value="subscriptions" class="pt-6">
+          <SubscriptionsTab page={() => data().subscriptions} vm={subscriptionsVm} />
+        </TabsPanel>
+
+        <TabsPanel value="salaries" class="pt-6">
+          <SalariesTab page={() => data().salaries} vm={salariesVm} />
+        </TabsPanel>
+      </Tabs>
     </div>
   );
 }

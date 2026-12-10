@@ -8,6 +8,7 @@ export class AccountRepository extends Context.Service<
   AccountRepository,
   {
     readonly add: (account: NewAccount) => Effect.Effect<Account>;
+    readonly addIfAbsent: (account: Account) => Effect.Effect<void>;
     readonly listFor: (userId: UserId) => Effect.Effect<ReadonlyArray<Account>>;
     readonly find: (userId: UserId, id: AccountId) => Effect.Effect<Option.Option<Account>>;
     readonly update: (account: Account) => Effect.Effect<void>;

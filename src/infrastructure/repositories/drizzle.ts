@@ -59,7 +59,14 @@ export const DrizzleCategoryRepository = Layer.effect(CategoryRepository)(
     const db = yield* Database;
     return {
       addAll: (categories) =>
-        Effect.promise(() => db.insert(category).values([...categories])).pipe(Effect.asVoid),
+        categories.length === 0
+          ? Effect.void
+          : Effect.promise(() =>
+              db
+                .insert(category)
+                .values([...categories])
+                .onConflictDoNothing(),
+            ).pipe(Effect.asVoid),
       add: (added) =>
         Effect.promise(() => db.insert(category).values(added).returning()).pipe(
           Effect.map(([row]) => toCategory(row)),
@@ -188,6 +195,10 @@ export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
       add: (added) =>
         Effect.promise(() => db.insert(account).values(added).returning()).pipe(
           Effect.map(([row]) => toAccount(row)),
+        ),
+      addIfAbsent: (added) =>
+        Effect.promise(() => db.insert(account).values(added).onConflictDoNothing()).pipe(
+          Effect.asVoid,
         ),
       listFor: (userId) =>
         Effect.promise(() =>

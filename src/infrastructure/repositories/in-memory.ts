@@ -52,7 +52,12 @@ export const makeInMemoryRepositories = () => {
   let nextId = 1;
 
   const insertCategory = (added: NewCategory): Category => {
-    const category = { ...added, id: CategoryId.make(`category-${nextId++}`), hidden: false };
+    const id = added.id ?? CategoryId.make(`category-${nextId++}`);
+    const existing = categories.find((c) => c.id === id);
+    if (existing) {
+      return existing;
+    }
+    const category = { ...added, id, hidden: false };
     categories.push(category);
     return category;
   };
@@ -125,6 +130,12 @@ export const makeInMemoryRepositories = () => {
           const account = { ...added, id: AccountId.make(`account-${nextId++}`), archived: false };
           accounts.push(account);
           return account;
+        }),
+      addIfAbsent: (added: Account) =>
+        Effect.sync(() => {
+          if (!accounts.some((a) => a.id === added.id)) {
+            accounts.push(added);
+          }
         }),
       listFor: (userId) => Effect.sync(() => accounts.filter((a) => a.userId === userId)),
       find: (userId, id) =>

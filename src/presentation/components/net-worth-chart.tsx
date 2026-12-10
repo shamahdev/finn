@@ -134,12 +134,12 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
               viewBox={`0 0 ${chartWidth} ${chartHeight}`}
               role="img"
               aria-label="Net worth over the last 6 Periods"
-              class="h-36 w-full overflow-visible text-(--finn-forest)"
+              class="h-36 w-full overflow-visible text-(--ui-foreground)"
             >
               <defs>
                 <linearGradient id="finn-nw-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#9fe870" stop-opacity="0.45" />
-                  <stop offset="100%" stop-color="#9fe870" stop-opacity="0" />
+                  <stop offset="0%" stop-color="currentColor" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
                 </linearGradient>
               </defs>
               <Show when={geo().coords.length > 1}>
@@ -148,7 +148,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                   d={geo().linePath}
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="2.5"
+                  stroke-width="2"
                   stroke-linecap="round"
                   stroke-linejoin="round"
                 />
@@ -161,13 +161,13 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                       <circle
                         cx={pt.x}
                         cy={pt.y}
-                        r={isActive() ? 5 : 3.5}
+                        r={isActive() ? 4.5 : 3}
                         class={
                           isActive()
-                            ? 'fill-(--finn-accent) stroke-(--finn-forest) transition-all'
-                            : 'fill-(--ui-surface) stroke-(--finn-forest) transition-all'
+                            ? 'fill-(--ui-foreground) stroke-(--ui-foreground) transition-all'
+                            : 'fill-(--ui-surface) stroke-(--ui-foreground) transition-all'
                         }
-                        stroke-width="2.25"
+                        stroke-width="2"
                       />
                       <circle
                         cx={pt.x}
@@ -198,7 +198,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                     onClick={() => setHoveredKey((prev) => (prev === pt.key ? null : pt.key))}
                     class={`rounded-full py-1 transition-colors ${
                       activePoint()?.key === pt.key
-                        ? 'bg-(--finn-accent-soft) font-semibold text-(--finn-forest)'
+                        ? 'bg-(--ui-muted) font-semibold text-(--ui-foreground)'
                         : 'hover:text-(--ui-foreground)'
                     }`}
                   >

@@ -18,15 +18,15 @@ const shortDate = (date: string) =>
 const cellClass = (level: HeatmapIntensity) => {
   switch (level) {
     case 0:
-      return 'bg-(--ui-muted)/70 text-(--ui-muted-foreground)';
+      return 'bg-(--ui-muted)/60 text-(--ui-muted-foreground)';
     case 1:
-      return 'bg-(--finn-accent-soft) text-(--finn-forest)';
+      return 'bg-amber-500/20 text-(--ui-foreground)';
     case 2:
-      return 'bg-(--finn-accent)/75 text-(--finn-forest)';
+      return 'bg-amber-500/40 text-(--ui-foreground)';
     case 3:
-      return 'bg-amber-400/75 text-(--ui-foreground)';
+      return 'bg-orange-600/60 text-white';
     case 4:
-      return 'bg-(--finn-danger)/85 text-white';
+      return 'bg-(--ui-destructive)/85 text-white';
   }
 };
 
@@ -96,8 +96,8 @@ export function SpendingHeatmap(props: {
                 title={`${shortDate(day.date)}: ${formatMoney(day.amount, props.heatmap.currency)}`}
                 aria-label={`${shortDate(day.date)}, ${formatMoney(day.amount, props.heatmap.currency)}`}
                 aria-pressed={isPicked() ? 'true' : 'false'}
-                class={`flex h-9 flex-col items-center justify-center rounded-lg text-xs font-semibold tabular-nums transition-transform hover:scale-[1.03] ${cellClass(day.level)} ${
-                  isPicked() ? 'ring-2 ring-(--finn-forest) ring-offset-1' : ''
+                class={`flex h-9 flex-col items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-transform hover:scale-[1.03] ${cellClass(day.level)} ${
+                  isPicked() ? 'ring-2 ring-(--ui-foreground) ring-offset-1' : ''
                 }`}
               >
                 <span>{day.dayOfMonth}</span>

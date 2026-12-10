@@ -13,7 +13,7 @@ const toneClasses: Record<PillTone, string> = {
   positive: 'bg-(--finn-positive-bg) text-(--finn-positive)',
   warning: 'bg-(--finn-warning-bg) text-(--finn-warning)',
   danger: 'bg-(--finn-danger-bg) text-(--finn-danger)',
-  accent: 'bg-(--finn-accent-soft) text-(--finn-forest)',
+  accent: 'bg-(--ui-muted) text-(--ui-foreground)',
 };
 
 export function StatusPill(props: ParentProps<{ tone?: PillTone; class?: string }>) {
@@ -39,7 +39,7 @@ export function PageHeader(props: {
         <Show when={props.leading}>{props.leading}</Show>
         <div class="flex min-w-0 flex-col gap-1">
           <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">{props.title}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight">{props.title}</h1>
             <Show when={props.badge}>{props.badge}</Show>
           </div>
           <Show when={props.subtitle}>
@@ -67,7 +67,7 @@ export function EmptyState(props: {
     <div
       class={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface) px-6 py-10 text-center ${props.class ?? ''}`}
     >
-      <div class="flex size-12 items-center justify-center rounded-full bg-(--ui-muted) text-(--finn-forest)">
+      <div class="flex size-11 items-center justify-center rounded-full bg-(--ui-muted) text-(--ui-foreground)">
         {props.icon}
       </div>
       <div class="flex max-w-sm flex-col gap-1">
@@ -85,11 +85,11 @@ export function AppToastRegion() {
   return (
     <ToastRegion>
       {() => (
-        <Toast class="flex items-center gap-2.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3 text-sm shadow-lg">
+        <Toast class="flex items-center gap-2.5 rounded-xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3 text-sm shadow-md">
           <CheckCircleIcon class="hidden size-4 shrink-0 text-(--finn-positive) in-data-[type=success]:block" />
           <AlertCircleIcon class="hidden size-4 shrink-0 text-(--finn-danger) in-data-[type=error]:block" />
           <div class="flex min-w-0 flex-1 flex-col">
-            <ToastTitle class="font-semibold text-(--ui-foreground)" />
+            <ToastTitle class="font-medium text-(--ui-foreground)" />
             <ToastDescription class="text-xs text-(--ui-muted-foreground)" />
           </div>
         </Toast>

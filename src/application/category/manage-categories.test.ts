@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
+import { CategoryId } from '../../domain/category/category';
 import type { Category } from '../../domain/category/category';
 import { UserId } from '../../domain/user/user';
 import { makeInMemoryRepositories } from '../../infrastructure/repositories/in-memory';
@@ -197,6 +198,45 @@ describe('Categories', () => {
 
       yield* moveCategory(userId, pets.id, food.id);
       expect(named(repositories.categories, 'Pets').parentId).toBe(food.id);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('backfills newly added System categories for existing Users without duplicates', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      repositories.categories.push(
+        {
+          id: CategoryId.make('legacy-food'),
+          userId,
+          parentId: null,
+          name: 'Food & Drinks',
+          kind: 'expense',
+          system: true,
+          hidden: false,
+        },
+        {
+          id: CategoryId.make('custom-groceries'),
+          userId,
+          parentId: null,
+          name: 'Groceries',
+          kind: 'expense',
+          system: false,
+          hidden: false,
+        },
+      );
+
+      const [first, second] = yield* Effect.all([listCategories(userId), listCategories(userId)], {
+        concurrency: 'unbounded',
+      });
+
+      expect(first.length).toBe(second.length);
+      expect(first.filter((c) => c.name === 'Housing')).toHaveLength(1);
+      expect(first.filter((c) => c.name === 'Food & Drinks')).toHaveLength(1);
+      expect(first.filter((c) => c.name === 'Groceries')).toHaveLength(1);
+      expect(first.find((c) => c.name === 'Groceries')?.system).toBe(false);
+      expect(first.some((c) => c.name === 'Freelance' && c.kind === 'income' && c.system)).toBe(
+        true,
+      );
     }).pipe(Effect.provide(repositories.layer));
   });
 });
