@@ -3,6 +3,7 @@ import { Effect, Layer, Logger, Option } from 'effect';
 
 import { ExchangeRateFetchFailed } from '../../domain/exchange-rate/exchange-rate';
 import type { ExchangeRate } from '../../domain/exchange-rate/exchange-rate';
+import { makeFrankfurterExchangeRateSource } from '../../infrastructure/exchange-rate/frankfurter';
 import { makeInMemoryRepositories } from '../../infrastructure/repositories/in-memory';
 import { ExchangeRateSource } from './exchange-rate-ports';
 import {
@@ -33,6 +34,13 @@ const collectErrors = () => {
   ]);
   return { errors, layer };
 };
+
+const stalledFetch: typeof fetch = (_input, init) =>
+  new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => {
+      reject(init.signal?.reason ?? new Error('aborted'));
+    });
+  });
 
 describe('Exchange rates', () => {
   it.effect('stores the fetched rate once per date', () => {
@@ -105,4 +113,14 @@ describe('Exchange rates', () => {
       expect(refused._tag).toBe('NoExchangeRate');
     }).pipe(Effect.provide(repositories.layer));
   });
+
+  it.effect('aborts stalled upstream exchange rate fetches at the configured timeout', () =>
+    Effect.gen(function* () {
+      const source = yield* ExchangeRateSource;
+      const failed = yield* Effect.flip(source.fetchLatest());
+      expect(failed._tag).toBe('ExchangeRateFetchFailed');
+    }).pipe(
+      Effect.provide(makeFrankfurterExchangeRateSource({ timeoutMs: 25, fetch: stalledFetch })),
+    ),
+  );
 });

@@ -95,12 +95,22 @@ const postDue = Effect.fn('postDueSalary')(function* (salary: Salary, today: str
   }
 });
 
-// Run by the daily Cron Trigger for every User.
+const CRON_CONCURRENCY = 4;
+
+// Run by the daily Cron Trigger for every User with bounded concurrency and per-item isolation.
 export const postDueSalaries = Effect.fn('postDueSalaries')(function* (today: string) {
   const salaries = yield* SalaryRepository;
-  for (const salary of yield* salaries.listDue(addDays(today, 2))) {
-    yield* postDue(salary, today);
-  }
+  const due = yield* salaries.listDue(addDays(today, 2));
+  yield* Effect.forEach(
+    due,
+    (salary) =>
+      postDue(salary, today).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logError(`Failed posting salary ${salary.id}: ${String(cause)}`),
+        ),
+      ),
+    { concurrency: CRON_CONCURRENCY },
+  );
 });
 
 export const nextPayday = (salary: Salary) =>

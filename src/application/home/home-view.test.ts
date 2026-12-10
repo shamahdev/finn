@@ -78,7 +78,23 @@ describe('Home', () => {
         disbursedTo: null,
       });
 
+      repositories.resetReads();
       const home = yield* homeView(userId, today);
+
+      // Statement-count fence (ratstack query-design): each table is read at most once.
+      expect(repositories.reads).toEqual({
+        categories: 1,
+        budgets: 1,
+        settings: 1,
+        accounts: 1,
+        transactions: 1,
+        totalsByAccount: 1,
+        subscriptions: 1,
+        salaries: 1,
+        debts: 1,
+        exchangeRatesLatest: 1,
+        exchangeRatesOnOrBefore: 0,
+      });
 
       expect(home.totals.map((t) => [t.name, t.total])).toEqual(
         (yield* periodView(userId, undefined, today)).totals.map((t) => [

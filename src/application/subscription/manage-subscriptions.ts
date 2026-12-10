@@ -133,12 +133,22 @@ const postDue = Effect.fn('postDueSubscription')(function* (
   }
 });
 
-// Run by the daily Cron Trigger for every User.
+const CRON_CONCURRENCY = 4;
+
+// Run by the daily Cron Trigger for every User with bounded concurrency and per-item isolation.
 export const postDueSubscriptions = Effect.fn('postDueSubscriptions')(function* (today: string) {
   const subscriptions = yield* SubscriptionRepository;
-  for (const subscription of yield* subscriptions.listDue(today)) {
-    yield* postDue(subscription, today);
-  }
+  const due = yield* subscriptions.listDue(today);
+  yield* Effect.forEach(
+    due,
+    (subscription) =>
+      postDue(subscription, today).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logError(`Failed posting subscription ${subscription.id}: ${String(cause)}`),
+        ),
+      ),
+    { concurrency: CRON_CONCURRENCY },
+  );
 });
 
 export const listSubscriptions = Effect.fn('listSubscriptions')(function* (userId: UserId) {

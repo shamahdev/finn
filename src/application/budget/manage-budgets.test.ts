@@ -180,7 +180,11 @@ describe('Budgets', () => {
           note: 'Shirt',
         });
 
+        repositories.resetReads();
         const view = yield* budgetPeriodView(userId, '2026-12', '2026-12-05');
+
+        // Statement-count fence: single-currency budgets make zero per-date rate lookups.
+        expect(repositories.reads.exchangeRatesOnOrBefore).toBe(0);
 
         // Total budgeted = Food (1_000_000, not 1M+600k+500k) + Ride-hailing (400_000) = 1_400_000
         expect(view.totalBudgeted).toBe(1_400_000);

@@ -39,6 +39,20 @@ const removeFrom = <T extends { id: string }>(items: Array<T>, removed: T) => {
   );
 };
 
+const emptyReads = () => ({
+  categories: 0,
+  budgets: 0,
+  settings: 0,
+  accounts: 0,
+  transactions: 0,
+  totalsByAccount: 0,
+  subscriptions: 0,
+  salaries: 0,
+  debts: 0,
+  exchangeRatesLatest: 0,
+  exchangeRatesOnOrBefore: 0,
+});
+
 export const makeInMemoryRepositories = () => {
   const categories: Array<Category> = [];
   const settings = new Map<string, UserSettings>();
@@ -50,6 +64,9 @@ export const makeInMemoryRepositories = () => {
   const salaries: Array<Salary> = [];
   const debts: Array<DebtWithInstallments> = [];
   let nextId = 1;
+
+  const reads = emptyReads();
+  const resetReads = () => Object.assign(reads, emptyReads());
 
   const insertCategory = (added: NewCategory): Category => {
     const id = added.id ?? CategoryId.make(`category-${nextId++}`);
@@ -72,7 +89,11 @@ export const makeInMemoryRepositories = () => {
     Layer.succeed(CategoryRepository, {
       addAll: (added) => Effect.sync(() => void added.forEach(insertCategory)),
       add: (added) => Effect.sync(() => insertCategory(added)),
-      listFor: (userId) => Effect.sync(() => categories.filter((c) => c.userId === userId)),
+      listFor: (userId) =>
+        Effect.sync(() => {
+          reads.categories += 1;
+          return categories.filter((c) => c.userId === userId);
+        }),
       find: (userId, id) =>
         Effect.sync(() =>
           Option.fromNullishOr(categories.find((c) => c.userId === userId && c.id === id)),
@@ -92,11 +113,12 @@ export const makeInMemoryRepositories = () => {
     }),
     Layer.succeed(BudgetRepository, {
       listFor: (userId) =>
-        Effect.sync(() =>
-          budgets
+        Effect.sync(() => {
+          reads.budgets += 1;
+          return budgets
             .filter((b) => b.userId === userId)
-            .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom)),
-        ),
+            .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+        }),
       upsert: (entry) =>
         Effect.sync(() => {
           const existingIndex = budgets.findIndex(
@@ -122,7 +144,10 @@ export const makeInMemoryRepositories = () => {
     Layer.succeed(UserSettingsRepository, {
       save: (saved) => Effect.sync(() => void settings.set(saved.userId, saved)),
       get: (userId: UserId) =>
-        Effect.sync(() => settings.get(userId) ?? defaultUserSettings(userId)),
+        Effect.sync(() => {
+          reads.settings += 1;
+          return settings.get(userId) ?? defaultUserSettings(userId);
+        }),
     }),
     Layer.succeed(AccountRepository, {
       add: (added: NewAccount) =>
@@ -137,7 +162,11 @@ export const makeInMemoryRepositories = () => {
             accounts.push(added);
           }
         }),
-      listFor: (userId) => Effect.sync(() => accounts.filter((a) => a.userId === userId)),
+      listFor: (userId) =>
+        Effect.sync(() => {
+          reads.accounts += 1;
+          return accounts.filter((a) => a.userId === userId);
+        }),
       find: (userId, id) =>
         Effect.sync(() =>
           Option.fromNullishOr(accounts.find((a) => a.userId === userId && a.id === id)),
@@ -185,11 +214,12 @@ export const makeInMemoryRepositories = () => {
           ),
         ),
       listBetween: (userId, from, to) =>
-        Effect.sync(() =>
-          transactions
+        Effect.sync(() => {
+          reads.transactions += 1;
+          return transactions
             .filter((t) => t.userId === userId && t.date >= from && t.date <= to)
-            .sort((a, b) => b.date.localeCompare(a.date)),
-        ),
+            .sort((a, b) => b.date.localeCompare(a.date));
+        }),
       listForAccount: (accountId) =>
         Effect.sync(() =>
           transactions.filter(
@@ -198,7 +228,10 @@ export const makeInMemoryRepositories = () => {
           ),
         ),
       totalsByAccount: (userId) =>
-        Effect.sync(() => totalsByAccount(transactions.filter((t) => t.userId === userId))),
+        Effect.sync(() => {
+          reads.totalsByAccount += 1;
+          return totalsByAccount(transactions.filter((t) => t.userId === userId));
+        }),
       countInCategory: (categoryId) =>
         Effect.sync(
           () =>
@@ -236,7 +269,11 @@ export const makeInMemoryRepositories = () => {
         Effect.sync(() =>
           Option.fromNullishOr(subscriptions.find((s) => s.userId === userId && s.id === id)),
         ),
-      listFor: (userId) => Effect.sync(() => subscriptions.filter((s) => s.userId === userId)),
+      listFor: (userId) =>
+        Effect.sync(() => {
+          reads.subscriptions += 1;
+          return subscriptions.filter((s) => s.userId === userId);
+        }),
       listDue: (today) =>
         Effect.sync(() =>
           subscriptions.filter(
@@ -278,7 +315,11 @@ export const makeInMemoryRepositories = () => {
         Effect.sync(() =>
           Option.fromNullishOr(salaries.find((s) => s.userId === userId && s.id === id)),
         ),
-      listFor: (userId) => Effect.sync(() => salaries.filter((s) => s.userId === userId)),
+      listFor: (userId) =>
+        Effect.sync(() => {
+          reads.salaries += 1;
+          return salaries.filter((s) => s.userId === userId);
+        }),
       listDue: (today) =>
         Effect.sync(() =>
           salaries.filter(
@@ -313,7 +354,11 @@ export const makeInMemoryRepositories = () => {
             debts.find((d) => d.userId === userId && d.installments.some((i) => i.id === id)),
           ),
         ),
-      listFor: (userId) => Effect.sync(() => debts.filter((d) => d.userId === userId)),
+      listFor: (userId) =>
+        Effect.sync(() => {
+          reads.debts += 1;
+          return debts.filter((d) => d.userId === userId);
+        }),
       markPaid: (id, by) =>
         Effect.sync(() => {
           debts.forEach((debt, index) => {
@@ -332,17 +377,21 @@ export const makeInMemoryRepositories = () => {
           }
         }),
       latest: () =>
-        Effect.sync(() =>
-          Option.fromNullishOr([...exchangeRates].sort((a, b) => b.date.localeCompare(a.date))[0]),
-        ),
+        Effect.sync(() => {
+          reads.exchangeRatesLatest += 1;
+          return Option.fromNullishOr(
+            [...exchangeRates].sort((a, b) => b.date.localeCompare(a.date))[0],
+          );
+        }),
       onOrBefore: (day) =>
-        Effect.sync(() =>
-          Option.fromNullishOr(
+        Effect.sync(() => {
+          reads.exchangeRatesOnOrBefore += 1;
+          return Option.fromNullishOr(
             exchangeRates
               .filter((r) => r.date <= day)
               .sort((a, b) => b.date.localeCompare(a.date))[0],
-          ),
-        ),
+          );
+        }),
     }),
   );
 
@@ -356,6 +405,8 @@ export const makeInMemoryRepositories = () => {
     subscriptions,
     salaries,
     debts,
+    reads,
+    resetReads,
     insertTransaction,
     layer,
   };
