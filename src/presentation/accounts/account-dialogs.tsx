@@ -22,44 +22,82 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from '@ui-sdk/solid/segmented-control';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectGroupLabel,
-  SelectItem,
-  SelectItemIcon,
-  SelectTrigger,
-  SelectValue,
-  SelectValueIcon,
-} from '@ui-sdk/solid/select';
-import { For, Show } from 'solid-js';
+import { For, Show, createMemo } from 'solid-js';
 
 import {
   accountColorNames,
   accountColors,
   accountIconLabels,
   accountIcons,
+  accountPreset,
   accountPresets,
+  isAccountColor,
+  isAccountIcon,
 } from '../../domain/account/account-presets';
+import type { AccountPresetId } from '../../domain/account/account-presets';
 import { AccountBadge, AccountIconGlyph } from '../components/account-badge';
 import { DateField } from '../components/date-field';
 import { FormMessage } from '../components/form-message';
 import { FieldLabelWithHelp } from '../components/help-tooltip';
 import { CurrencyMoneyInput, MoneyInput } from '../components/money-input';
+import { TemplateCombobox } from '../components/template-combobox';
+import type { TemplateGroup } from '../components/template-combobox';
 import type { createAccountsViewModel } from './accounts.view-model';
 
-const presetGroups = [
-  { label: 'Banks', icon: 'bank' },
-  { label: 'E-wallets', icon: 'phone' },
-  { label: 'Cash', icon: 'cash' },
-].map((group) => ({
-  label: group.label,
-  items: accountPresets.filter((preset) => preset.icon === group.icon),
-}));
+const presetGroupMeta = [
+  { label: 'Banks', icon: 'bank', keywords: ['bank', 'banking'] },
+  { label: 'E-wallets', icon: 'phone', keywords: ['e-wallet', 'ewallet', 'wallet'] },
+  { label: 'Cash', icon: 'cash', keywords: ['cash', 'tunai'] },
+] as const;
+
+const presetTemplateGroups: ReadonlyArray<TemplateGroup<AccountPresetId>> = presetGroupMeta.map(
+  (group) => ({
+    label: group.label,
+    items: accountPresets
+      .filter((preset) => preset.icon === group.icon)
+      .map((preset) => ({
+        value: preset.id,
+        label: preset.name,
+        keywords: group.keywords,
+        renderIcon: () => (
+          <AccountBadge size="md" preset={preset.id} icon={preset.icon} color={preset.color} />
+        ),
+        renderSmallIcon: () => (
+          <AccountBadge size="sm" preset={preset.id} icon={preset.icon} color={preset.color} />
+        ),
+      })),
+  }),
+);
+
+const presetCategoryLabel = (icon: string) =>
+  icon === 'bank' ? 'Bank' : icon === 'phone' ? 'E-wallet' : 'Cash';
 
 export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsViewModel> }) {
   const vm = () => props.vm;
+
+  const preview = createMemo(() => {
+    if (vm().lookMode() === 'preset') {
+      const id = vm().selectedPreset();
+      if (!id) {
+        return null;
+      }
+      const preset = accountPreset(id);
+      return {
+        preset: id,
+        name: preset.name,
+        subtitle: presetCategoryLabel(preset.icon),
+        icon: preset.icon,
+        color: preset.color,
+      };
+    }
+    return {
+      preset: null,
+      name: vm().customName().trim() || 'Custom account',
+      subtitle: 'Custom account',
+      icon: vm().customIcon(),
+      color: vm().customColor(),
+    };
+  });
 
   return (
     <>
@@ -88,6 +126,48 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
               })()}
               fallback={
                 <>
+                  <div class="flex items-center justify-between gap-3 rounded-xl border border-(--ui-border) bg-(--ui-background) px-3.5 py-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                      <Show
+                        when={preview()}
+                        fallback={
+                          <span
+                            aria-hidden="true"
+                            class="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed border-(--ui-input) bg-(--ui-surface) text-(--ui-muted-foreground)"
+                          >
+                            <AccountIconGlyph icon="bank" class="size-4" />
+                          </span>
+                        }
+                      >
+                        {(item) => (
+                          <AccountBadge
+                            preset={item().preset}
+                            icon={item().icon}
+                            color={item().color}
+                          />
+                        )}
+                      </Show>
+                      <div class="flex min-w-0 flex-col">
+                        <span
+                          class={`truncate text-sm font-semibold ${
+                            preview() &&
+                            (vm().lookMode() === 'preset' || vm().customName().trim().length > 0)
+                              ? 'text-(--ui-foreground)'
+                              : 'text-(--ui-muted-foreground)'
+                          }`}
+                        >
+                          {preview()?.name ?? 'Choose an institution'}
+                        </span>
+                        <span class="text-xs text-(--ui-muted-foreground)">
+                          {preview()?.subtitle ?? 'Search banks, e-wallets, or cash below'}
+                        </span>
+                      </div>
+                    </div>
+                    <span class="shrink-0 rounded-full bg-(--ui-muted) px-2 py-0.5 text-[11px] font-medium text-(--ui-muted-foreground)">
+                      {vm().currency()}
+                    </span>
+                  </div>
+
                   <SegmentedControl
                     aria-label="Account type"
                     value={vm().lookMode()}
@@ -108,9 +188,8 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                             required
                             maxlength={50}
                             placeholder="e.g. Emergency Fund"
-                            defaultValue={
-                              vm().editedAccount()?.preset ? '' : vm().editedAccount()?.name
-                            }
+                            value={vm().customName()}
+                            onInput={(event) => vm().setCustomName(event.currentTarget.value)}
                           />
                           <FieldError match="valueMissing">Enter a name.</FieldError>
                         </Field>
@@ -119,7 +198,12 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                           <RadioGroup
                             name="icon"
                             required
-                            defaultValue={vm().editedAccount()?.icon ?? 'wallet'}
+                            value={vm().customIcon()}
+                            onValueChange={(next) => {
+                              if (next && isAccountIcon(next)) {
+                                vm().setCustomIcon(next);
+                              }
+                            }}
                             class="flex-row flex-wrap gap-2"
                           >
                             <For each={accountIcons}>
@@ -140,10 +224,12 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                           <RadioGroup
                             name="color"
                             required
-                            defaultValue={
-                              accountColors.find((c) => c === vm().editedAccount()?.color) ??
-                              accountColors[0]
-                            }
+                            value={vm().customColor()}
+                            onValueChange={(next) => {
+                              if (next && isAccountColor(next)) {
+                                vm().setCustomColor(next);
+                              }
+                            }}
                             class="flex-row flex-wrap gap-2"
                           >
                             <For each={accountColors}>
@@ -161,43 +247,21 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                       </>
                     }
                   >
-                    <Field>
+                    <Field name="preset">
                       <FieldLabel>Institution</FieldLabel>
-                      <Select
+                      <TemplateCombobox
                         name="preset"
                         required
-                        placeholder="Choose bank, e-wallet or cash"
-                        defaultValue={vm().editedAccount()?.preset ?? undefined}
-                      >
-                        <SelectTrigger aria-label="Bank, e-wallet or cash" class="w-full">
-                          <SelectValueIcon />
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <For each={presetGroups}>
-                            {(group) => (
-                              <SelectGroup>
-                                <SelectGroupLabel>{group.label}</SelectGroupLabel>
-                                <For each={group.items}>
-                                  {(preset) => (
-                                    <SelectItem value={preset.id}>
-                                      <SelectItemIcon>
-                                        <AccountBadge
-                                          size="sm"
-                                          preset={preset.id}
-                                          icon={preset.icon}
-                                          color={preset.color}
-                                        />
-                                      </SelectItemIcon>
-                                      {preset.name}
-                                    </SelectItem>
-                                  )}
-                                </For>
-                              </SelectGroup>
-                            )}
-                          </For>
-                        </SelectContent>
-                      </Select>
+                        groups={presetTemplateGroups}
+                        value={vm().selectedPreset()}
+                        onValueChange={(next) => vm().setSelectedPreset(next)}
+                        placeholder="Search bank, e-wallet, or cash..."
+                        triggerLabel="Show banks, e-wallets, and cash"
+                        emptyTitle="No matching institution."
+                        emptyActionLabel={(q) => `Use "${q}" as custom account`}
+                        onEmptyAction={(name) => vm().switchToCustomWithName(name)}
+                      />
+                      <FieldError match="valueMissing">Choose an institution.</FieldError>
                     </Field>
                   </Show>
                 </>
@@ -232,7 +296,7 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                 class="h-9 rounded-full px-4"
                 disabled={vm().pending()}
               >
-                Save
+                {vm().editedAccount() ? 'Save changes' : 'Add account'}
               </Button>
             </div>
           </form>

@@ -4,10 +4,16 @@ import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
 import {
+  accountColors,
   isAccountColor,
   isAccountIcon,
   isAccountPresetId,
   isLastActiveCashAccount,
+} from '../../domain/account/account-presets';
+import type {
+  AccountColor,
+  AccountIcon,
+  AccountPresetId,
 } from '../../domain/account/account-presets';
 import type { Currency } from '../../domain/money/amounts';
 import { todayIn } from '../../domain/period/period';
@@ -27,17 +33,30 @@ type AccountsPage = Awaited<ReturnType<typeof getAccountsPage>>;
 export type AccountView = AccountsPage['accounts'][number];
 export type LookMode = 'preset' | 'custom';
 
-const readLook = (data: FormData, mode: LookMode) => {
-  const preset = String(data.get('preset'));
-  const icon = String(data.get('icon'));
-  const color = String(data.get('color'));
-  if (mode === 'preset' && isAccountPresetId(preset)) {
-    return { preset };
+const readLook = (
+  data: FormData,
+  mode: LookMode,
+  selectedPreset: AccountPresetId | null,
+  customIcon: AccountIcon,
+  customColor: AccountColor,
+) => {
+  if (mode === 'preset') {
+    const rawPreset = String(data.get('preset') ?? '');
+    const preset = isAccountPresetId(rawPreset) ? rawPreset : selectedPreset;
+    if (preset) {
+      return { preset };
+    }
+    return null;
   }
-  if (mode === 'custom' && isAccountIcon(icon) && isAccountColor(color)) {
-    return { name: String(data.get('name')).trim(), icon, color };
+  const rawIcon = String(data.get('icon') ?? '');
+  const rawColor = String(data.get('color') ?? '');
+  const icon = isAccountIcon(rawIcon) ? rawIcon : customIcon;
+  const color = isAccountColor(rawColor) ? rawColor : customColor;
+  const name = String(data.get('name') ?? '').trim();
+  if (!name) {
+    return null;
   }
-  throw new Error(`The form has no valid ${mode} Account look.`);
+  return { name, icon, color };
 };
 
 const today = () => todayIn('Asia/Jakarta');
@@ -49,6 +68,10 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
   const [removing, setRemoving] = createSignal<AccountView | null>(null);
   const [adjusting, setAdjusting] = createSignal<AccountView | null>(null);
   const [lookMode, setLookMode] = createSignal<LookMode>('preset');
+  const [selectedPreset, setSelectedPreset] = createSignal<AccountPresetId | null>(null);
+  const [customName, setCustomName] = createSignal('');
+  const [customIcon, setCustomIcon] = createSignal<AccountIcon>('wallet');
+  const [customColor, setCustomColor] = createSignal<AccountColor>(accountColors[0]);
   const [currency, setCurrency] = createSignal<Currency>('IDR');
 
   const refresh = (message: string) => (result: { ok: boolean }) => {
@@ -71,18 +94,37 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
   };
 
   const openAdd = () => {
+    action.clear();
     setLookMode('preset');
+    setSelectedPreset(null);
+    setCustomName('');
+    setCustomIcon('wallet');
+    setCustomColor(accountColors[0]);
     setCurrency(page().defaultCurrency);
     setEditing('new');
   };
 
   const openEdit = (account: AccountView) => {
-    setLookMode(account.preset ? 'preset' : 'custom');
+    action.clear();
+    const preset = account.preset && isAccountPresetId(account.preset) ? account.preset : null;
+    setLookMode(preset ? 'preset' : 'custom');
+    setSelectedPreset(preset);
+    setCustomName(preset ? '' : account.name);
+    setCustomIcon(account.icon);
+    setCustomColor(accountColors.find((c) => c === account.color) ?? accountColors[0]);
     setCurrency(account.currency);
     setEditing(account);
   };
 
-  const closeEdit = () => setEditing(null);
+  const closeEdit = () => {
+    action.clear();
+    setEditing(null);
+  };
+
+  const switchToCustomWithName = (name: string) => {
+    setCustomName(name);
+    setLookMode('custom');
+  };
 
   const save = (form: HTMLFormElement) => {
     const data = new FormData(form);
@@ -90,7 +132,20 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     const look =
       edited && isProtectedCash(edited)
         ? ({ preset: 'cash' } as const)
-        : readLook(data, lookMode());
+        : readLook(data, lookMode(), selectedPreset(), customIcon(), customColor());
+    if (!look) {
+      return action.run(
+        () =>
+          Promise.resolve({
+            ok: false as const,
+            message:
+              lookMode() === 'preset'
+                ? 'Choose a bank, e-wallet, or cash.'
+                : 'Enter an account name.',
+          }),
+        () => {},
+      );
+    }
     const startingBalance = readMinorUnits(data, 'startingBalance', currency());
     return action.run(
       () =>
@@ -157,6 +212,15 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     editedAccount,
     lookMode,
     setLookMode,
+    selectedPreset,
+    setSelectedPreset,
+    customName,
+    setCustomName,
+    customIcon,
+    setCustomIcon,
+    customColor,
+    setCustomColor,
+    switchToCustomWithName,
     currency,
     setCurrency,
     openAdd,

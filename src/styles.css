@@ -113,20 +113,22 @@ button:not(:disabled) {
   font-weight: 500;
 }
 
-[data-slot='button'][data-variant='solid']:not([data-disabled]):hover {
-  background: #302f2a;
-  border-color: #302f2a;
-}
-
 [data-slot='button'][data-variant='ghost'] {
   background: transparent;
   border-color: transparent;
   color: var(--ui-muted-foreground);
 }
 
-[data-slot='button'][data-variant='ghost']:not([data-disabled]):hover {
-  background: var(--ui-muted);
-  color: var(--ui-foreground);
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='button'][data-variant='solid']:not([data-disabled]):hover {
+    background: #302f2a;
+    border-color: #302f2a;
+  }
+
+  [data-slot='button'][data-variant='ghost']:not([data-disabled]):hover {
+    background: var(--ui-muted);
+    color: var(--ui-foreground);
+  }
 }
 
 [data-slot='select-trigger'] [data-slot='select-value'] {
@@ -140,6 +142,7 @@ button:not(:disabled) {
 
 @layer components {
   [data-slot='input'],
+  [data-slot='combobox-input'],
   [data-slot='select-trigger'],
   [data-slot='number-input-control'],
   [data-slot='password-input-control'],
@@ -198,9 +201,9 @@ button,
 ) {
   transition:
     transform 120ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
-    color 140ms var(--ease-out);
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 :is(
@@ -211,7 +214,8 @@ button,
     [data-slot='drawer-close'],
     [data-slot='segmented-control-item'],
     [data-slot='tabs-tab'],
-    [data-slot='toolbar-button']
+    [data-slot='toolbar-button'],
+    [data-slot='menu-trigger']
   ):not([data-disabled]):active {
   transform: scale(0.98);
 }
@@ -228,7 +232,10 @@ button,
     [data-slot='toolbar-button'],
     [data-slot='menu-trigger']
   ) {
-    transition: none;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
   }
 
   :is(
@@ -239,7 +246,8 @@ button,
       [data-slot='drawer-close'],
       [data-slot='segmented-control-item'],
       [data-slot='tabs-tab'],
-      [data-slot='toolbar-button']
+      [data-slot='toolbar-button'],
+      [data-slot='menu-trigger']
     ):not([data-disabled]):active {
     transform: none;
   }
@@ -264,7 +272,8 @@ button,
 }
 
 [data-slot='menu-content'],
-[data-slot='select-content'] {
+[data-slot='select-content'],
+[data-slot='combobox-content'] {
   border-radius: 0.75rem;
   border-color: var(--ui-border);
 }
@@ -278,6 +287,7 @@ button,
   textarea,
   select,
   [data-slot='input'],
+  [data-slot='combobox-input'],
   [data-slot='textarea'],
   [data-slot='command-input'],
   [data-slot='number-input-control'],
@@ -288,6 +298,7 @@ button,
 
   :is(
     [data-slot='input'],
+    [data-slot='combobox-input'],
     [data-slot='number-input-control'],
     [data-slot='password-input-control'],
     [data-slot='date-picker-input'],
