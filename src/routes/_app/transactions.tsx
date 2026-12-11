@@ -39,7 +39,7 @@ import {
   SelectValue,
   SelectValueIcon,
 } from '@ui-sdk/solid/select';
-import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
+import { Tabs, TabsList, TabsPanel, TabsTab, TabsTabIcon } from '@ui-sdk/solid/tabs';
 import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 
@@ -292,6 +292,80 @@ function Transactions() {
   );
 
   const canTransfer = () => vm.activeAccountCount() >= 2;
+  const showTransferEmpty = () =>
+    vm.kind() === 'transfer' && !canTransfer() && !vm.editedTransaction();
+
+  const renderAccountSelect = (
+    label: string,
+    value: () => string | null,
+    onChange: (next: string | null) => void,
+  ) => (
+    <Field>
+      <FieldLabel>{label}</FieldLabel>
+      <Select required value={value()} onValueChange={onChange}>
+        <SelectTrigger class="w-full">
+          <SelectValueIcon />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <For each={vm.accountChoices()}>
+            {(account) => (
+              <SelectItem value={account.id}>
+                <SelectItemIcon>
+                  <AccountBadge
+                    size="sm"
+                    preset={account.preset}
+                    icon={account.icon}
+                    color={account.color}
+                  />
+                </SelectItemIcon>
+                {account.name} ({account.currency})
+              </SelectItem>
+            )}
+          </For>
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+
+  const renderAmountField = (label: string) => (
+    <Field>
+      <FieldLabel>{label}</FieldLabel>
+      <Show when={vm.currencyOf(vm.accountId())} keyed>
+        {(currency) => (
+          <MoneyInput
+            name="amount"
+            required
+            min={0}
+            currency={currency}
+            defaultMinorUnits={vm.amount() ?? vm.editedTransaction()?.amount}
+            onMinorUnitsChange={vm.setAmount}
+          />
+        )}
+      </Show>
+      <FieldError match="valueMissing">Enter an amount.</FieldError>
+    </Field>
+  );
+
+  const renderCategoryField = (kind: 'expense' | 'income') => (
+    <Field>
+      <FieldLabel>Category</FieldLabel>
+      <CategorySelect
+        categories={page().categories}
+        kind={kind}
+        name="categoryId"
+        required
+        placeholder="Choose one"
+        defaultValue={(() => {
+          const edited = vm.editedTransaction();
+          return edited && 'categoryId' in edited && edited.kind === kind
+            ? edited.categoryId
+            : undefined;
+        })()}
+      />
+      <FieldError match="valueMissing">Choose a Category.</FieldError>
+    </Field>
+  );
 
   return (
     <div class="flex flex-col gap-6">
@@ -690,206 +764,149 @@ function Transactions() {
                 </Field>
               }
             >
-              <SegmentedControl
-                aria-label="Transaction kind"
+              <Tabs
                 value={vm.kind()}
-                disabled={vm.editedTransaction() !== null}
-                onValueChange={(next) => next && vm.setKind(next)}
+                onValueChange={(next) => {
+                  const parsed = parseNewKind(next);
+                  if (parsed && !vm.editedTransaction()) {
+                    vm.setKind(parsed);
+                  }
+                }}
               >
-                <SegmentedControlIndicator />
-                <SegmentedControlItem value="expense">Expense</SegmentedControlItem>
-                <SegmentedControlItem value="income">Income</SegmentedControlItem>
-                <SegmentedControlItem value="transfer">Transfer</SegmentedControlItem>
-              </SegmentedControl>
-
-              <Show
-                when={!(vm.kind() === 'transfer' && !canTransfer() && !vm.editedTransaction())}
-                fallback={
-                  <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-background) p-4 text-sm">
-                    <p class="font-medium text-(--ui-foreground)">
-                      Add a second Account to record a Transfer.
-                    </p>
-                    <p class="text-xs text-(--ui-muted-foreground)">
-                      Transfers move money between two of your Accounts without counting as income
-                      or spending.
-                    </p>
-                    <div>
-                      <Link
-                        to="/"
-                        search={{ newAccount: '1' }}
-                        onClick={() => vm.closeEdit()}
-                        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-(--ui-primary) px-4 text-xs font-medium text-(--ui-primary-foreground) no-underline hover:opacity-90"
-                      >
-                        <PlusIcon class="size-3.5" />
-                        Add account
-                      </Link>
-                    </div>
-                  </div>
-                }
-              >
-                <Field>
-                  <FieldLabel>{vm.kind() === 'transfer' ? 'From' : 'Account'}</FieldLabel>
-                  <Select
-                    required
-                    value={vm.accountId()}
-                    onValueChange={(next) => vm.setAccountId(next)}
+                <TabsList aria-label="Transaction kind" class="grid w-full grid-cols-3">
+                  <TabsTab
+                    value="expense"
+                    disabled={vm.editedTransaction() !== null && vm.kind() !== 'expense'}
+                    class="justify-center"
                   >
-                    <SelectTrigger class="w-full">
-                      <SelectValueIcon />
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <For each={vm.accountChoices()}>
-                        {(account) => (
-                          <SelectItem value={account.id}>
-                            <SelectItemIcon>
-                              <AccountBadge
-                                size="sm"
-                                preset={account.preset}
-                                icon={account.icon}
-                                color={account.color}
-                              />
-                            </SelectItemIcon>
-                            {account.name} ({account.currency})
-                          </SelectItem>
-                        )}
-                      </For>
-                    </SelectContent>
-                  </Select>
-                </Field>
+                    <TabsTabIcon>
+                      <ArrowUpRightIcon class="size-3.5" />
+                    </TabsTabIcon>
+                    Expense
+                  </TabsTab>
+                  <TabsTab
+                    value="income"
+                    disabled={vm.editedTransaction() !== null && vm.kind() !== 'income'}
+                    class="justify-center"
+                  >
+                    <TabsTabIcon>
+                      <ArrowDownLeftIcon class="size-3.5" />
+                    </TabsTabIcon>
+                    Income
+                  </TabsTab>
+                  <TabsTab
+                    value="transfer"
+                    disabled={vm.editedTransaction() !== null && vm.kind() !== 'transfer'}
+                    class="justify-center"
+                  >
+                    <TabsTabIcon>
+                      <ArrowLeftRightIcon class="size-3.5" />
+                    </TabsTabIcon>
+                    Transfer
+                  </TabsTab>
+                </TabsList>
 
-                <Show
-                  when={vm.kind() === 'transfer'}
-                  fallback={
+                <TabsPanel value="expense" class="flex flex-col gap-4 pt-4">
+                  {renderAccountSelect('Account', vm.accountId, vm.setAccountId)}
+                  {renderCategoryField('expense')}
+                  {renderAmountField('Amount')}
+                </TabsPanel>
+
+                <TabsPanel value="income" class="flex flex-col gap-4 pt-4">
+                  {renderAccountSelect('Account', vm.accountId, vm.setAccountId)}
+                  {renderCategoryField('income')}
+                  {renderAmountField('Amount')}
+                </TabsPanel>
+
+                <TabsPanel value="transfer" class="flex flex-col gap-4 pt-4">
+                  <Show
+                    when={canTransfer() || vm.editedTransaction()}
+                    fallback={
+                      <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-background) p-4 text-sm">
+                        <p class="font-medium text-(--ui-foreground)">
+                          Add a second Account to record a Transfer.
+                        </p>
+                        <p class="text-xs text-(--ui-muted-foreground)">
+                          Transfers move money between two of your Accounts without counting as
+                          income or spending.
+                        </p>
+                        <div>
+                          <Link
+                            to="/"
+                            search={{ newAccount: '1' }}
+                            onClick={() => vm.closeEdit()}
+                            class="inline-flex h-9 items-center gap-1.5 rounded-full bg-(--ui-primary) px-4 text-xs font-medium text-(--ui-primary-foreground) no-underline hover:opacity-90"
+                          >
+                            <PlusIcon class="size-3.5" />
+                            Add account
+                          </Link>
+                        </div>
+                      </div>
+                    }
+                  >
+                    {renderAccountSelect('From', vm.accountId, vm.setAccountId)}
+                    {renderAccountSelect('To', vm.toAccountId, vm.setToAccountId)}
+                    {renderAmountField('Amount sent')}
+
+                    <Show when={vm.crossCurrency()}>
+                      <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-background) p-3.5">
+                        <Show when={page().rate}>
+                          {(rate) => (
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                              <span class="font-medium text-(--ui-muted-foreground)">
+                                Live Exchange rate
+                              </span>
+                              <span class="font-semibold text-(--ui-foreground) tabular-nums">
+                                US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}
+                              </span>
+                            </div>
+                          )}
+                        </Show>
+                        <Field>
+                          <FieldLabelWithHelp
+                            label="Amount received"
+                            help="Prefilled from the latest Exchange rate. Change it to match what the bank paid."
+                          />
+                          <Show when={vm.receivedDefault()} keyed>
+                            {(received) => (
+                              <MoneyInput
+                                name="toAmount"
+                                required
+                                min={0}
+                                currency={received.currency}
+                                defaultMinorUnits={received.amount}
+                              />
+                            )}
+                          </Show>
+                          <FieldError match="valueMissing">Enter the amount received.</FieldError>
+                        </Field>
+                      </div>
+                    </Show>
+
                     <Field>
-                      <FieldLabel>Category</FieldLabel>
-                      <Show when={vm.kind()} keyed>
-                        {(kind) => (
-                          <CategorySelect
-                            categories={page().categories}
-                            kind={kind === 'income' ? 'income' : 'expense'}
-                            name="categoryId"
-                            required
-                            placeholder="Choose one"
-                            defaultValue={(() => {
+                      <FieldLabelWithHelp
+                        label="Fee"
+                        help="Recorded as an Expense in Admin Fees on the sending Account."
+                      />
+                      <Show when={vm.currencyOf(vm.accountId())} keyed>
+                        {(currency) => (
+                          <MoneyInput
+                            name="fee"
+                            min={0}
+                            currency={currency}
+                            defaultMinorUnits={(() => {
                               const edited = vm.editedTransaction();
-                              return edited && 'categoryId' in edited
-                                ? edited.categoryId
-                                : undefined;
+                              return edited ? vm.feeOf(edited) : 0;
                             })()}
                           />
                         )}
                       </Show>
-                      <FieldError match="valueMissing">Choose a Category.</FieldError>
                     </Field>
-                  }
-                >
-                  <Field>
-                    <FieldLabel>To</FieldLabel>
-                    <Select
-                      required
-                      value={vm.toAccountId()}
-                      onValueChange={(next) => vm.setToAccountId(next)}
-                    >
-                      <SelectTrigger class="w-full">
-                        <SelectValueIcon />
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <For each={vm.accountChoices()}>
-                          {(account) => (
-                            <SelectItem value={account.id}>
-                              <SelectItemIcon>
-                                <AccountBadge
-                                  size="sm"
-                                  preset={account.preset}
-                                  icon={account.icon}
-                                  color={account.color}
-                                />
-                              </SelectItemIcon>
-                              {account.name} ({account.currency})
-                            </SelectItem>
-                          )}
-                        </For>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </Show>
-
-                <Field>
-                  <FieldLabel>{vm.kind() === 'transfer' ? 'Amount sent' : 'Amount'}</FieldLabel>
-                  <Show when={vm.currencyOf(vm.accountId())} keyed>
-                    {(currency) => (
-                      <MoneyInput
-                        name="amount"
-                        required
-                        min={0}
-                        currency={currency}
-                        defaultMinorUnits={vm.editedTransaction()?.amount}
-                        onMinorUnitsChange={vm.setAmount}
-                      />
-                    )}
                   </Show>
-                  <FieldError match="valueMissing">Enter an amount.</FieldError>
-                </Field>
+                </TabsPanel>
+              </Tabs>
 
-                <Show when={vm.crossCurrency()}>
-                  <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-background) p-3.5">
-                    <Show when={page().rate}>
-                      {(rate) => (
-                        <div class="flex items-center justify-between gap-2 text-xs">
-                          <span class="font-medium text-(--ui-muted-foreground)">
-                            Live Exchange rate
-                          </span>
-                          <span class="font-semibold text-(--ui-foreground) tabular-nums">
-                            US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}
-                          </span>
-                        </div>
-                      )}
-                    </Show>
-                    <Field>
-                      <FieldLabelWithHelp
-                        label="Amount received"
-                        help="Prefilled from the latest Exchange rate. Change it to match what the bank paid."
-                      />
-                      <Show when={vm.receivedDefault()} keyed>
-                        {(received) => (
-                          <MoneyInput
-                            name="toAmount"
-                            required
-                            min={0}
-                            currency={received.currency}
-                            defaultMinorUnits={received.amount}
-                          />
-                        )}
-                      </Show>
-                      <FieldError match="valueMissing">Enter the amount received.</FieldError>
-                    </Field>
-                  </div>
-                </Show>
-
-                <Show when={vm.kind() === 'transfer'}>
-                  <Field>
-                    <FieldLabelWithHelp
-                      label="Fee"
-                      help="Recorded as an Expense in Admin Fees on the sending Account."
-                    />
-                    <Show when={vm.currencyOf(vm.accountId())} keyed>
-                      {(currency) => (
-                        <MoneyInput
-                          name="fee"
-                          min={0}
-                          currency={currency}
-                          defaultMinorUnits={(() => {
-                            const edited = vm.editedTransaction();
-                            return edited ? vm.feeOf(edited) : 0;
-                          })()}
-                        />
-                      )}
-                    </Show>
-                  </Field>
-                </Show>
-
+              <Show when={!showTransferEmpty()}>
                 <DateField
                   name="date"
                   label="Date"

@@ -266,7 +266,7 @@ function Home() {
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div class="flex flex-wrap items-center gap-2">
           <Button
             data-variant="solid"
             class="h-9 rounded-full px-4 text-sm"
@@ -277,32 +277,8 @@ function Home() {
               })
             }
           >
-            <ArrowUpRightIcon class="size-4" />
-            Record expense
-          </Button>
-          <Button
-            class="h-9 rounded-full border-(--ui-border) bg-(--ui-surface) px-4 text-sm font-medium text-(--ui-foreground) hover:bg-(--ui-muted)"
-            onClick={() =>
-              void navigate({
-                to: '/transactions',
-                search: { period: undefined, new: 'income' },
-              })
-            }
-          >
-            <ArrowDownLeftIcon class="size-4" />
-            Add income
-          </Button>
-          <Button
-            class="h-9 rounded-full border-(--ui-border) bg-(--ui-surface) px-4 text-sm font-medium text-(--ui-foreground) hover:bg-(--ui-muted)"
-            onClick={() =>
-              void navigate({
-                to: '/transactions',
-                search: { period: undefined, new: 'transfer' },
-              })
-            }
-          >
-            <ArrowLeftRightIcon class="size-4" />
-            Transfer
+            <PlusIcon class="size-4" />
+            Record transaction
           </Button>
           <Button
             class="h-9 rounded-full border-(--ui-border) bg-(--ui-surface) px-4 text-sm font-medium text-(--ui-foreground) hover:bg-(--ui-muted)"
