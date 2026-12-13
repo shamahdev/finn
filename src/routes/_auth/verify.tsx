@@ -1,8 +1,8 @@
-import { createFileRoute, redirect } from '@tanstack/solid-router';
+import { Link, createFileRoute, redirect } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError } from '@ui-sdk/solid/field';
 import { OTPInput, OTPInputGroup, OTPInputSlot } from '@ui-sdk/solid/otp-input';
-import { For } from 'solid-js';
+import { For, createEffect, createSignal } from 'solid-js';
 
 import { createVerifyViewModel } from '../../presentation/auth/verify.view-model';
 import { FormMessage } from '../../presentation/components/form-message';
@@ -27,6 +27,25 @@ function Verify() {
     () => search().email,
     () => search().mode,
   );
+  const [cooldown, setCooldown] = createSignal(0);
+
+  createEffect(
+    () => cooldown() > 0,
+    (active) => {
+      if (!active) {
+        return;
+      }
+      const id = setInterval(() => {
+        setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+      }, 1000);
+      return () => clearInterval(id);
+    },
+  );
+
+  const handleResend = () => {
+    setCooldown(30);
+    void vm.resend();
+  };
 
   return (
     <>
@@ -45,7 +64,7 @@ function Verify() {
         }}
       >
         <Field>
-          <OTPInput name="otp" maxLength={6} aria-label="Verification code" required>
+          <OTPInput name="otp" maxLength={6} aria-label="Verification code" autofocus required>
             <OTPInputGroup>
               <For each={[0, 1, 2, 3, 4, 5]}>{(index) => <OTPInputSlot index={index} />}</For>
             </OTPInputGroup>
@@ -60,12 +79,23 @@ function Verify() {
           class="h-10 rounded-full"
           disabled={vm.pending()}
         >
-          {vm.submitLabel()}
+          {vm.pending() ? 'Verifying...' : vm.submitLabel()}
         </Button>
-        <Button class="h-10 rounded-full" disabled={vm.pending()} onClick={() => vm.resend()}>
-          Send a new code
+        <Button
+          type="button"
+          class="h-10 rounded-full"
+          disabled={vm.pending() || cooldown() > 0}
+          onClick={handleResend}
+        >
+          {cooldown() > 0 ? `Send a new code (${cooldown()}s)` : 'Send a new code'}
         </Button>
       </form>
+      <p class="text-center text-sm text-(--ui-muted-foreground)">
+        Wrong email?{' '}
+        <Link to="/sign-in" class="font-medium text-(--ui-foreground) underline">
+          Change email
+        </Link>
+      </p>
     </>
   );
 }

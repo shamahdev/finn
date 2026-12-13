@@ -231,6 +231,7 @@ function BudgetsPage() {
 
   const [selectedCategoryId, setSelectedCategoryId] = createSignal('');
   const [selectedCurrency, setSelectedCurrency] = createSignal<Currency>('IDR');
+  const [categoryError, setCategoryError] = createSignal('');
 
   createEffect(
     () => vm.editor(),
@@ -238,6 +239,7 @@ function BudgetsPage() {
       if (ed) {
         setSelectedCategoryId(ed.categoryId);
         setSelectedCurrency(ed.currency);
+        setCategoryError('');
       }
     },
   );
@@ -245,8 +247,10 @@ function BudgetsPage() {
   const handleSave = (form: HTMLFormElement) => {
     const categoryId = selectedCategoryId();
     if (!categoryId) {
+      setCategoryError('Choose an expense category.');
       return;
     }
+    setCategoryError('');
     const currency = selectedCurrency();
     const amount = readMinorUnits(new FormData(form), 'amount', currency);
     void vm.submitBudget({
@@ -260,6 +264,15 @@ function BudgetsPage() {
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
+        leading={
+          <Link
+            to="/"
+            aria-label="Back to home"
+            class="inline-flex size-9 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-surface) text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) md:hidden"
+          >
+            <ChevronLeftIcon class="size-4" />
+          </Link>
+        }
         title="Budgets"
         badge={
           <Show when={view().isPastPeriod}>
@@ -312,98 +325,103 @@ function BudgetsPage() {
 
       <FormMessage error={vm.editor() || vm.removing() ? '' : vm.error()} />
 
-      <section
-        aria-labelledby="budget-summary-heading"
-        class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
-      >
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="budget-summary-heading" class="text-base font-semibold">
-            Period overview
-          </h2>
-          <Link
-            to="/settings"
-            search={{ tab: 'profile' }}
-            class="text-xs font-medium text-(--ui-muted-foreground) underline underline-offset-4 hover:text-(--ui-foreground)"
-          >
-            Warning at {view().warningThreshold}%
-          </Link>
-        </div>
-
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
-            <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
-            <span class="text-lg font-semibold tabular-nums">
-              {view().totalBudgeted === null
-                ? 'Unavailable'
-                : formatMoney(view().totalBudgeted ?? 0, view().defaultCurrency)}
-            </span>
-          </div>
-          <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
-            <span class="text-xs text-(--ui-muted-foreground)">Spent in budgeted</span>
-            <span class="text-lg font-semibold tabular-nums">
-              {view().totalSpent === null
-                ? 'Unavailable'
-                : formatMoney(view().totalSpent ?? 0, view().defaultCurrency)}
-            </span>
-          </div>
-          <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
-            <span class="text-xs text-(--ui-muted-foreground)">Remaining</span>
-            <span
-              class={`text-lg font-semibold tabular-nums ${
-                (view().totalRemaining ?? 0) < 0 ? 'text-(--finn-danger)' : 'text-(--finn-positive)'
-              }`}
+      <Show when={view().branches.length > 0}>
+        <section
+          aria-labelledby="budget-summary-heading"
+          class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+        >
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="budget-summary-heading" class="text-base font-semibold">
+              Period overview
+            </h2>
+            <Link
+              to="/settings"
+              search={{ tab: 'profile' }}
+              hash="warning-threshold"
+              class="text-xs font-medium text-(--ui-muted-foreground) underline underline-offset-4 hover:text-(--ui-foreground)"
             >
-              {view().totalRemaining === null
-                ? 'Unavailable'
-                : formatMoney(view().totalRemaining ?? 0, view().defaultCurrency)}
-            </span>
+              Warning at {view().warningThreshold}%
+            </Link>
           </div>
-          <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-muted)/70 px-4 py-3">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">
-              {view().isCurrentPeriod
-                ? `Safe to spend (${view().daysRemaining}d left)`
-                : 'Daily allowance'}
-            </span>
-            <span class="text-lg font-semibold text-(--ui-foreground) tabular-nums">
-              {view().totalDailySafeToSpend === null
-                ? 'Not active'
-                : `${formatMoney(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
-            </span>
-          </div>
-        </div>
 
-        <Show when={(view().totalBudgeted ?? 0) > 0}>
-          <Meter
-            value={Math.min(view().totalSpent ?? 0, view().totalBudgeted ?? 1)}
-            min={0}
-            max={view().totalBudgeted ?? 1}
-            format={() =>
-              view().totalPercent === null ? 'Unavailable' : `${view().totalPercent}%`
-            }
-          >
-            <MeterLabel class="flex items-center gap-2 text-xs">
-              <StatusPill tone={statusMeta(view().totalStatus).tone}>
-                {statusMeta(view().totalStatus).label}
-              </StatusPill>
-              <Show when={paceMeta(view().totalPaceStatus)}>
-                {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
-              </Show>
-            </MeterLabel>
-            <MeterValue class="text-xs font-semibold tabular-nums" />
-            <MeterTrack class="relative">
-              <MeterIndicator class={meterIndicatorClass(view().totalStatus)} />
-              <Show when={view().isCurrentPeriod}>
-                <span
-                  aria-hidden="true"
-                  title={`Day ${view().daysElapsed} of ${view().totalDays} (${view().timeProgressPercent}%)`}
-                  style={{ left: `${view().timeProgressPercent}%` }}
-                  class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/60"
-                />
-              </Show>
-            </MeterTrack>
-          </Meter>
-        </Show>
-      </section>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
+              <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
+              <span class="text-lg font-semibold tabular-nums">
+                {view().totalBudgeted === null
+                  ? 'Unavailable'
+                  : formatMoney(view().totalBudgeted ?? 0, view().defaultCurrency)}
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
+              <span class="text-xs text-(--ui-muted-foreground)">Spent in budgeted</span>
+              <span class="text-lg font-semibold tabular-nums">
+                {view().totalSpent === null
+                  ? 'Unavailable'
+                  : formatMoney(view().totalSpent ?? 0, view().defaultCurrency)}
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
+              <span class="text-xs text-(--ui-muted-foreground)">Remaining</span>
+              <span
+                class={`text-lg font-semibold tabular-nums ${
+                  (view().totalRemaining ?? 0) < 0
+                    ? 'text-(--finn-danger)'
+                    : 'text-(--finn-positive)'
+                }`}
+              >
+                {view().totalRemaining === null
+                  ? 'Unavailable'
+                  : formatMoney(view().totalRemaining ?? 0, view().defaultCurrency)}
+              </span>
+            </div>
+            <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-muted)/70 px-4 py-3">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">
+                {view().isCurrentPeriod
+                  ? `Safe to spend (${view().daysRemaining}d left)`
+                  : 'Daily allowance'}
+              </span>
+              <span class="text-lg font-semibold text-(--ui-foreground) tabular-nums">
+                {view().totalDailySafeToSpend === null
+                  ? 'Not active'
+                  : `${formatMoney(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
+              </span>
+            </div>
+          </div>
+
+          <Show when={(view().totalBudgeted ?? 0) > 0}>
+            <Meter
+              value={Math.min(view().totalSpent ?? 0, view().totalBudgeted ?? 1)}
+              min={0}
+              max={view().totalBudgeted ?? 1}
+              format={() =>
+                view().totalPercent === null ? 'Unavailable' : `${view().totalPercent}%`
+              }
+            >
+              <MeterLabel class="flex items-center gap-2 text-xs">
+                <StatusPill tone={statusMeta(view().totalStatus).tone}>
+                  {statusMeta(view().totalStatus).label}
+                </StatusPill>
+                <Show when={paceMeta(view().totalPaceStatus)}>
+                  {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
+                </Show>
+              </MeterLabel>
+              <MeterValue class="text-xs font-semibold tabular-nums" />
+              <MeterTrack class="relative">
+                <MeterIndicator class={meterIndicatorClass(view().totalStatus)} />
+                <Show when={view().isCurrentPeriod}>
+                  <span
+                    aria-hidden="true"
+                    title={`Day ${view().daysElapsed} of ${view().totalDays} (${view().timeProgressPercent}%)`}
+                    style={{ left: `${view().timeProgressPercent}%` }}
+                    class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/60"
+                  />
+                </Show>
+              </MeterTrack>
+            </Meter>
+          </Show>
+        </section>
+      </Show>
 
       <section aria-labelledby="category-budgets-heading" class="flex flex-col gap-3">
         <h2 id="category-budgets-heading" class="text-base font-semibold">
@@ -414,7 +432,7 @@ function BudgetsPage() {
           fallback={
             <EmptyState
               icon={<TargetIcon class="size-5" />}
-              title={`No Budgets set for ${periodLabel(view().period)}`}
+              title={`No budgets set for ${periodLabel(view().period)}`}
               description="Set spending limits on categories to track your pace and daily safe-to-spend amount."
               action={
                 <Show when={!view().isPastPeriod}>
@@ -559,18 +577,40 @@ function BudgetsPage() {
                   {ed().amount !== undefined ? 'Edit budget' : 'Set budget'}
                 </DialogTitle>
                 <p class="text-sm text-(--ui-muted-foreground)">
-                  Applies from {periodLabel(view().period)} onward without changing past Periods.
+                  Applies from {periodLabel(view().period)} onward without changing past periods.
                 </p>
                 <Field>
-                  <FieldLabel>Category</FieldLabel>
+                  <div class="flex items-center justify-between gap-2">
+                    <FieldLabel>Category</FieldLabel>
+                    <Show when={!ed().lockedCategory}>
+                      <Link
+                        to="/settings"
+                        search={{ tab: 'categories' }}
+                        onClick={() => vm.closeEditor()}
+                        class="text-xs text-(--ui-muted-foreground) underline hover:text-(--ui-foreground)"
+                      >
+                        Manage categories
+                      </Link>
+                    </Show>
+                  </div>
                   <CategorySelect
                     categories={data().categories}
                     kind="expense"
                     value={selectedCategoryId()}
-                    onValueChange={(nextId) => setSelectedCategoryId(nextId ?? '')}
+                    onValueChange={(nextId) => {
+                      setSelectedCategoryId(nextId ?? '');
+                      if (nextId) {
+                        setCategoryError('');
+                      }
+                    }}
                     disabled={ed().lockedCategory}
                     required
                   />
+                  <Show when={categoryError()}>
+                    <p role="alert" class="text-xs text-(--finn-danger)">
+                      {categoryError()}
+                    </p>
+                  </Show>
                 </Field>
                 <CurrencyMoneyInput
                   name="amount"

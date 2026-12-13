@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/solid-router';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -72,20 +73,31 @@ const longDate = (date: string) =>
 
 export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: SalariesViewModel }) {
   const summary = createMemo(() => {
-    const totals = new Map<Currency, number>();
+    const monthlyTotals = new Map<Currency, number>();
     let nextDate: string | null = null;
     for (const salary of props.page().salaries) {
       if (salary.nextPayday) {
-        totals.set(salary.currency, (totals.get(salary.currency) ?? 0) + salary.amount);
+        const perMonth =
+          salary.frequency.unit === 'month'
+            ? salary.amount / salary.frequency.every
+            : salary.frequency.unit === 'year'
+              ? salary.amount / (salary.frequency.every * 12)
+              : salary.frequency.unit === 'week'
+                ? (salary.amount * 4.33) / salary.frequency.every
+                : (salary.amount * 30) / salary.frequency.every;
+        monthlyTotals.set(
+          salary.currency,
+          (monthlyTotals.get(salary.currency) ?? 0) + Math.round(perMonth),
+        );
         if (!nextDate || salary.nextPayday.date < nextDate) {
           nextDate = salary.nextPayday.date;
         }
       }
     }
     const totalText =
-      totals.size === 0
+      monthlyTotals.size === 0
         ? formatMoney(0, 'IDR')
-        : [...totals.entries()]
+        : [...monthlyTotals.entries()]
             .map(([currency, amount]) => formatMoney(amount, currency))
             .join(' + ');
     return { totalText, nextDate };
@@ -99,7 +111,7 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
         <div class="grid gap-3 sm:grid-cols-2">
           <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
-              Active scheduled take-home
+              Estimated monthly take-home
             </span>
             <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
               {summary().totalText}
@@ -148,9 +160,10 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
                   <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span class="truncate text-sm font-semibold">{salary.name}</span>
                     <span class="break-words text-xs text-(--ui-muted-foreground)">
-                      {describeFrequency(salary.frequency)} · {account()?.name} ·{' '}
+                      {describeFrequency(salary.frequency)} · {account()?.name ?? 'Deleted account'}{' '}
+                      ·{' '}
                       {salary.nextPayday
-                        ? `next Payday ${longDate(salary.nextPayday.date)}`
+                        ? `next payday ${longDate(salary.nextPayday.date)}`
                         : 'ended'}
                     </span>
                   </div>
@@ -227,34 +240,54 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
             </Field>
             <Field>
               <FieldLabel>Paid into</FieldLabel>
-              <Select
-                name="accountId"
-                required
-                placeholder="Choose an Account"
-                defaultValue={props.vm.edited()?.accountId ?? props.vm.accountChoices()[0]?.id}
+              <Show
+                when={props.vm.accountChoices().length > 0}
+                fallback={
+                  <div class="flex flex-col gap-2 rounded-xl border border-(--ui-border) bg-(--ui-background) p-3 text-xs text-(--ui-muted-foreground)">
+                    <span>Add an account before scheduling a salary.</span>
+                    <div>
+                      <Link
+                        to="/"
+                        search={{ newAccount: '1' }}
+                        onClick={() => props.vm.closeEdit()}
+                        class="inline-flex font-medium text-(--ui-foreground) underline"
+                      >
+                        Add account
+                      </Link>
+                    </div>
+                  </div>
+                }
               >
-                <SelectTrigger class="w-full">
-                  <SelectValueIcon />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={props.vm.accountChoices()}>
-                    {(account) => (
-                      <SelectItem value={account.id}>
-                        <SelectItemIcon>
-                          <AccountBadge
-                            size="sm"
-                            preset={account.preset}
-                            icon={account.icon}
-                            color={account.color}
-                          />
-                        </SelectItemIcon>
-                        {account.name} ({account.currency})
-                      </SelectItem>
-                    )}
-                  </For>
-                </SelectContent>
-              </Select>
+                <Select
+                  name="accountId"
+                  required
+                  placeholder="Choose an account"
+                  defaultValue={props.vm.edited()?.accountId ?? props.vm.accountChoices()[0]?.id}
+                >
+                  <SelectTrigger class="w-full">
+                    <SelectValueIcon />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <For each={props.vm.accountChoices()}>
+                      {(account) => (
+                        <SelectItem value={account.id}>
+                          <SelectItemIcon>
+                            <AccountBadge
+                              size="sm"
+                              preset={account.preset}
+                              icon={account.icon}
+                              color={account.color}
+                            />
+                          </SelectItemIcon>
+                          {account.name} ({account.currency})
+                        </SelectItem>
+                      )}
+                    </For>
+                  </SelectContent>
+                </Select>
+                <FieldError match="valueMissing">Choose an account.</FieldError>
+              </Show>
             </Field>
             <CurrencyMoneyInput
               name="amount"

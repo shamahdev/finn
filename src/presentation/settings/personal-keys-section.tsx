@@ -7,14 +7,6 @@ import {
   AlertDialogTitle,
 } from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@ui-sdk/solid/dialog';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import {
@@ -44,21 +36,28 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
   return (
     <section class="flex flex-col gap-3" aria-labelledby="keys-heading">
       <div class="flex items-center gap-1.5">
-        <h2 id="keys-heading" class="text-lg font-semibold">
+        <h2 id="keys-heading" class="text-base font-semibold">
           Personal keys
         </h2>
         <HelpTooltip label="About personal keys">
-          Lets an agent or script act as you via the x-api-key header (mutations also need Origin).
-          A key cannot create or revoke keys.
+          Lets an agent or script access your account via the x-api-key header (write requests also
+          require Origin). A key cannot create or revoke keys.
         </HelpTooltip>
       </div>
-      <Show when={props.keys.length > 0}>
+      <Show
+        when={props.keys.length > 0}
+        fallback={
+          <p class="text-sm text-(--ui-muted-foreground)">
+            No Personal keys yet. Create one below to connect an AI agent or script.
+          </p>
+        }
+      >
         <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
           <For each={props.keys}>
             {(key) => (
               <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
                 <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate">{key.name}</span>
+                  <span class="truncate text-sm font-medium">{key.name}</span>
                   <span class="break-words text-xs text-(--ui-muted-foreground)">
                     {key.start}… · {key.permission === 'read' ? 'Read only' : 'Read and write'} ·{' '}
                     {key.expiresAt ? `expires ${day(key.expiresAt)}` : 'never expires'}
@@ -67,17 +66,20 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
                 </span>
                 <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
                   <Button
+                    class="h-8 rounded-full px-3 text-xs"
                     disabled={vm.pending()}
                     onClick={() => vm.openRoll({ id: key.id, name: key.name })}
                   >
-                    <RotateCcwIcon />
-                    Roll key
+                    <RotateCcwIcon class="size-3.5" />
+                    Rotate
                   </Button>
                   <Button
+                    data-variant="destructive"
+                    class="h-8 rounded-full px-3 text-xs"
                     disabled={vm.pending()}
                     onClick={() => vm.openRevoke({ id: key.id, name: key.name })}
                   >
-                    <TrashIcon />
+                    <TrashIcon class="size-3.5" />
                     Revoke
                   </Button>
                 </div>
@@ -100,7 +102,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
         </Field>
         <Field class="min-w-0 flex-1 sm:w-40 sm:flex-none">
           <FieldLabel>Permission</FieldLabel>
-          <Select name="permission" defaultValue="read">
+          <Select name="permission" defaultValue="read-write">
             <SelectTrigger class="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -124,14 +126,19 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
             </SelectContent>
           </Select>
         </Field>
-        <Button type="submit" disabled={vm.pending()} class="w-full sm:w-auto">
-          <PlusIcon />
+        <Button
+          type="submit"
+          data-variant="solid"
+          disabled={vm.pending()}
+          class="h-9 w-full rounded-full px-4 sm:w-auto"
+        >
+          <PlusIcon class="size-4" />
           Create key
         </Button>
       </form>
       <FormMessage error={vm.created() || vm.rolling() || vm.revoking() ? '' : vm.error()} />
 
-      <Dialog
+      <AlertDialog
         open={vm.created() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -139,13 +146,13 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
           <div class="flex flex-col gap-4">
-            <DialogTitle>Copy your Personal key</DialogTitle>
-            <DialogDescription>
+            <AlertDialogTitle>Copy your Personal key</AlertDialogTitle>
+            <AlertDialogDescription>
               Finn stores only a hash of it, so this is the only time it is shown.
-            </DialogDescription>
+            </AlertDialogDescription>
             <div class="flex items-center gap-2">
               <Input
                 readonly
@@ -156,11 +163,13 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
               <CopyButton value={vm.created() ?? ''} label="Copy personal key" />
             </div>
             <div class="flex justify-end">
-              <DialogClose data-variant="solid">Done</DialogClose>
+              <AlertDialogClose data-variant="solid" class="h-9 rounded-full px-4">
+                I copied this key
+              </AlertDialogClose>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={vm.rolling() !== null}

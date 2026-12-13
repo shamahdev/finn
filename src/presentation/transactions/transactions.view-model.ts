@@ -88,7 +88,7 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
   };
 
   const currencyOf = (id: string | null): Currency =>
-    (id ? accountNamed(id)?.currency : undefined) ?? 'IDR';
+    (id ? accountNamed(id)?.currency : undefined) ?? page().view.defaultCurrency;
   const crossCurrency = () =>
     kind() === 'transfer' &&
     accountId() !== null &&
@@ -119,6 +119,7 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
       ?.amount ?? 0;
 
   const openNew = (initialKind: RecordKind = 'expense', preferredAccountId?: string) => {
+    action.clear();
     const preferred =
       preferredAccountId && page().accounts.some((a) => a.id === preferredAccountId && !a.archived)
         ? preferredAccountId
@@ -131,6 +132,7 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
   };
 
   const openEdit = (transaction: TransactionView) => {
+    action.clear();
     if (transaction.kind === 'adjustment') {
       setKind('expense');
     } else {
@@ -142,7 +144,10 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     setEditing(transaction);
   };
 
-  const closeEdit = () => setEditing(null);
+  const closeEdit = () => {
+    action.clear();
+    setEditing(null);
+  };
 
   const refresh = (successMessage: string) => (result: { ok: boolean }) => {
     if (result.ok) {
@@ -207,8 +212,14 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     );
   };
 
-  const openDelete = (transaction: TransactionView) => setDeleting(transaction);
-  const closeDelete = () => setDeleting(null);
+  const openDelete = (transaction: TransactionView) => {
+    action.clear();
+    setDeleting(transaction);
+  };
+  const closeDelete = () => {
+    action.clear();
+    setDeleting(null);
+  };
   const confirmDelete = () => {
     const transaction = deleting();
     if (!transaction) {

@@ -71,7 +71,7 @@ function SignIn() {
                 class="h-10 rounded-full"
                 disabled={vm.pending()}
               >
-                Continue
+                {vm.pending() ? 'Checking...' : 'Continue'}
               </Button>
             </form>
             <GoogleSignIn enabled={options().google} />
@@ -112,15 +112,23 @@ function SignIn() {
               </PasswordInput>
               <FieldError match="valueMissing">Enter your password.</FieldError>
             </Field>
+            <FormMessage error={vm.error()} />
             <Button
               type="submit"
               data-variant="solid"
               class="h-10 rounded-full"
               disabled={vm.pending()}
             >
-              Sign in with password
+              {vm.pending() ? 'Signing in...' : 'Sign in with password'}
             </Button>
+            <p class="text-xs text-(--ui-muted-foreground)">
+              Forgot your password? Use a 6-digit email code below.
+            </p>
           </form>
+        </Show>
+
+        <Show when={!vm.methods().hasPassword}>
+          <FormMessage error={vm.error()} />
         </Show>
 
         <div class="flex flex-col gap-2">
@@ -132,7 +140,7 @@ function SignIn() {
               onClick={() => void vm.submitPasskey()}
             >
               <FingerprintIcon />
-              Sign in with a passkey
+              {vm.pending() ? 'Waiting for passkey...' : 'Sign in with a passkey'}
             </Button>
           </Show>
           <Button
@@ -143,11 +151,18 @@ function SignIn() {
             disabled={vm.pending()}
             onClick={() => void vm.submitOtp()}
           >
-            Email me a 6-digit code
+            {vm.pending() ? 'Sending code...' : 'Email me a 6-digit code'}
           </Button>
         </div>
 
-        <FormMessage error={vm.error()} />
+        <GoogleSignIn enabled={options().google} />
+
+        <p class="text-center text-sm text-(--ui-muted-foreground)">
+          New to Finn?{' '}
+          <Link to="/sign-up" class="font-medium text-(--ui-foreground) underline">
+            Create an account
+          </Link>
+        </p>
       </Show>
     </>
   );

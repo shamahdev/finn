@@ -162,8 +162,14 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     );
   };
 
-  const openRemove = (account: AccountView) => setRemoving(account);
-  const closeRemove = () => setRemoving(null);
+  const openRemove = (account: AccountView) => {
+    action.clear();
+    setRemoving(account);
+  };
+  const closeRemove = () => {
+    action.clear();
+    setRemoving(null);
+  };
 
   const remove = (deleteTransactions: boolean) => {
     const account = removing();
@@ -176,8 +182,14 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     );
   };
 
-  const openAdjust = (account: AccountView) => setAdjusting(account);
-  const closeAdjust = () => setAdjusting(null);
+  const openAdjust = (account: AccountView) => {
+    action.clear();
+    setAdjusting(account);
+  };
+  const closeAdjust = () => {
+    action.clear();
+    setAdjusting(null);
+  };
 
   const adjust = (form: HTMLFormElement) => {
     const account = adjusting();

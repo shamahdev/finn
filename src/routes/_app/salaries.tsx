@@ -7,6 +7,7 @@ export const Route = createFileRoute('/_app/salaries')({
     throw redirect({
       to: '/bills',
       search: { tab: 'salaries', new: search.new },
+      replace: true,
     });
   },
 });

@@ -35,6 +35,7 @@ import {
   isAccountIcon,
 } from '../../domain/account/account-presets';
 import type { AccountPresetId } from '../../domain/account/account-presets';
+import { formatMoney } from '../../domain/money/amounts';
 import { AccountBadge, AccountIconGlyph } from '../components/account-badge';
 import { DateField } from '../components/date-field';
 import { FormMessage } from '../components/form-message';
@@ -111,195 +112,210 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
       >
         <DialogBackdrop />
         <DialogContent class="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-          <form
-            class="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void vm().save(event.currentTarget);
-            }}
-          >
-            <DialogTitle>{vm().editedAccount() ? 'Edit account' : 'Add account'}</DialogTitle>
-            <Show
-              when={(() => {
-                const edited = vm().editedAccount();
-                return edited ? vm().isProtectedCash(edited) : false;
-              })()}
-              fallback={
-                <>
-                  <div class="flex items-center justify-between gap-3 rounded-xl border border-(--ui-border) bg-(--ui-background) px-3.5 py-3">
-                    <div class="flex min-w-0 items-center gap-3">
-                      <Show
-                        when={preview()}
-                        fallback={
-                          <span
-                            aria-hidden="true"
-                            class="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed border-(--ui-input) bg-(--ui-surface) text-(--ui-muted-foreground)"
+          <Show when={vm().editing()} keyed>
+            {(_editing) => (
+              <form
+                class="flex flex-col gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void vm().save(event.currentTarget);
+                }}
+              >
+                <DialogTitle>{vm().editedAccount() ? 'Edit account' : 'Add account'}</DialogTitle>
+                <Show
+                  when={(() => {
+                    const edited = vm().editedAccount();
+                    return edited ? vm().isProtectedCash(edited) : false;
+                  })()}
+                  fallback={
+                    <>
+                      <div class="flex items-center justify-between gap-3 rounded-xl border border-(--ui-border) bg-(--ui-background) px-3.5 py-3">
+                        <div class="flex min-w-0 items-center gap-3">
+                          <Show
+                            when={preview()}
+                            fallback={
+                              <span
+                                aria-hidden="true"
+                                class="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed border-(--ui-input) bg-(--ui-surface) text-(--ui-muted-foreground)"
+                              >
+                                <AccountIconGlyph icon="bank" class="size-4" />
+                              </span>
+                            }
                           >
-                            <AccountIconGlyph icon="bank" class="size-4" />
-                          </span>
-                        }
-                      >
-                        {(item) => (
-                          <AccountBadge
-                            preset={item().preset}
-                            icon={item().icon}
-                            color={item().color}
-                          />
-                        )}
-                      </Show>
-                      <div class="flex min-w-0 flex-col">
-                        <span
-                          class={`truncate text-sm font-semibold ${
-                            preview() &&
-                            (vm().lookMode() === 'preset' || vm().customName().trim().length > 0)
-                              ? 'text-(--ui-foreground)'
-                              : 'text-(--ui-muted-foreground)'
-                          }`}
-                        >
-                          {preview()?.name ?? 'Choose an institution'}
-                        </span>
-                        <span class="text-xs text-(--ui-muted-foreground)">
-                          {preview()?.subtitle ?? 'Search banks, e-wallets, or cash below'}
+                            {(item) => (
+                              <AccountBadge
+                                preset={item().preset}
+                                icon={item().icon}
+                                color={item().color}
+                              />
+                            )}
+                          </Show>
+                          <div class="flex min-w-0 flex-col">
+                            <span
+                              class={`truncate text-sm font-semibold ${
+                                preview() &&
+                                (vm().lookMode() === 'preset' ||
+                                  vm().customName().trim().length > 0)
+                                  ? 'text-(--ui-foreground)'
+                                  : 'text-(--ui-muted-foreground)'
+                              }`}
+                            >
+                              {preview()?.name ?? 'Choose an institution'}
+                            </span>
+                            <span class="text-xs text-(--ui-muted-foreground)">
+                              {preview()?.subtitle ?? 'Search banks, e-wallets, or cash below'}
+                            </span>
+                          </div>
+                        </div>
+                        <span class="shrink-0 rounded-full bg-(--ui-muted) px-2 py-0.5 text-[11px] font-medium text-(--ui-muted-foreground)">
+                          {vm().currency()}
                         </span>
                       </div>
-                    </div>
-                    <span class="shrink-0 rounded-full bg-(--ui-muted) px-2 py-0.5 text-[11px] font-medium text-(--ui-muted-foreground)">
-                      {vm().currency()}
-                    </span>
-                  </div>
 
-                  <SegmentedControl
-                    aria-label="Account type"
-                    value={vm().lookMode()}
-                    onValueChange={(mode) => mode && vm().setLookMode(mode)}
-                  >
-                    <SegmentedControlIndicator />
-                    <SegmentedControlItem value="preset">Bank or e-wallet</SegmentedControlItem>
-                    <SegmentedControlItem value="custom">Custom</SegmentedControlItem>
-                  </SegmentedControl>
+                      <SegmentedControl
+                        aria-label="Account type"
+                        value={vm().lookMode()}
+                        onValueChange={(mode) => mode && vm().setLookMode(mode)}
+                      >
+                        <SegmentedControlIndicator />
+                        <SegmentedControlItem value="preset">Bank or e-wallet</SegmentedControlItem>
+                        <SegmentedControlItem value="custom">Custom</SegmentedControlItem>
+                      </SegmentedControl>
 
-                  <Show
-                    when={vm().lookMode() === 'preset'}
-                    fallback={
-                      <>
-                        <Field name="name">
-                          <FieldLabel>Name</FieldLabel>
-                          <Input
+                      <Show
+                        when={vm().lookMode() === 'preset'}
+                        fallback={
+                          <>
+                            <Field name="name">
+                              <FieldLabel>Name</FieldLabel>
+                              <Input
+                                required
+                                maxlength={50}
+                                placeholder="e.g. Emergency Fund"
+                                value={vm().customName()}
+                                onInput={(event) => vm().setCustomName(event.currentTarget.value)}
+                              />
+                              <FieldError match="valueMissing">Enter a name.</FieldError>
+                            </Field>
+                            <Field>
+                              <FieldLabel>Icon</FieldLabel>
+                              <RadioGroup
+                                name="icon"
+                                required
+                                value={vm().customIcon()}
+                                onValueChange={(next) => {
+                                  if (next && isAccountIcon(next)) {
+                                    vm().setCustomIcon(next);
+                                  }
+                                }}
+                                class="flex-row flex-wrap gap-2"
+                              >
+                                <For each={accountIcons}>
+                                  {(icon) => (
+                                    <Radio
+                                      value={icon}
+                                      aria-label={accountIconLabels[icon]}
+                                      class="size-10 rounded-xl text-(--ui-foreground) data-checked:bg-(--ui-primary) data-checked:text-(--ui-primary-foreground)"
+                                    >
+                                      <AccountIconGlyph icon={icon} />
+                                    </Radio>
+                                  )}
+                                </For>
+                              </RadioGroup>
+                            </Field>
+                            <Field>
+                              <FieldLabel>Color</FieldLabel>
+                              <RadioGroup
+                                name="color"
+                                required
+                                value={vm().customColor()}
+                                onValueChange={(next) => {
+                                  if (next && isAccountColor(next)) {
+                                    vm().setCustomColor(next);
+                                  }
+                                }}
+                                class="flex-row flex-wrap gap-2"
+                              >
+                                <For each={accountColors}>
+                                  {(color) => (
+                                    <Radio
+                                      value={color}
+                                      aria-label={accountColorNames[color]}
+                                      class="size-8 rounded-full border-0 outline-offset-2 data-checked:outline-2 data-checked:outline-(--ui-foreground)"
+                                      style={{ 'background-color': color }}
+                                    />
+                                  )}
+                                </For>
+                              </RadioGroup>
+                            </Field>
+                          </>
+                        }
+                      >
+                        <Field name="preset">
+                          <FieldLabel>Institution</FieldLabel>
+                          <TemplateCombobox
+                            name="preset"
                             required
-                            maxlength={50}
-                            placeholder="e.g. Emergency Fund"
-                            value={vm().customName()}
-                            onInput={(event) => vm().setCustomName(event.currentTarget.value)}
+                            groups={presetTemplateGroups}
+                            value={vm().selectedPreset()}
+                            onValueChange={(next) => vm().setSelectedPreset(next)}
+                            placeholder="Search bank, e-wallet, or cash..."
+                            triggerLabel="Show banks, e-wallets, and cash"
+                            emptyTitle="No matching institution."
+                            emptyActionLabel={(q) => `Use "${q}" as custom account`}
+                            onEmptyAction={(name) => vm().switchToCustomWithName(name)}
                           />
-                          <FieldError match="valueMissing">Enter a name.</FieldError>
+                          <FieldError match="valueMissing">Choose an institution.</FieldError>
                         </Field>
-                        <Field>
-                          <FieldLabel>Icon</FieldLabel>
-                          <RadioGroup
-                            name="icon"
-                            required
-                            value={vm().customIcon()}
-                            onValueChange={(next) => {
-                              if (next && isAccountIcon(next)) {
-                                vm().setCustomIcon(next);
-                              }
-                            }}
-                            class="flex-row flex-wrap gap-2"
-                          >
-                            <For each={accountIcons}>
-                              {(icon) => (
-                                <Radio
-                                  value={icon}
-                                  aria-label={accountIconLabels[icon]}
-                                  class="size-10 rounded-xl text-(--ui-foreground) data-checked:bg-(--ui-primary) data-checked:text-(--ui-primary-foreground)"
-                                >
-                                  <AccountIconGlyph icon={icon} />
-                                </Radio>
-                              )}
-                            </For>
-                          </RadioGroup>
-                        </Field>
-                        <Field>
-                          <FieldLabel>Color</FieldLabel>
-                          <RadioGroup
-                            name="color"
-                            required
-                            value={vm().customColor()}
-                            onValueChange={(next) => {
-                              if (next && isAccountColor(next)) {
-                                vm().setCustomColor(next);
-                              }
-                            }}
-                            class="flex-row flex-wrap gap-2"
-                          >
-                            <For each={accountColors}>
-                              {(color) => (
-                                <Radio
-                                  value={color}
-                                  aria-label={accountColorNames[color]}
-                                  class="size-8 rounded-full border-0 outline-offset-2 data-checked:outline-2 data-checked:outline-(--ui-foreground)"
-                                  style={{ 'background-color': color }}
-                                />
-                              )}
-                            </For>
-                          </RadioGroup>
-                        </Field>
-                      </>
-                    }
+                      </Show>
+                    </>
+                  }
+                >
+                  <div class="flex items-center gap-3 rounded-xl bg-(--ui-background) p-3.5">
+                    <AccountBadge preset="cash" icon="cash" color="#059669" />
+                    <div class="flex flex-col">
+                      <span class="text-sm font-semibold">Cash</span>
+                      <span class="text-xs text-(--ui-muted-foreground)">
+                        Cash stays available so you can always record Transactions.
+                      </span>
+                    </div>
+                  </div>
+                </Show>
+
+                <CurrencyMoneyInput
+                  name="startingBalance"
+                  label="Starting balance"
+                  currency={vm().currency()}
+                  onCurrencyChange={(currency) => vm().setCurrency(currency)}
+                  currencyDisabled={vm().editedAccount() !== null}
+                  defaultMinorUnits={vm().editedAccount()?.startingBalance ?? 0}
+                />
+                <Show when={vm().editedAccount() !== null}>
+                  <p class="-mt-2 text-xs text-(--ui-muted-foreground)">
+                    Currency cannot be changed after creation. Updating starting balance shifts the
+                    current balance retroactively; use Adjust balance for a one-off correction.
+                  </p>
+                </Show>
+
+                <FormMessage error={vm().error()} />
+                <div class="flex justify-end gap-2 pt-1">
+                  <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
+                  <Button
+                    type="submit"
+                    data-variant="solid"
+                    class="h-9 rounded-full px-4"
+                    disabled={vm().pending()}
                   >
-                    <Field name="preset">
-                      <FieldLabel>Institution</FieldLabel>
-                      <TemplateCombobox
-                        name="preset"
-                        required
-                        groups={presetTemplateGroups}
-                        value={vm().selectedPreset()}
-                        onValueChange={(next) => vm().setSelectedPreset(next)}
-                        placeholder="Search bank, e-wallet, or cash..."
-                        triggerLabel="Show banks, e-wallets, and cash"
-                        emptyTitle="No matching institution."
-                        emptyActionLabel={(q) => `Use "${q}" as custom account`}
-                        onEmptyAction={(name) => vm().switchToCustomWithName(name)}
-                      />
-                      <FieldError match="valueMissing">Choose an institution.</FieldError>
-                    </Field>
-                  </Show>
-                </>
-              }
-            >
-              <div class="flex items-center gap-3 rounded-xl bg-(--ui-background) p-3.5">
-                <AccountBadge preset="cash" icon="cash" color="#059669" />
-                <div class="flex flex-col">
-                  <span class="text-sm font-semibold">Cash</span>
-                  <span class="text-xs text-(--ui-muted-foreground)">
-                    Cash stays available so you can always record Transactions.
-                  </span>
+                    {vm().pending()
+                      ? 'Saving...'
+                      : vm().editedAccount()
+                        ? 'Save changes'
+                        : 'Add account'}
+                  </Button>
                 </div>
-              </div>
-            </Show>
-
-            <CurrencyMoneyInput
-              name="startingBalance"
-              label="Starting balance"
-              currency={vm().currency()}
-              onCurrencyChange={(currency) => vm().setCurrency(currency)}
-              currencyDisabled={vm().editedAccount() !== null}
-              defaultMinorUnits={vm().editedAccount()?.startingBalance ?? 0}
-            />
-
-            <FormMessage error={vm().error()} />
-            <div class="flex justify-end gap-2 pt-1">
-              <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
-              <Button
-                type="submit"
-                data-variant="solid"
-                class="h-9 rounded-full px-4"
-                disabled={vm().pending()}
-              >
-                {vm().editedAccount() ? 'Save changes' : 'Add account'}
-              </Button>
-            </div>
-          </form>
+              </form>
+            )}
+          </Show>
         </DialogContent>
       </Dialog>
 
@@ -323,6 +339,12 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                 }}
               >
                 <DialogTitle>Adjust {account.name}</DialogTitle>
+                <p class="-mt-2 text-xs text-(--ui-muted-foreground)">
+                  Current balance:{' '}
+                  <strong class="font-medium text-(--ui-foreground) tabular-nums">
+                    {formatMoney(account.balance, account.currency)}
+                  </strong>
+                </p>
                 <Field>
                   <FieldLabelWithHelp
                     label="Balance now"
@@ -349,7 +371,7 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                     class="h-9 rounded-full px-4"
                     disabled={vm().pending()}
                   >
-                    Save
+                    {vm().pending() ? 'Saving...' : 'Save'}
                   </Button>
                 </div>
               </form>
@@ -370,29 +392,38 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
         <AlertDialogContent>
           <div class="flex flex-col gap-4">
             <AlertDialogTitle>Remove {vm().removing()?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Keep its Transactions to archive the Account: it leaves the pickers and keeps its
-              history. Delete its Transactions to remove it for good. Transfers with other Accounts
-              then stay on those Accounts as Expenses or Incomes.
+            <AlertDialogDescription class="flex flex-col gap-2 text-sm text-(--ui-muted-foreground)">
+              <span>
+                <strong class="font-medium text-(--ui-foreground)">Archive</strong> hides this
+                account from pickers while keeping all transaction history.
+              </span>
+              <span>
+                <strong class="font-medium text-(--ui-foreground)">Delete permanently</strong>{' '}
+                removes the account and its transactions. Transfers with other accounts remain on
+                those accounts as expenses or income.
+              </span>
             </AlertDialogDescription>
             <FormMessage error={vm().error()} />
-            <div class="flex flex-wrap justify-end gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <AlertDialogClose class="h-9 rounded-full px-4">Cancel</AlertDialogClose>
-              <Button
-                class="h-9 rounded-full px-4"
-                disabled={vm().pending()}
-                onClick={() => vm().remove(false)}
-              >
-                Archive
-              </Button>
-              <Button
-                data-variant="destructive"
-                class="h-9 rounded-full px-4"
-                disabled={vm().pending()}
-                onClick={() => vm().remove(true)}
-              >
-                Delete with Transactions
-              </Button>
+              <div class="flex flex-wrap gap-2">
+                <Button
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
+                  disabled={vm().pending()}
+                  onClick={() => vm().remove(false)}
+                >
+                  {vm().pending() ? 'Working...' : 'Archive'}
+                </Button>
+                <Button
+                  data-variant="destructive"
+                  class="h-9 rounded-full px-4"
+                  disabled={vm().pending()}
+                  onClick={() => vm().remove(true)}
+                >
+                  Delete permanently
+                </Button>
+              </div>
             </div>
           </div>
         </AlertDialogContent>

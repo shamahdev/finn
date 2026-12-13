@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/solid-router';
+import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 
 import { createFormAction } from '../components/create-form-action';
@@ -58,6 +59,7 @@ export function createPersonalKeysViewModel() {
       () => revokePersonalKey({ data: { id: key.id } }),
       () => {
         setRevoking(null);
+        toast.success('Personal key revoked');
         void invalidateAppData(router);
       },
     );
@@ -70,12 +72,24 @@ export function createPersonalKeysViewModel() {
     created,
     dismissCreated: () => setCreated(null),
     rolling,
-    openRoll: (key: { id: string; name: string }) => setRolling(key),
-    closeRoll: () => setRolling(null),
+    openRoll: (key: { id: string; name: string }) => {
+      action.clear();
+      setRolling(key);
+    },
+    closeRoll: () => {
+      action.clear();
+      setRolling(null);
+    },
     confirmRoll,
     revoking,
-    openRevoke: (key: { id: string; name: string }) => setRevoking(key),
-    closeRevoke: () => setRevoking(null),
+    openRevoke: (key: { id: string; name: string }) => {
+      action.clear();
+      setRevoking(key);
+    },
+    closeRevoke: () => {
+      action.clear();
+      setRevoking(null);
+    },
     confirmRevoke,
   };
 }

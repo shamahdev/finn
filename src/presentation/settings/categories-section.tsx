@@ -270,32 +270,38 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
       >
         <DialogBackdrop />
         <DialogContent>
-          <form
-            class="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void vm.confirmAddSubcategory(String(new FormData(event.currentTarget).get('name')));
-            }}
-          >
-            <DialogTitle>Add Subcategory under {vm.addingUnder()?.name}</DialogTitle>
-            <Field name="name">
-              <FieldLabel>Name</FieldLabel>
-              <Input required maxlength={50} placeholder="e.g. Coffee" />
-              <FieldError match="valueMissing">Enter a name.</FieldError>
-            </Field>
-            <FormMessage error={vm.error()} />
-            <div class="flex justify-end gap-2 pt-1">
-              <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
-              <Button
-                type="submit"
-                data-variant="solid"
-                class="h-9 rounded-full px-4"
-                disabled={vm.pending()}
+          <Show when={vm.addingUnder()} keyed>
+            {(parent) => (
+              <form
+                class="flex flex-col gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void vm.confirmAddSubcategory(
+                    String(new FormData(event.currentTarget).get('name')),
+                  );
+                }}
               >
-                Add
-              </Button>
-            </div>
-          </form>
+                <DialogTitle>Add subcategory under {parent.name}</DialogTitle>
+                <Field name="name">
+                  <FieldLabel>Name</FieldLabel>
+                  <Input required maxlength={50} placeholder="e.g. Coffee" />
+                  <FieldError match="valueMissing">Enter a name.</FieldError>
+                </Field>
+                <FormMessage error={vm.error()} />
+                <div class="flex justify-end gap-2 pt-1">
+                  <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
+                  <Button
+                    type="submit"
+                    data-variant="solid"
+                    class="h-9 rounded-full px-4"
+                    disabled={vm.pending()}
+                  >
+                    Add
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Show>
         </DialogContent>
       </Dialog>
 
@@ -358,32 +364,36 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
       >
         <DialogBackdrop />
         <DialogContent>
-          <form
-            class="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void vm.confirmRename(String(new FormData(event.currentTarget).get('name')));
-            }}
-          >
-            <DialogTitle>Rename {vm.renaming()?.name}</DialogTitle>
-            <Field name="name">
-              <FieldLabel>Name</FieldLabel>
-              <Input required maxlength={50} defaultValue={vm.renaming()?.name} />
-              <FieldError match="valueMissing">Enter a name.</FieldError>
-            </Field>
-            <FormMessage error={vm.error()} />
-            <div class="flex justify-end gap-2 pt-1">
-              <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
-              <Button
-                type="submit"
-                data-variant="solid"
-                class="h-9 rounded-full px-4"
-                disabled={vm.pending()}
+          <Show when={vm.renaming()} keyed>
+            {(category) => (
+              <form
+                class="flex flex-col gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void vm.confirmRename(String(new FormData(event.currentTarget).get('name')));
+                }}
               >
-                Save
-              </Button>
-            </div>
-          </form>
+                <DialogTitle>Rename {category.name}</DialogTitle>
+                <Field name="name">
+                  <FieldLabel>Name</FieldLabel>
+                  <Input required maxlength={50} defaultValue={category.name} />
+                  <FieldError match="valueMissing">Enter a name.</FieldError>
+                </Field>
+                <FormMessage error={vm.error()} />
+                <div class="flex justify-end gap-2 pt-1">
+                  <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
+                  <Button
+                    type="submit"
+                    data-variant="solid"
+                    class="h-9 rounded-full px-4"
+                    disabled={vm.pending()}
+                  >
+                    Save
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Show>
         </DialogContent>
       </Dialog>
 
@@ -415,8 +425,8 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
               }
             >
               <AlertDialogDescription>
-                Its Transactions and Subscriptions move to the Category you choose. Any Budget on it
-                is deleted.
+                This category is in use. Choose another category to move its transactions and
+                subscriptions to. Any budget on it will be removed.
               </AlertDialogDescription>
               <Show when={vm.deleting()}>
                 {(deleting) => (

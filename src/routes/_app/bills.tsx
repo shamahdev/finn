@@ -139,6 +139,7 @@ function BillsPage() {
   const calendar = () => data().bills.calendar;
   const currentMonthKey = () => data().bills.today.slice(0, 7);
   const [selectedDate, setSelectedDate] = createSignal<string | null>(null);
+  const [overdueOnly, setOverdueOnly] = createSignal(false);
 
   const subscriptionsVm = createSubscriptionsViewModel(() => data().subscriptions);
   const salariesVm = createSalariesViewModel(() => data().salaries);
@@ -147,6 +148,7 @@ function BillsPage() {
     () => calendar().monthKey,
     () => {
       setSelectedDate(null);
+      setOverdueOnly(false);
     },
   );
 
@@ -167,12 +169,27 @@ function BillsPage() {
   );
 
   const visibleBills = createMemo(() => {
+    let list = calendar().bills;
     const picked = selectedDate();
-    if (!picked) {
-      return calendar().bills;
+    if (picked) {
+      list = list.filter((b) => b.date === picked);
     }
-    return calendar().bills.filter((b) => b.date === picked);
+    if (overdueOnly()) {
+      list = list.filter((b) => b.status === 'overdue');
+    }
+    return list;
   });
+
+  const openSubscriptionFromCalendar = (bill: BillItem) => {
+    const match = data().subscriptions.subscriptions.find((sub) => sub.name === bill.title);
+    void navigate({
+      search: (prev) => ({ ...prev, tab: 'subscriptions' }),
+      replace: true,
+    });
+    if (match) {
+      subscriptionsVm.openEdit(match);
+    }
+  };
 
   const subtitle = () => {
     switch (activeTab()) {
@@ -188,7 +205,7 @@ function BillsPage() {
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
-        title="Bills"
+        title="Bills & recurring"
         badge={
           <Show when={activeTab() !== 'calendar'}>
             <HelpTooltip
@@ -204,43 +221,57 @@ function BillsPage() {
         actions={
           <Switch>
             <Match when={activeTab() === 'calendar'}>
-              <Toolbar
-                aria-label="Month navigation"
-                class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
-              >
-                <ToolbarButton
-                  aria-label="Previous month"
-                  class="size-8 rounded-full border-0 p-0"
-                  onClick={() =>
-                    void navigate({
-                      search: (prev) => ({ ...prev, month: calendar().prevMonthKey }),
-                    })
-                  }
+              <div class="flex flex-wrap items-center gap-2">
+                <Toolbar
+                  aria-label="Month navigation"
+                  class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
                 >
-                  <ChevronLeftIcon class="size-4" />
-                </ToolbarButton>
-                <Show when={calendar().monthKey !== currentMonthKey()}>
                   <ToolbarButton
-                    class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
+                    aria-label="Previous month"
+                    class="size-8 rounded-full border-0 p-0"
                     onClick={() =>
-                      void navigate({ search: (prev) => ({ ...prev, month: undefined }) })
+                      void navigate({
+                        search: (prev) => ({ ...prev, month: calendar().prevMonthKey }),
+                      })
                     }
                   >
-                    Today
+                    <ChevronLeftIcon class="size-4" />
                   </ToolbarButton>
-                </Show>
-                <ToolbarButton
-                  aria-label="Next month"
-                  class="size-8 rounded-full border-0 p-0"
+                  <Show when={calendar().monthKey !== currentMonthKey()}>
+                    <ToolbarButton
+                      class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
+                      onClick={() =>
+                        void navigate({ search: (prev) => ({ ...prev, month: undefined }) })
+                      }
+                    >
+                      Today
+                    </ToolbarButton>
+                  </Show>
+                  <ToolbarButton
+                    aria-label="Next month"
+                    class="size-8 rounded-full border-0 p-0"
+                    onClick={() =>
+                      void navigate({
+                        search: (prev) => ({ ...prev, month: calendar().nextMonthKey }),
+                      })
+                    }
+                  >
+                    <ChevronRightIcon class="size-4" />
+                  </ToolbarButton>
+                </Toolbar>
+                <Button
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4 text-sm"
                   onClick={() =>
                     void navigate({
-                      search: (prev) => ({ ...prev, month: calendar().nextMonthKey }),
+                      search: (prev) => ({ ...prev, tab: 'subscriptions', new: '1' }),
                     })
                   }
                 >
-                  <ChevronRightIcon class="size-4" />
-                </ToolbarButton>
-              </Toolbar>
+                  <PlusIcon class="size-4" />
+                  Add subscription
+                </Button>
+              </div>
             </Match>
             <Match when={activeTab() === 'subscriptions'}>
               <Button
@@ -313,8 +344,23 @@ function BillsPage() {
                   {formatTotals(calendar().summary.remainingByCurrency)}
                 </p>
               </div>
-              <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
-                <span class="text-xs font-medium text-(--ui-muted-foreground)">Overdue</span>
+              <button
+                type="button"
+                disabled={calendar().summary.overdueCount === 0}
+                onClick={() => {
+                  setOverdueOnly((prev) => !prev);
+                  setSelectedDate(null);
+                }}
+                aria-pressed={overdueOnly() ? 'true' : 'false'}
+                class={`flex flex-col gap-0.5 rounded-2xl border px-4 py-3.5 text-start shadow-2xs transition-colors ${
+                  overdueOnly()
+                    ? 'border-(--finn-danger) bg-(--finn-danger)/5'
+                    : 'border-(--ui-border) bg-(--ui-surface) enabled:hover:border-(--ui-ring-border)'
+                }`}
+              >
+                <span class="text-xs font-medium text-(--ui-muted-foreground)">
+                  Overdue{overdueOnly() ? ' (filtered)' : ''}
+                </span>
                 <p
                   class={`truncate text-lg font-semibold tabular-nums ${
                     calendar().summary.overdueCount > 0 ? 'text-(--finn-danger)' : ''
@@ -322,7 +368,7 @@ function BillsPage() {
                 >
                   {calendar().summary.overdueCount}
                 </p>
-              </div>
+              </button>
             </div>
 
             <section
@@ -346,6 +392,10 @@ function BillsPage() {
                     <span class="size-2 rounded-full bg-(--finn-danger)" />
                     Overdue
                   </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="size-2 rounded-full bg-(--ui-muted-foreground)/40" />
+                    Paused
+                  </span>
                 </div>
               </div>
 
@@ -361,10 +411,17 @@ function BillsPage() {
                       <button
                         type="button"
                         disabled={!cell.inMonth}
-                        onClick={() =>
-                          setSelectedDate((prev) => (prev === cell.date ? null : cell.date))
-                        }
-                        aria-label={`${shortDate(cell.date)}, ${cell.bills.length} bills`}
+                        onClick={() => {
+                          const next = selectedDate() === cell.date ? null : cell.date;
+                          setSelectedDate(next);
+                          if (next) {
+                            setOverdueOnly(false);
+                            document
+                              .getElementById('bills-list-heading')
+                              ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                          }
+                        }}
+                        aria-label={`${shortDate(cell.date)}, ${cell.bills.length === 1 ? '1 bill' : `${cell.bills.length} bills`}`}
                         aria-pressed={isSelected() ? 'true' : 'false'}
                         class={`flex min-h-14 flex-col items-start justify-between rounded-xl border p-2 text-start transition-colors sm:min-h-18 ${
                           !cell.inMonth
@@ -412,14 +469,19 @@ function BillsPage() {
             <section aria-labelledby="bills-list-heading" class="flex flex-col gap-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="bills-list-heading" class="text-base font-semibold">
-                  {selectedDate()
-                    ? `Bills on ${shortDate(selectedDate() ?? '')}`
-                    : `All bills in ${calendar().label}`}
+                  {overdueOnly()
+                    ? `Overdue bills in ${calendar().label}`
+                    : selectedDate()
+                      ? `Bills on ${shortDate(selectedDate() ?? '')}`
+                      : `All bills in ${calendar().label}`}
                 </h2>
-                <Show when={selectedDate() !== null}>
+                <Show when={selectedDate() !== null || overdueOnly()}>
                   <Button
                     class="h-8 rounded-full px-3 text-xs"
-                    onClick={() => setSelectedDate(null)}
+                    onClick={() => {
+                      setSelectedDate(null);
+                      setOverdueOnly(false);
+                    }}
                   >
                     Show entire month
                   </Button>
@@ -431,10 +493,27 @@ function BillsPage() {
                 fallback={
                   <EmptyState
                     icon={<CalendarIcon class="size-5" />}
-                    title={selectedDate() ? 'No bills on this date' : 'No bills this month'}
+                    title={
+                      overdueOnly()
+                        ? 'No overdue bills this month'
+                        : selectedDate()
+                          ? 'No bills on this date'
+                          : 'No bills this month'
+                    }
                     description="Subscriptions and scheduled bills appear here automatically as they come due."
                     action={
-                      <Show when={!selectedDate()}>
+                      <div class="flex flex-wrap justify-center gap-2">
+                        <Show when={selectedDate() !== null || overdueOnly()}>
+                          <Button
+                            class="h-9 rounded-full px-4"
+                            onClick={() => {
+                              setSelectedDate(null);
+                              setOverdueOnly(false);
+                            }}
+                          >
+                            Show entire month
+                          </Button>
+                        </Show>
                         <Button
                           data-variant="solid"
                           class="h-9 rounded-full px-4"
@@ -451,7 +530,7 @@ function BillsPage() {
                           <PlusIcon class="size-4" />
                           Add subscription
                         </Button>
-                      </Show>
+                      </div>
                     }
                   />
                 }
@@ -461,11 +540,7 @@ function BillsPage() {
                     {(bill) => (
                       <BillRow
                         bill={bill}
-                        onOpenSubscriptions={() =>
-                          void navigate({
-                            search: (prev) => ({ ...prev, tab: 'subscriptions' }),
-                          })
-                        }
+                        onOpenSubscriptions={() => openSubscriptionFromCalendar(bill)}
                       />
                     )}
                   </For>

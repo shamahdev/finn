@@ -222,10 +222,10 @@ function Home() {
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center gap-1.5">
               <h1 id="hero-balance-heading" class="text-base font-semibold text-(--ui-foreground)">
-                Total Net worth
+                Total net worth
               </h1>
               <HelpTooltip label="About net worth">
-                Account Balances minus Remaining debt, with USD converted at the latest Exchange
+                Account balances minus remaining debt, with USD converted at the latest exchange
                 rate.
               </HelpTooltip>
             </div>
@@ -244,7 +244,7 @@ function Home() {
                     <StatusPill tone={positive ? 'positive' : 'danger'} class="tabular-nums">
                       {positive ? '+' : ''}
                       {formatMoney(delta, 'IDR')}
-                      {pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''}
+                      {pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''} vs last period
                     </StatusPill>
                   );
                 })()}
@@ -280,13 +280,6 @@ function Home() {
             <PlusIcon class="size-4" />
             Record transaction
           </Button>
-          <Button
-            class="h-9 rounded-full border-(--ui-border) bg-(--ui-surface) px-4 text-sm font-medium text-(--ui-foreground) hover:bg-(--ui-muted)"
-            onClick={() => accountVm.openAdd()}
-          >
-            <PlusIcon class="size-4" />
-            Add account
-          </Button>
         </div>
 
         <Separator />
@@ -294,20 +287,20 @@ function Home() {
         <div class="grid gap-3 sm:grid-cols-3">
           <Link
             to="/transactions"
-            search={{}}
+            search={{ kind: 'expense' }}
             class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
           >
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
-              Spending this Period
+              Spending this period
             </span>
             <span class="truncate text-lg font-semibold tabular-nums">{expenseSummary()}</span>
           </Link>
           <Link
             to="/transactions"
-            search={{}}
+            search={{ kind: 'income' }}
             class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
           >
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">Income this Period</span>
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Income this period</span>
             <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
               {incomeSummary()}
             </span>
@@ -372,7 +365,7 @@ function Home() {
                         <MenuTrigger
                           aria-label={`Actions for ${account.name}`}
                           disabled={accountVm.pending()}
-                          class="flex size-7 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                          class="-me-1.5 flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                         >
                           <MoreHorizontalIcon class="size-4" />
                         </MenuTrigger>
@@ -497,7 +490,7 @@ function Home() {
               fallback={
                 <EmptyState
                   icon={<ArrowLeftRightIcon class="size-5" />}
-                  title="No transactions this Period"
+                  title="No transactions this period"
                   description="Record an expense, income, or transfer to see your activity here."
                   action={
                     <Button
@@ -528,63 +521,69 @@ function Home() {
                       return `${isPositive() ? '+' : ''}${formatMoney(sign * tx.amount, tx.currency)}`;
                     };
                     return (
-                      <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                        <div class="relative shrink-0">
-                          <AccountBadge
-                            preset={tx.accountPreset}
-                            icon={tx.accountIcon}
-                            color={tx.accountColor}
-                          />
-                          <span
-                            aria-hidden="true"
-                            class={`absolute -end-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full border-2 border-(--ui-surface) ${
-                              tx.kind === 'income'
-                                ? 'bg-(--finn-positive-bg) text-(--finn-positive)'
-                                : tx.kind === 'transfer'
-                                  ? 'bg-(--ui-muted) text-(--ui-foreground)'
-                                  : 'bg-(--ui-foreground) text-white'
-                            }`}
-                          >
-                            <Show
-                              when={tx.kind === 'income'}
-                              fallback={
-                                <Show
-                                  when={tx.kind === 'transfer'}
-                                  fallback={<ArrowUpRightIcon class="size-2.5" />}
-                                >
-                                  <ArrowLeftRightIcon class="size-2.5" />
-                                </Show>
-                              }
+                      <li class="py-1 first:pt-0 last:pb-0">
+                        <Link
+                          to="/transactions"
+                          search={{ account: tx.accountId }}
+                          class="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 text-inherit no-underline transition-colors hover:bg-(--ui-background)"
+                        >
+                          <div class="relative shrink-0">
+                            <AccountBadge
+                              preset={tx.accountPreset}
+                              icon={tx.accountIcon}
+                              color={tx.accountColor}
+                            />
+                            <span
+                              aria-hidden="true"
+                              class={`absolute -end-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full border-2 border-(--ui-surface) ${
+                                tx.kind === 'income'
+                                  ? 'bg-(--finn-positive-bg) text-(--finn-positive)'
+                                  : tx.kind === 'transfer'
+                                    ? 'bg-(--ui-muted) text-(--ui-foreground)'
+                                    : 'bg-(--ui-foreground) text-white'
+                              }`}
                             >
-                              <ArrowDownLeftIcon class="size-2.5" />
-                            </Show>
-                          </span>
-                        </div>
-                        <div class="flex min-w-0 flex-1 flex-col">
-                          <span class="truncate text-sm font-semibold">{describeTx(tx)}</span>
-                          <span class="truncate text-xs text-(--ui-muted-foreground)">
-                            {tx.accountName} · {compactDate(tx.date)}
-                            {tx.note ? ` · ${tx.note}` : ''}
-                          </span>
-                        </div>
-                        <div class="flex shrink-0 flex-col items-end tabular-nums">
-                          <span
-                            class={`text-sm font-semibold ${
-                              isPositive() ? 'text-(--finn-positive)' : 'text-(--ui-foreground)'
-                            }`}
-                          >
-                            {signed()}
-                          </span>
-                          <Show when={tx.kind === 'transfer' && tx.toCurrency}>
-                            <span class="text-xs text-(--ui-muted-foreground)">
-                              +
-                              {formatMoney(
-                                tx.kind === 'transfer' ? tx.toAmount : 0,
-                                tx.toCurrency ?? 'IDR',
-                              )}
+                              <Show
+                                when={tx.kind === 'income'}
+                                fallback={
+                                  <Show
+                                    when={tx.kind === 'transfer'}
+                                    fallback={<ArrowUpRightIcon class="size-2.5" />}
+                                  >
+                                    <ArrowLeftRightIcon class="size-2.5" />
+                                  </Show>
+                                }
+                              >
+                                <ArrowDownLeftIcon class="size-2.5" />
+                              </Show>
                             </span>
-                          </Show>
-                        </div>
+                          </div>
+                          <div class="flex min-w-0 flex-1 flex-col">
+                            <span class="truncate text-sm font-semibold">{describeTx(tx)}</span>
+                            <span class="truncate text-xs text-(--ui-muted-foreground)">
+                              {tx.accountName} · {compactDate(tx.date)}
+                              {tx.note ? ` · ${tx.note}` : ''}
+                            </span>
+                          </div>
+                          <div class="flex shrink-0 flex-col items-end tabular-nums">
+                            <span
+                              class={`text-sm font-semibold ${
+                                isPositive() ? 'text-(--finn-positive)' : 'text-(--ui-foreground)'
+                              }`}
+                            >
+                              {signed()}
+                            </span>
+                            <Show when={tx.kind === 'transfer' && tx.toCurrency}>
+                              <span class="text-xs text-(--ui-muted-foreground)">
+                                +
+                                {formatMoney(
+                                  tx.kind === 'transfer' ? tx.toAmount : 0,
+                                  tx.toCurrency ?? 'IDR',
+                                )}
+                              </span>
+                            </Show>
+                          </div>
+                        </Link>
                       </li>
                     );
                   }}
@@ -685,14 +684,14 @@ function Home() {
                 <CategoryBreakdown
                   items={expenses()}
                   categories={home().categories}
-                  emptyText="No spending this Period."
+                  emptyText="No spending this period."
                 />
               </TabsPanel>
               <TabsPanel value="income" class="pt-3">
                 <CategoryBreakdown
                   items={incomes()}
                   categories={home().categories}
-                  emptyText="No income this Period."
+                  emptyText="No income this period."
                 />
               </TabsPanel>
             </Tabs>
@@ -702,7 +701,7 @@ function Home() {
 
       <div class="grid gap-6 md:grid-cols-2">
         <SectionCard
-          title="Upcoming Paydays"
+          title="Upcoming paydays"
           to="/bills"
           search={{ tab: 'salaries' }}
           linkLabel="Salaries"
@@ -714,12 +713,12 @@ function Home() {
               <p class="text-sm text-(--ui-muted-foreground)">
                 <Link
                   to="/bills"
-                  search={{ tab: 'salaries' }}
+                  search={{ tab: 'salaries', new: '1' }}
                   class="font-medium text-(--ui-foreground) underline"
                 >
-                  Add a Salary
+                  Add a salary
                 </Link>{' '}
-                to see Paydays and the Installments each one funds.
+                to see paydays and the installments each one funds.
               </p>
             }
           >
@@ -774,7 +773,7 @@ function Home() {
         </SectionCard>
 
         <SectionCard
-          title="Upcoming Subscriptions"
+          title="Upcoming subscriptions"
           to="/bills"
           search={{ tab: 'subscriptions' }}
           linkLabel="Manage"
@@ -784,7 +783,7 @@ function Home() {
             when={home().subscriptions.length > 0}
             fallback={
               <p class="text-sm text-(--ui-muted-foreground)">
-                No Subscriptions due.{' '}
+                No subscriptions due.{' '}
                 <Link
                   to="/bills"
                   search={{ tab: 'subscriptions', new: '1' }}
@@ -803,7 +802,9 @@ function Home() {
                     <div class="flex min-w-0 flex-col">
                       <span class="truncate font-semibold">{subscription.name}</span>
                       <span class="text-xs text-(--ui-muted-foreground)">
-                        Due {shortDate(subscription.nextDue ?? '')}
+                        {subscription.nextDue
+                          ? `Due ${shortDate(subscription.nextDue)}`
+                          : 'No upcoming date'}
                       </span>
                     </div>
                     <span class="shrink-0 font-semibold tabular-nums">

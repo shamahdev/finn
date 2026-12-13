@@ -26,6 +26,7 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
   const action = createFormAction();
   const [editing, setEditing] = createSignal<SubscriptionView | 'new' | null>(null);
   const [deleting, setDeleting] = createSignal<SubscriptionView | null>(null);
+  const [ending, setEnding] = createSignal<SubscriptionView | null>(null);
   const [currency, setCurrency] = createSignal<Currency>('IDR');
   const [taxKind, setTaxKind] = createSignal<TaxKind>('percent');
 
@@ -43,12 +44,14 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
   const accountNamed = (id: string) => page().accounts.find((a) => a.id === id);
 
   const openNew = () => {
-    setCurrency('IDR');
+    action.clear();
+    setCurrency(accountChoices()[0]?.currency ?? 'IDR');
     setTaxKind('percent');
     setEditing('new');
   };
 
   const openEdit = (subscription: SubscriptionView) => {
+    action.clear();
     setCurrency(subscription.currency);
     setTaxKind(subscription.tax.kind);
     setEditing(subscription);
@@ -58,6 +61,7 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
     if (result.ok) {
       setEditing(null);
       setDeleting(null);
+      setEnding(null);
       toast.success(message);
       void invalidateAppData(router);
     }
@@ -110,11 +114,16 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
       refresh(until ? 'Subscription paused' : 'Subscription resumed'),
     );
 
-  const endAfterNext = (subscription: SubscriptionView) =>
-    action.run(
+  const confirmEndAfterNext = () => {
+    const subscription = ending();
+    if (!subscription) {
+      return;
+    }
+    return action.run(
       () => endSubscriptionAfterNext({ data: { id: subscription.id } }),
       refresh('Subscription scheduled to end'),
     );
+  };
 
   return {
     pending: action.pending,
@@ -130,13 +139,31 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
     setTaxKind,
     openNew,
     openEdit,
-    closeEdit: () => setEditing(null),
+    closeEdit: () => {
+      action.clear();
+      setEditing(null);
+    },
     save,
     deleting,
-    openDelete: (subscription: SubscriptionView) => setDeleting(subscription),
-    closeDelete: () => setDeleting(null),
+    openDelete: (subscription: SubscriptionView) => {
+      action.clear();
+      setDeleting(subscription);
+    },
+    closeDelete: () => {
+      action.clear();
+      setDeleting(null);
+    },
     confirmDelete,
+    ending,
+    openEndAfterNext: (subscription: SubscriptionView) => {
+      action.clear();
+      setEnding(subscription);
+    },
+    closeEndAfterNext: () => {
+      action.clear();
+      setEnding(null);
+    },
+    confirmEndAfterNext,
     setPause,
-    endAfterNext,
   };
 }

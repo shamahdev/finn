@@ -77,13 +77,15 @@ import type {
   TransactionView,
 } from '../../presentation/transactions/transactions.view-model';
 
+type KindFilter = 'all' | 'expense' | 'income' | 'transfer' | 'adjustment';
+type UrlKindFilter = Exclude<KindFilter, 'all'>;
+
 type TransactionsSearch = {
   period?: string;
   new?: RecordKind;
   account?: string;
+  kind?: UrlKindFilter;
 };
-
-type KindFilter = 'all' | 'expense' | 'income' | 'transfer' | 'adjustment';
 
 const allAccountsSentinel = '__all__';
 
@@ -91,22 +93,33 @@ function parseNewKind(value: unknown): RecordKind | undefined {
   return value === 'expense' || value === 'income' || value === 'transfer' ? value : undefined;
 }
 
+function parseKindFilter(value: unknown): UrlKindFilter | undefined {
+  return value === 'expense' || value === 'income' || value === 'transfer' || value === 'adjustment'
+    ? value
+    : undefined;
+}
+
 export const Route = createFileRoute('/_app/transactions')({
   validateSearch: (search: {
     period?: unknown;
     new?: unknown;
     account?: unknown;
+    kind?: unknown;
   }): TransactionsSearch => {
     const result: TransactionsSearch = {};
     if (typeof search.period === 'string' && /^\d{4}-\d{2}$/.test(search.period)) {
       result.period = search.period;
     }
-    const kind = parseNewKind(search.new);
-    if (kind) {
-      result.new = kind;
+    const newKind = parseNewKind(search.new);
+    if (newKind) {
+      result.new = newKind;
     }
     if (typeof search.account === 'string' && search.account.length > 0) {
       result.account = search.account;
+    }
+    const kind = parseKindFilter(search.kind);
+    if (kind) {
+      result.kind = kind;
     }
     return result;
   },
@@ -147,9 +160,9 @@ const sumTotals = (items: ReadonlyArray<{ currency: Currency; total: number }>) 
   return [...map.entries()];
 };
 
-const formatSummary = (entries: ReadonlyArray<[Currency, number]>) =>
+const formatSummary = (entries: ReadonlyArray<[Currency, number]>, fallbackCurrency: Currency) =>
   entries.length === 0
-    ? formatMoney(0, 'IDR')
+    ? formatMoney(0, fallbackCurrency)
     : entries.map(([currency, amount]) => formatMoney(amount, currency)).join(' + ');
 
 function Transactions() {
@@ -159,8 +172,18 @@ function Transactions() {
   const vm = createTransactionsViewModel(page);
 
   const [query, setQuery] = createSignal('');
-  const [kindFilter, setKindFilter] = createSignal<KindFilter>('all');
   const [dayFilter, setDayFilter] = createSignal<string | null>(null);
+  const kindFilter = (): KindFilter => search().kind ?? 'all';
+  const setKindFilter = (next: KindFilter) => {
+    void navigate({
+      search: (prev) => ({
+        period: prev.period,
+        account: prev.account,
+        kind: next === 'all' ? undefined : next,
+      }),
+      replace: true,
+    });
+  };
 
   createEffect(
     () => vm.period().key,
@@ -177,7 +200,7 @@ function Transactions() {
       }
       vm.openNew(requested, search().account);
       void navigate({
-        search: (prev) => ({ period: prev.period, account: prev.account }),
+        search: (prev) => ({ period: prev.period, account: prev.account, kind: prev.kind }),
         replace: true,
       });
     },
@@ -187,7 +210,7 @@ function Transactions() {
   const setSelectedAccount = (next: string | null) => {
     const account = !next || next === allAccountsSentinel ? undefined : next;
     void navigate({
-      search: (prev) => ({ period: prev.period, account }),
+      search: (prev) => ({ period: prev.period, account, kind: prev.kind }),
       replace: true,
     });
   };
@@ -242,7 +265,8 @@ function Transactions() {
         const title = describe(tx).toLowerCase();
         const acct = (vm.accountNamed(tx.accountId)?.name ?? '').toLowerCase();
         const note = tx.note.toLowerCase();
-        if (!title.includes(q) && !acct.includes(q) && !note.includes(q)) {
+        const amt = formatMoney(tx.amount, vm.currencyOf(tx.accountId)).toLowerCase();
+        if (!title.includes(q) && !acct.includes(q) && !note.includes(q) && !amt.includes(q)) {
           return false;
         }
       }
@@ -271,15 +295,38 @@ function Transactions() {
 
   const clearFilters = () => {
     setQuery('');
-    setKindFilter('all');
     setDayFilter(null);
-    if (search().account) {
-      setSelectedAccount(allAccountsSentinel);
+    if (search().account || search().kind) {
+      void navigate({
+        search: (prev) => ({ period: prev.period }),
+        replace: true,
+      });
     }
   };
 
-  const incomeSummary = createMemo(() => formatSummary(sumTotals(vm.totals('income'))));
-  const expenseSummary = createMemo(() => formatSummary(sumTotals(vm.totals('expense'))));
+  const sumFilteredKind = (kindOf: 'expense' | 'income') => {
+    const map = new Map<Currency, number>();
+    for (const tx of filteredTransactions()) {
+      if (tx.kind === kindOf) {
+        const currency = vm.currencyOf(tx.accountId);
+        map.set(currency, (map.get(currency) ?? 0) + tx.amount);
+      }
+    }
+    return [...map.entries()];
+  };
+
+  const incomeSummary = createMemo(() =>
+    formatSummary(
+      hasFilters() ? sumFilteredKind('income') : sumTotals(vm.totals('income')),
+      page().view.defaultCurrency,
+    ),
+  );
+  const expenseSummary = createMemo(() =>
+    formatSummary(
+      hasFilters() ? sumFilteredKind('expense') : sumTotals(vm.totals('expense')),
+      page().view.defaultCurrency,
+    ),
+  );
 
   const heatmap = createMemo(() =>
     buildSpendingHeatmap({
@@ -291,14 +338,17 @@ function Transactions() {
     }),
   );
 
+  const hasAccounts = () => vm.accountChoices().length > 0;
   const canTransfer = () => vm.activeAccountCount() >= 2;
   const showTransferEmpty = () =>
-    vm.kind() === 'transfer' && !canTransfer() && !vm.editedTransaction();
+    (vm.kind() === 'transfer' && !canTransfer() && !vm.editedTransaction()) ||
+    (vm.kind() !== 'transfer' && !hasAccounts() && !vm.editedTransaction());
 
   const renderAccountSelect = (
     label: string,
     value: () => string | null,
     onChange: (next: string | null) => void,
+    excludeId?: () => string | null,
   ) => (
     <Field>
       <FieldLabel>{label}</FieldLabel>
@@ -308,7 +358,7 @@ function Transactions() {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <For each={vm.accountChoices()}>
+          <For each={vm.accountChoices().filter((a) => !excludeId || a.id !== excludeId())}>
             {(account) => (
               <SelectItem value={account.id}>
                 <SelectItemIcon>
@@ -417,13 +467,17 @@ function Transactions() {
 
       <div class="grid gap-3 sm:grid-cols-3">
         <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
+          <span class="text-xs font-medium text-(--ui-muted-foreground)">
+            {hasFilters() ? 'Income (filtered)' : 'Income'}
+          </span>
           <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
             {incomeSummary()}
           </span>
         </div>
         <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Spending</span>
+          <span class="text-xs font-medium text-(--ui-muted-foreground)">
+            {hasFilters() ? 'Spending (filtered)' : 'Spending'}
+          </span>
           <span class="truncate text-lg font-semibold tabular-nums">{expenseSummary()}</span>
         </div>
         <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
@@ -440,17 +494,30 @@ function Transactions() {
       </div>
 
       <section aria-labelledby="transactions-heading" class="flex flex-col gap-4">
+        <h2 id="transactions-heading" class="sr-only">
+          Transactions list
+        </h2>
         <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-3.5 shadow-2xs">
           <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <div class="relative flex-1">
               <SearchIcon class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-(--ui-muted-foreground)" />
               <Input
                 aria-label="Search transactions"
-                placeholder="Search category, account, or note..."
+                placeholder="Search category, account, amount, or note..."
                 value={query()}
                 onInput={(event) => setQuery(event.currentTarget.value)}
-                class="h-9 w-full rounded-full ps-9"
+                class="h-9 w-full rounded-full ps-9 pe-8"
               />
+              <Show when={query().length > 0}>
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setQuery('')}
+                  class="absolute top-1/2 end-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                >
+                  <XIcon class="size-3.5" />
+                </button>
+              </Show>
             </div>
             <div class="w-full sm:w-52">
               <Select value={selectedAccountId()} onValueChange={setSelectedAccount}>
@@ -700,7 +767,14 @@ function Transactions() {
         <SpendingHeatmap
           heatmap={heatmap()}
           selectedDate={dayFilter()}
-          onSelectDate={setDayFilter}
+          onSelectDate={(date) => {
+            setDayFilter(date);
+            if (date) {
+              document
+                .getElementById('transactions-heading')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }}
         />
         <div class="rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs">
           <Tabs defaultValue="expense">
@@ -807,15 +881,59 @@ function Transactions() {
                 </TabsList>
 
                 <TabsPanel value="expense" class="flex flex-col gap-4 pt-4">
-                  {renderAccountSelect('Account', vm.accountId, vm.setAccountId)}
-                  {renderCategoryField('expense')}
-                  {renderAmountField('Amount')}
+                  <Show
+                    when={hasAccounts() || vm.editedTransaction()}
+                    fallback={
+                      <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-background) p-4 text-sm">
+                        <p class="font-medium text-(--ui-foreground)">
+                          Add an account before recording an expense.
+                        </p>
+                        <div>
+                          <Link
+                            to="/"
+                            search={{ newAccount: '1' }}
+                            onClick={() => vm.closeEdit()}
+                            class="inline-flex h-9 items-center gap-1.5 rounded-full bg-(--ui-primary) px-4 text-xs font-medium text-(--ui-primary-foreground) no-underline hover:opacity-90"
+                          >
+                            <PlusIcon class="size-3.5" />
+                            Add account
+                          </Link>
+                        </div>
+                      </div>
+                    }
+                  >
+                    {renderAccountSelect('Account', vm.accountId, vm.setAccountId)}
+                    {renderCategoryField('expense')}
+                    {renderAmountField('Amount')}
+                  </Show>
                 </TabsPanel>
 
                 <TabsPanel value="income" class="flex flex-col gap-4 pt-4">
-                  {renderAccountSelect('Account', vm.accountId, vm.setAccountId)}
-                  {renderCategoryField('income')}
-                  {renderAmountField('Amount')}
+                  <Show
+                    when={hasAccounts() || vm.editedTransaction()}
+                    fallback={
+                      <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-background) p-4 text-sm">
+                        <p class="font-medium text-(--ui-foreground)">
+                          Add an account before recording income.
+                        </p>
+                        <div>
+                          <Link
+                            to="/"
+                            search={{ newAccount: '1' }}
+                            onClick={() => vm.closeEdit()}
+                            class="inline-flex h-9 items-center gap-1.5 rounded-full bg-(--ui-primary) px-4 text-xs font-medium text-(--ui-primary-foreground) no-underline hover:opacity-90"
+                          >
+                            <PlusIcon class="size-3.5" />
+                            Add account
+                          </Link>
+                        </div>
+                      </div>
+                    }
+                  >
+                    {renderAccountSelect('Account', vm.accountId, vm.setAccountId)}
+                    {renderCategoryField('income')}
+                    {renderAmountField('Amount')}
+                  </Show>
                 </TabsPanel>
 
                 <TabsPanel value="transfer" class="flex flex-col gap-4 pt-4">
@@ -844,8 +962,14 @@ function Transactions() {
                       </div>
                     }
                   >
-                    {renderAccountSelect('From', vm.accountId, vm.setAccountId)}
-                    {renderAccountSelect('To', vm.toAccountId, vm.setToAccountId)}
+                    {renderAccountSelect('From', vm.accountId, (next) => {
+                      const prev = vm.accountId();
+                      vm.setAccountId(next);
+                      if (next && next === vm.toAccountId()) {
+                        vm.setToAccountId(prev);
+                      }
+                    })}
+                    {renderAccountSelect('To', vm.toAccountId, vm.setToAccountId, vm.accountId)}
                     {renderAmountField('Amount sent')}
 
                     <Show when={vm.crossCurrency()}>

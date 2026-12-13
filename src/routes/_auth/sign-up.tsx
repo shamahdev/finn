@@ -55,7 +55,7 @@ function SignUp() {
           class="h-10 rounded-full"
           disabled={vm.pending()}
         >
-          Continue with email
+          {vm.pending() ? 'Sending code...' : 'Continue with email'}
         </Button>
       </form>
       <GoogleSignIn enabled={options().google} />

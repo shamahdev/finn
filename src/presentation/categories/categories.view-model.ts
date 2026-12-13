@@ -50,8 +50,14 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     );
   };
 
-  const startAddSubcategory = (parent: CategoryView) => setAddingUnder(parent);
-  const cancelAddSubcategory = () => setAddingUnder(null);
+  const startAddSubcategory = (parent: CategoryView) => {
+    action.clear();
+    setAddingUnder(parent);
+  };
+  const cancelAddSubcategory = () => {
+    action.clear();
+    setAddingUnder(null);
+  };
 
   const confirmAddSubcategory = (name: string) => {
     const parent = addingUnder();
@@ -72,8 +78,14 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     );
   };
 
-  const startMove = (category: CategoryView) => setMoving(category);
-  const cancelMove = () => setMoving(null);
+  const startMove = (category: CategoryView) => {
+    action.clear();
+    setMoving(category);
+  };
+  const cancelMove = () => {
+    action.clear();
+    setMoving(null);
+  };
 
   const parentChoicesForMoving = () => {
     const category = moving();
@@ -99,9 +111,15 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     );
   };
 
-  const startRename = (category: CategoryView) => setRenaming(category);
+  const startRename = (category: CategoryView) => {
+    action.clear();
+    setRenaming(category);
+  };
 
-  const cancelRename = () => setRenaming(null);
+  const cancelRename = () => {
+    action.clear();
+    setRenaming(null);
+  };
 
   const confirmRename = (name: string) => {
     const category = renaming();
@@ -126,11 +144,15 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     );
 
   const startDelete = (category: CategoryView) => {
+    action.clear();
     setNeedsReplacement(false);
     setDeleting(category);
   };
 
-  const cancelDelete = () => setDeleting(null);
+  const cancelDelete = () => {
+    action.clear();
+    setDeleting(null);
+  };
 
   const replacements = () => {
     const category = deleting();
@@ -146,6 +168,7 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
       () => removeCategory({ data: { id: category.id, replacementId } }),
       (result) => {
         if (!result.ok && result.code === 'ReplacementRequired') {
+          action.clear();
           setNeedsReplacement(true);
           return;
         }

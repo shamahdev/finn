@@ -7,6 +7,7 @@ export const Route = createFileRoute('/_app/subscriptions')({
     throw redirect({
       to: '/bills',
       search: { tab: 'subscriptions', new: search.new },
+      replace: true,
     });
   },
 });

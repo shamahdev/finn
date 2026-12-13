@@ -1,4 +1,12 @@
 import { Link, createFileRoute } from '@tanstack/solid-router';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldLabel } from '@ui-sdk/solid/field';
 import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
@@ -10,7 +18,7 @@ import {
   SelectValue,
 } from '@ui-sdk/solid/select';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
-import { For, Show } from 'solid-js';
+import { For, Show, createSignal } from 'solid-js';
 
 import { currencies, formatMoney } from '../../domain/money/amounts';
 import { FormMessage } from '../../presentation/components/form-message';
@@ -51,6 +59,8 @@ function Settings() {
   const activeTab = (): SettingsTab => search().tab ?? 'profile';
   const vm = createSettingsViewModel();
   const sessionVm = createHomeViewModel();
+  const [confirmSignOutOpen, setConfirmSignOutOpen] = createSignal(false);
+  const [thresholdError, setThresholdError] = createSignal('');
 
   return (
     <div class="flex flex-col gap-6">
@@ -75,7 +85,7 @@ function Settings() {
 
         <TabsPanel value="profile" class="pt-6">
           <div class="flex flex-col gap-5">
-            <FormMessage error={vm.error() || sessionVm.error()} notice={vm.notice()} />
+            <FormMessage error={vm.error() || sessionVm.error()} />
 
             <section
               class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
@@ -88,7 +98,7 @@ function Settings() {
                 <Button
                   class="h-8 rounded-full px-3 text-xs font-medium"
                   disabled={sessionVm.pending()}
-                  onClick={() => void sessionVm.signOut()}
+                  onClick={() => setConfirmSignOutOpen(true)}
                 >
                   <LogOutIcon class="size-3.5" />
                   Sign out
@@ -178,45 +188,56 @@ function Settings() {
               </div>
 
               <form
-                class="flex w-full max-w-xs items-end gap-2"
+                id="warning-threshold"
+                class="flex flex-col gap-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   const value = Number(
                     new FormData(event.currentTarget).get('budgetWarningThreshold'),
                   );
                   if (Number.isInteger(value) && value >= 1 && value <= 100) {
+                    setThresholdError('');
                     void vm.changeBudgetWarningThreshold(value);
+                  } else {
+                    setThresholdError('Enter a whole number between 1 and 100.');
                   }
                 }}
               >
-                <Field class="min-w-0 flex-1">
-                  <FieldLabelWithHelp
-                    label="Budget warning threshold"
-                    help="Budgets switch to Near limit once spending reaches this percentage of the limit (1 to 100)."
-                  />
-                  <NumberInput
-                    name="budgetWarningThreshold"
-                    min={1}
-                    max={100}
-                    step={1}
-                    defaultValue={settings().budgetWarningThreshold}
+                <div class="flex w-full max-w-xs items-end gap-2">
+                  <Field class="min-w-0 flex-1">
+                    <FieldLabelWithHelp
+                      label="Budget warning threshold"
+                      help="Budgets switch to Near limit once spending reaches this percentage of the limit (1 to 100)."
+                    />
+                    <NumberInput
+                      name="budgetWarningThreshold"
+                      min={1}
+                      max={100}
+                      step={1}
+                      defaultValue={settings().budgetWarningThreshold}
+                    >
+                      <NumberInputGroup class="w-full">
+                        <NumberInputControl
+                          aria-label="Budget warning threshold percent"
+                          class="w-full"
+                        />
+                      </NumberInputGroup>
+                    </NumberInput>
+                  </Field>
+                  <Button
+                    type="submit"
+                    data-variant="solid"
+                    class="h-9 rounded-full px-4"
+                    disabled={vm.pending()}
                   >
-                    <NumberInputGroup class="w-full">
-                      <NumberInputControl
-                        aria-label="Budget warning threshold percent"
-                        class="w-full"
-                      />
-                    </NumberInputGroup>
-                  </NumberInput>
-                </Field>
-                <Button
-                  type="submit"
-                  data-variant="solid"
-                  class="h-9 rounded-full px-4"
-                  disabled={vm.pending()}
-                >
-                  Save
-                </Button>
+                    Save
+                  </Button>
+                </div>
+                <Show when={thresholdError()}>
+                  <p role="alert" class="text-xs text-(--finn-danger)">
+                    {thresholdError()}
+                  </p>
+                </Show>
               </form>
             </section>
 
@@ -271,6 +292,36 @@ function Settings() {
           </div>
         </TabsPanel>
       </Tabs>
+
+      <AlertDialog
+        open={confirmSignOutOpen()}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmSignOutOpen(false);
+          }
+        }}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <div class="flex flex-col gap-4">
+            <AlertDialogTitle>Sign out of Finn?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You will need to verify your email or use a passkey to sign back in.
+            </AlertDialogDescription>
+            <div class="flex justify-end gap-2">
+              <AlertDialogClose class="h-9 rounded-full px-4">Cancel</AlertDialogClose>
+              <Button
+                data-variant="solid"
+                class="h-9 rounded-full px-4"
+                disabled={sessionVm.pending()}
+                onClick={() => void sessionVm.signOut()}
+              >
+                {sessionVm.pending() ? 'Signing out...' : 'Sign out'}
+              </Button>
+            </div>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -27,13 +27,18 @@ export function createSalariesViewModel(page: Accessor<Page>) {
     return current === 'new' ? null : current;
   };
 
+  const accountChoices = () =>
+    page().accounts.filter((a) => !a.archived || a.id === edited()?.accountId);
+
   const openNew = () => {
-    setCurrency('IDR');
+    action.clear();
+    setCurrency(accountChoices()[0]?.currency ?? 'IDR');
     setMoveWeekend(true);
     setEditing('new');
   };
 
   const openEdit = (salary: SalaryView) => {
+    action.clear();
     setCurrency(salary.currency);
     setMoveWeekend(salary.moveWeekendToFriday);
     setEditing(salary);
@@ -82,8 +87,7 @@ export function createSalariesViewModel(page: Accessor<Page>) {
     error: action.error,
     editing,
     edited,
-    accountChoices: () =>
-      page().accounts.filter((a) => !a.archived || a.id === edited()?.accountId),
+    accountChoices,
     accountNamed: (id: string) => page().accounts.find((a) => a.id === id),
     currency,
     setCurrency,
@@ -91,11 +95,20 @@ export function createSalariesViewModel(page: Accessor<Page>) {
     setMoveWeekend,
     openNew,
     openEdit,
-    closeEdit: () => setEditing(null),
+    closeEdit: () => {
+      action.clear();
+      setEditing(null);
+    },
     save,
     deleting,
-    openDelete: (salary: SalaryView) => setDeleting(salary),
-    closeDelete: () => setDeleting(null),
+    openDelete: (salary: SalaryView) => {
+      action.clear();
+      setDeleting(salary);
+    },
+    closeDelete: () => {
+      action.clear();
+      setDeleting(null);
+    },
     confirmDelete,
   };
 }

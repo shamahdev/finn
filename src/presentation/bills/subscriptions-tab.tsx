@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/solid-router';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -194,7 +195,8 @@ export function SubscriptionsTab(props: {
                       </Show>
                     </div>
                     <span class="break-words text-xs text-(--ui-muted-foreground)">
-                      {describeFrequency(subscription.frequency)} · {account()?.name} ·{' '}
+                      {describeFrequency(subscription.frequency)} ·{' '}
+                      {account()?.name ?? 'Deleted account'} ·{' '}
                       {indefinitelyPaused()
                         ? 'paused until resumed'
                         : subscription.nextDue
@@ -270,7 +272,7 @@ export function SubscriptionsTab(props: {
                           subscription.nextDue !== null && subscription.end !== subscription.nextDue
                         }
                       >
-                        <MenuItem onSelect={() => void props.vm.endAfterNext(subscription)}>
+                        <MenuItem onSelect={() => props.vm.openEndAfterNext(subscription)}>
                           End after next charge ({longDate(subscription.nextDue ?? '')})
                         </MenuItem>
                       </Show>
@@ -330,35 +332,54 @@ export function SubscriptionsTab(props: {
             </Field>
             <Field>
               <FieldLabel>Pay from</FieldLabel>
-              <Select
-                name="accountId"
-                required
-                placeholder="Choose an Account"
-                defaultValue={props.vm.edited()?.accountId ?? props.vm.accountChoices()[0]?.id}
+              <Show
+                when={props.vm.accountChoices().length > 0}
+                fallback={
+                  <div class="flex flex-col gap-2 rounded-xl border border-(--ui-border) bg-(--ui-background) p-3 text-xs text-(--ui-muted-foreground)">
+                    <span>Add an account before scheduling a subscription.</span>
+                    <div>
+                      <Link
+                        to="/"
+                        search={{ newAccount: '1' }}
+                        onClick={() => props.vm.closeEdit()}
+                        class="inline-flex font-medium text-(--ui-foreground) underline"
+                      >
+                        Add account
+                      </Link>
+                    </div>
+                  </div>
+                }
               >
-                <SelectTrigger class="w-full">
-                  <SelectValueIcon />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={props.vm.accountChoices()}>
-                    {(account) => (
-                      <SelectItem value={account.id}>
-                        <SelectItemIcon>
-                          <AccountBadge
-                            size="sm"
-                            preset={account.preset}
-                            icon={account.icon}
-                            color={account.color}
-                          />
-                        </SelectItemIcon>
-                        {account.name} ({account.currency})
-                      </SelectItem>
-                    )}
-                  </For>
-                </SelectContent>
-              </Select>
-              <FieldError match="valueMissing">Choose an Account.</FieldError>
+                <Select
+                  name="accountId"
+                  required
+                  placeholder="Choose an account"
+                  defaultValue={props.vm.edited()?.accountId ?? props.vm.accountChoices()[0]?.id}
+                >
+                  <SelectTrigger class="w-full">
+                    <SelectValueIcon />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <For each={props.vm.accountChoices()}>
+                      {(account) => (
+                        <SelectItem value={account.id}>
+                          <SelectItemIcon>
+                            <AccountBadge
+                              size="sm"
+                              preset={account.preset}
+                              icon={account.icon}
+                              color={account.color}
+                            />
+                          </SelectItemIcon>
+                          {account.name} ({account.currency})
+                        </SelectItem>
+                      )}
+                    </For>
+                  </SelectContent>
+                </Select>
+                <FieldError match="valueMissing">Choose an account.</FieldError>
+              </Show>
             </Field>
             <Field>
               <FieldLabel>Category</FieldLabel>
@@ -386,7 +407,10 @@ export function SubscriptionsTab(props: {
               {(currency) => (
                 <>
                   <Field>
-                    <FieldLabelWithHelp label="Tax" help="Indonesian VAT (PPN) is 11%." />
+                    <FieldLabelWithHelp
+                      label="Tax"
+                      help="Optional. Leave at 0 if your base price already includes tax (Indonesian VAT is 11%)."
+                    />
                     <SegmentedControl
                       value={props.vm.taxKind()}
                       onValueChange={(next) => next && props.vm.setTaxKind(next)}
@@ -423,7 +447,7 @@ export function SubscriptionsTab(props: {
                         format={{ style: 'unit', unit: 'percent', maximumFractionDigits: 2 }}
                         defaultValue={(() => {
                           const tax = props.vm.edited()?.tax;
-                          return tax?.kind === 'percent' ? tax.basisPoints / 100 : 11;
+                          return tax?.kind === 'percent' ? tax.basisPoints / 100 : 0;
                         })()}
                       >
                         <NumberInputGroup class="w-full">
@@ -469,6 +493,39 @@ export function SubscriptionsTab(props: {
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={props.vm.ending() !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            props.vm.closeEndAfterNext();
+          }
+        }}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <div class="flex flex-col gap-4">
+            <AlertDialogTitle>End {props.vm.ending()?.name} after next charge?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {props.vm.ending()?.nextDue
+                ? `Finn will post the charge on ${longDate(props.vm.ending()?.nextDue ?? '')} and stop after that.`
+                : 'Finn will stop scheduling future charges.'}
+            </AlertDialogDescription>
+            <FormMessage error={props.vm.error()} />
+            <div class="flex justify-end gap-2">
+              <AlertDialogClose class="h-9 rounded-full px-4">Cancel</AlertDialogClose>
+              <Button
+                data-variant="solid"
+                class="h-9 rounded-full px-4"
+                disabled={props.vm.pending()}
+                onClick={() => void props.vm.confirmEndAfterNext()}
+              >
+                Schedule end
+              </Button>
+            </div>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={props.vm.deleting() !== null}
