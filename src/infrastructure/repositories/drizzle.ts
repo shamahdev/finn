@@ -186,6 +186,8 @@ const toAccount = (row: typeof account.$inferSelect): Account => ({
   currency: row.currency,
   startingBalance: row.startingBalance,
   archived: row.archived,
+  isDefaultExpense: row.isDefaultExpense,
+  isDefaultIncome: row.isDefaultIncome,
 });
 
 export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
@@ -226,9 +228,32 @@ export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
               color: updated.color,
               startingBalance: updated.startingBalance,
               archived: updated.archived,
+              isDefaultExpense: updated.isDefaultExpense,
+              isDefaultIncome: updated.isDefaultIncome,
             })
             .where(eq(account.id, updated.id)),
         ).pipe(Effect.asVoid),
+      clearDefaults: (userId, defaults) => {
+        if (defaults.expense && defaults.income) {
+          return Effect.promise(() =>
+            db
+              .update(account)
+              .set({ isDefaultExpense: false, isDefaultIncome: false })
+              .where(eq(account.userId, userId)),
+          ).pipe(Effect.asVoid);
+        }
+        if (defaults.expense) {
+          return Effect.promise(() =>
+            db.update(account).set({ isDefaultExpense: false }).where(eq(account.userId, userId)),
+          ).pipe(Effect.asVoid);
+        }
+        if (defaults.income) {
+          return Effect.promise(() =>
+            db.update(account).set({ isDefaultIncome: false }).where(eq(account.userId, userId)),
+          ).pipe(Effect.asVoid);
+        }
+        return Effect.void;
+      },
       remove: (removed) =>
         Effect.promise(() => db.delete(account).where(eq(account.id, removed.id))).pipe(
           Effect.asVoid,

@@ -3,6 +3,7 @@ import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
+import { defaultAccountForKind } from '../../domain/account/account';
 import type { Currency } from '../../domain/money/amounts';
 import { createFormAction } from '../components/create-form-action';
 import { invalidateAppData } from '../components/invalidate-data';
@@ -12,9 +13,13 @@ import { createSalary, removeSalary, updateSalary } from './salaries.functions';
 import type { getSalariesPage } from './salaries.functions';
 
 type Page = Awaited<ReturnType<typeof getSalariesPage>>;
+type SalariesFormContext = Pick<Page, 'accounts'>;
 export type SalaryView = Page['salaries'][number];
 
-export function createSalariesViewModel(page: Accessor<Page>) {
+export function createSalariesViewModel(
+  page: Accessor<SalariesFormContext>,
+  options?: { onSaved?: () => void },
+) {
   const router = useRouter();
   const action = createFormAction();
   const [editing, setEditing] = createSignal<SalaryView | 'new' | null>(null);
@@ -32,7 +37,10 @@ export function createSalariesViewModel(page: Accessor<Page>) {
 
   const openNew = () => {
     action.clear();
-    setCurrency(accountChoices()[0]?.currency ?? 'IDR');
+    const defaultId = defaultAccountForKind(accountChoices(), 'income');
+    const defaultCurrency =
+      (defaultId ? accountChoices().find((a) => a.id === defaultId)?.currency : undefined) ?? 'IDR';
+    setCurrency(defaultCurrency);
     setMoveWeekend(true);
     setEditing('new');
   };
@@ -49,6 +57,7 @@ export function createSalariesViewModel(page: Accessor<Page>) {
       setEditing(null);
       setDeleting(null);
       toast.success(message);
+      options?.onSaved?.();
       void invalidateAppData(router);
     }
   };

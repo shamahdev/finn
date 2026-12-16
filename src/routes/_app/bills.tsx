@@ -6,6 +6,7 @@ import { For, Match, Show, Switch, createEffect, createMemo, createSignal } from
 
 import type { BillItem, BillStatus, CurrencyTotal } from '../../domain/bills/bills-calendar';
 import { formatMoney } from '../../domain/money/amounts';
+import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { getBillsPage } from '../../presentation/bills/bills.functions';
 import { SalariesTab } from '../../presentation/bills/salaries-tab';
 import { SubscriptionsTab } from '../../presentation/bills/subscriptions-tab';
@@ -134,6 +135,7 @@ function BillsPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const actions = useActionSheets();
 
   const activeTab = (): BillsTab => search().tab ?? 'calendar';
   const calendar = () => data().bills.calendar;
@@ -517,15 +519,7 @@ function BillsPage() {
                         <Button
                           data-variant="solid"
                           class="h-9 rounded-full px-4"
-                          onClick={() => {
-                            void navigate({
-                              search: (prev) => ({
-                                ...prev,
-                                tab: 'subscriptions',
-                                new: '1',
-                              }),
-                            });
-                          }}
+                          onClick={() => actions.openAddSubscription()}
                         >
                           <PlusIcon class="size-4" />
                           Add subscription

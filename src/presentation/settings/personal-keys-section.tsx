@@ -18,6 +18,12 @@ import {
 } from '@ui-sdk/solid/select';
 import { For, Show } from 'solid-js';
 
+import {
+  ActionSheet,
+  ActionSheetClose,
+  ActionSheetDescription,
+  ActionSheetTitle,
+} from '../components/action-sheet';
 import { CopyButton } from '../components/copy-button';
 import { FormMessage } from '../components/form-message';
 import { HelpTooltip } from '../components/help-tooltip';
@@ -138,7 +144,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
       </form>
       <FormMessage error={vm.created() || vm.rolling() || vm.revoking() ? '' : vm.error()} />
 
-      <AlertDialog
+      <ActionSheet
         open={vm.created() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -146,30 +152,27 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
           }
         }}
       >
-        <AlertDialogBackdrop />
-        <AlertDialogContent>
-          <div class="flex flex-col gap-4">
-            <AlertDialogTitle>Copy your Personal key</AlertDialogTitle>
-            <AlertDialogDescription>
-              Finn stores only a hash of it, so this is the only time it is shown.
-            </AlertDialogDescription>
-            <div class="flex items-center gap-2">
-              <Input
-                readonly
-                aria-label="Personal key"
-                value={vm.created() ?? ''}
-                class="flex-1 font-mono"
-              />
-              <CopyButton value={vm.created() ?? ''} label="Copy personal key" />
-            </div>
-            <div class="flex justify-end">
-              <AlertDialogClose data-variant="solid" class="h-9 rounded-full px-4">
-                I copied this key
-              </AlertDialogClose>
-            </div>
+        <div class="flex flex-col gap-4">
+          <ActionSheetTitle>Copy your Personal key</ActionSheetTitle>
+          <ActionSheetDescription>
+            Finn stores only a hash of it, so this is the only time it is shown.
+          </ActionSheetDescription>
+          <div class="flex items-center gap-2">
+            <Input
+              readonly
+              aria-label="Personal key"
+              value={vm.created() ?? ''}
+              class="flex-1 font-mono"
+            />
+            <CopyButton value={vm.created() ?? ''} label="Copy personal key" />
           </div>
-        </AlertDialogContent>
-      </AlertDialog>
+          <div class="flex justify-end">
+            <ActionSheetClose data-variant="solid" class="h-9 rounded-full px-4">
+              I copied this key
+            </ActionSheetClose>
+          </div>
+        </div>
+      </ActionSheet>
 
       <AlertDialog
         open={vm.rolling() !== null}

@@ -1,14 +1,11 @@
-import {
-  Link,
-  Outlet,
-  createFileRoute,
-  redirect,
-  useNavigate,
-  useRouterState,
-} from '@tanstack/solid-router';
+import { Link, Outlet, createFileRoute, redirect, useRouterState } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
 import { Show, createSignal } from 'solid-js';
 
+import {
+  ActionSheetsProvider,
+  useActionSheets,
+} from '../presentation/actions/action-sheets-context';
 import { CommandPalette } from '../presentation/components/command-palette';
 import { getCachedSessionUser } from '../presentation/components/invalidate-data';
 import {
@@ -37,13 +34,10 @@ export const Route = createFileRoute('/_app')({
 });
 
 function FloatingBottomBar(props: { onOpenCommand: () => void }) {
-  const navigate = useNavigate();
+  const actions = useActionSheets();
 
   const recordTransaction = () => {
-    void navigate({
-      to: '/transactions',
-      search: { period: undefined, new: 'expense' },
-    });
+    actions.openTransaction({ kind: 'expense' });
   };
 
   const desktopItemClass =
@@ -146,33 +140,35 @@ function AppLayout() {
   const isLoading = useRouterState({ select: (state) => state.isLoading });
 
   return (
-    <div class="flex min-h-dvh flex-col bg-(--ui-background) text-(--ui-foreground)">
-      <a
-        href="#main-content"
-        class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-(--ui-primary) focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:text-(--ui-primary-foreground) focus:shadow-md focus:outline-2 focus:outline-offset-2 focus:outline-(--ui-ring-border)"
-      >
-        Skip to main content
-      </a>
-      <Show when={isLoading()}>
-        <div
-          aria-hidden="true"
-          class="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 bg-(--ui-foreground)"
-        />
-      </Show>
-      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
-      <AppToastRegion />
+    <ActionSheetsProvider>
+      <div class="flex min-h-dvh flex-col bg-(--ui-background) text-(--ui-foreground)">
+        <a
+          href="#main-content"
+          class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-(--ui-primary) focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:text-(--ui-primary-foreground) focus:shadow-md focus:outline-2 focus:outline-offset-2 focus:outline-(--ui-ring-border)"
+        >
+          Skip to main content
+        </a>
+        <Show when={isLoading()}>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 bg-(--ui-foreground)"
+          />
+        </Show>
+        <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+        <AppToastRegion />
 
-      <main
-        id="main-content"
-        tabindex={-1}
-        class="min-w-0 flex-1 px-4 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-[calc(2rem+env(safe-area-inset-top,0px))] lg:px-8"
-      >
-        <div class="mx-auto flex max-w-5xl flex-col gap-4">
-          <Outlet />
-        </div>
-      </main>
+        <main
+          id="main-content"
+          tabindex={-1}
+          class="min-w-0 flex-1 px-4 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-[calc(2rem+env(safe-area-inset-top,0px))] lg:px-8"
+        >
+          <div class="mx-auto flex max-w-5xl flex-col gap-4">
+            <Outlet />
+          </div>
+        </main>
 
-      <FloatingBottomBar onOpenCommand={() => setCommandOpen(true)} />
-    </div>
+        <FloatingBottomBar onOpenCommand={() => setCommandOpen(true)} />
+      </div>
+    </ActionSheetsProvider>
   );
 }

@@ -3,6 +3,7 @@ import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
+import { defaultAccountForKind } from '../../domain/account/account';
 import type { Currency } from '../../domain/money/amounts';
 import { createFormAction } from '../components/create-form-action';
 import { invalidateAppData } from '../components/invalidate-data';
@@ -18,10 +19,14 @@ import {
 import type { getSubscriptionsPage } from './subscriptions.functions';
 
 type Page = Awaited<ReturnType<typeof getSubscriptionsPage>>;
+type SubscriptionsFormContext = Pick<Page, 'accounts' | 'categories'>;
 export type SubscriptionView = Page['subscriptions'][number];
 export type TaxKind = 'percent' | 'fixed';
 
-export function createSubscriptionsViewModel(page: Accessor<Page>) {
+export function createSubscriptionsViewModel(
+  page: Accessor<SubscriptionsFormContext>,
+  options?: { onSaved?: () => void },
+) {
   const router = useRouter();
   const action = createFormAction();
   const [editing, setEditing] = createSignal<SubscriptionView | 'new' | null>(null);
@@ -45,7 +50,10 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
 
   const openNew = () => {
     action.clear();
-    setCurrency(accountChoices()[0]?.currency ?? 'IDR');
+    const defaultId = defaultAccountForKind(accountChoices(), 'expense');
+    const defaultCurrency =
+      (defaultId ? accountChoices().find((a) => a.id === defaultId)?.currency : undefined) ?? 'IDR';
+    setCurrency(defaultCurrency);
     setTaxKind('percent');
     setEditing('new');
   };
@@ -63,6 +71,7 @@ export function createSubscriptionsViewModel(page: Accessor<Page>) {
       setDeleting(null);
       setEnding(null);
       toast.success(message);
+      options?.onSaved?.();
       void invalidateAppData(router);
     }
   };

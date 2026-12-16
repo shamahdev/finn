@@ -15,7 +15,7 @@ import {
   listSubscriptions,
 } from '../../application/subscription/manage-subscriptions';
 import { periodView, recordTransaction } from '../../application/transaction/manage-transactions';
-import { AccountId } from '../../domain/account/account';
+import { AccountId, defaultAccountForKind } from '../../domain/account/account';
 import {
   accountColors,
   accountIcons,
@@ -26,7 +26,6 @@ import { CategoryId } from '../../domain/category/category';
 import { InstallmentId } from '../../domain/debt/debt';
 import { lenderPresets } from '../../domain/debt/debt-terms';
 import { currencies, toMinorUnits } from '../../domain/money/amounts';
-import type { Currency } from '../../domain/money/amounts';
 import { todayIn } from '../../domain/period/period';
 import { frequencyUnits } from '../../domain/schedule/recurrence';
 import { UserId } from '../../domain/user/user';
@@ -64,11 +63,6 @@ const frequency = z.object({
 
 const notSignedIn =
   'Not signed in. Call register, verify_email and login to get a Personal key, then reconnect with it in the x-api-key header.';
-
-const currencyOfAccount = async (userId: UserId, accountId: string): Promise<Currency | null> => {
-  const result = await runUseCase(listAccounts(userId));
-  return result.ok ? (result.value.find((a) => a.id === accountId)?.currency ?? null) : null;
-};
 
 const createFinnMcpServer = (caller: Caller) => {
   const server = new McpServer({ name: 'Finn', version: '1.0.0' });
@@ -217,6 +211,8 @@ const createFinnMcpServer = (caller: Caller) => {
       color: z.enum(accountColors).optional(),
       currency: z.enum(currencies),
       startingBalance: z.number().default(0),
+      isDefaultExpense: z.boolean().optional(),
+      isDefaultIncome: z.boolean().optional(),
     },
     (userId, input) =>
       addAccount(userId, {
@@ -230,6 +226,8 @@ const createFinnMcpServer = (caller: Caller) => {
               },
         currency: input.currency,
         startingBalance: toMinorUnits(input.startingBalance, input.currency),
+        isDefaultExpense: input.isDefaultExpense,
+        isDefaultIncome: input.isDefaultIncome,
       }),
   );
 
@@ -264,7 +262,12 @@ const createFinnMcpServer = (caller: Caller) => {
     'write',
     {
       kind: z.enum(['expense', 'income', 'transfer']),
-      accountId: z.string(),
+      accountId: z
+        .string()
+        .optional()
+        .describe(
+          'Optional for Expense or Income when a default expense/income Account is set. Required for a Transfer.',
+        ),
       amount: z.number().positive(),
       categoryId: z.string().optional().describe('Required for an Expense or Income.'),
       toAccountId: z.string().optional().describe('Required for a Transfer.'),
@@ -278,21 +281,31 @@ const createFinnMcpServer = (caller: Caller) => {
       note: z.string().max(200).default(''),
     },
     async (userId, input) => {
-      const currency = await currencyOfAccount(userId, input.accountId);
-      if (!currency) {
+      const accountsResult = await runUseCase(listAccounts(userId));
+      if (!accountsResult.ok) {
+        return failure(accountsResult.message);
+      }
+      const userAccounts = accountsResult.value;
+      const resolvedAccountId =
+        input.accountId ??
+        (input.kind === 'transfer' ? null : defaultAccountForKind(userAccounts, input.kind));
+      const sourceAccount = resolvedAccountId
+        ? userAccounts.find((a) => a.id === resolvedAccountId)
+        : undefined;
+      if (!sourceAccount) {
         return failure('That Account does not exist.');
       }
+      const currency = sourceAccount.currency;
       const common = { date: input.date ?? today(), note: input.note };
       const effect =
         input.kind === 'transfer'
           ? Effect.gen(function* () {
               const toCurrency =
-                (yield* listAccounts(userId)).find((a) => a.id === input.toAccountId)?.currency ??
-                currency;
+                userAccounts.find((a) => a.id === input.toAccountId)?.currency ?? currency;
               return yield* recordTransaction(userId, {
                 ...common,
                 kind: 'transfer',
-                accountId: AccountId.make(input.accountId),
+                accountId: sourceAccount.id,
                 toAccountId: AccountId.make(input.toAccountId ?? ''),
                 amount: toMinorUnits(input.amount, currency),
                 toAmount:
@@ -305,7 +318,7 @@ const createFinnMcpServer = (caller: Caller) => {
           : recordTransaction(userId, {
               ...common,
               kind: input.kind,
-              accountId: AccountId.make(input.accountId),
+              accountId: sourceAccount.id,
               categoryId: CategoryId.make(input.categoryId ?? ''),
               amount: toMinorUnits(input.amount, currency),
             });

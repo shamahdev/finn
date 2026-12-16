@@ -29,8 +29,21 @@ export const clearSessionUserCache = () => {
   cachedSession = null;
 };
 
+const invalidationListeners = new Set<() => void>();
+
+export const onAppDataInvalidated = (listener: () => void) => {
+  invalidationListeners.add(listener);
+  return () => {
+    invalidationListeners.delete(listener);
+  };
+};
+
 // Re-runs active data loaders without re-running the `/_app` auth check.
-export const invalidateAppData = (router: AnyRouter) =>
-  router.invalidate({
+export const invalidateAppData = (router: AnyRouter) => {
+  for (const listener of invalidationListeners) {
+    listener();
+  }
+  return router.invalidate({
     filter: (match) => match.routeId !== '/_app',
   });
+};

@@ -24,8 +24,20 @@ const Look = Schema.Union([
   Schema.Struct({ preset: AccountPresetId }),
   Schema.Struct({ name: AccountName, icon: AccountIcon, color: AccountColor }),
 ]);
-const AddInput = Schema.Struct({ look: Look, currency: Currency, startingBalance: MinorUnits });
-const EditInput = Schema.Struct({ id: AccountId, look: Look, startingBalance: MinorUnits });
+const AddInput = Schema.Struct({
+  look: Look,
+  currency: Currency,
+  startingBalance: MinorUnits,
+  isDefaultExpense: Schema.optional(Schema.Boolean),
+  isDefaultIncome: Schema.optional(Schema.Boolean),
+});
+const EditInput = Schema.Struct({
+  id: AccountId,
+  look: Look,
+  startingBalance: MinorUnits,
+  isDefaultExpense: Schema.optional(Schema.Boolean),
+  isDefaultIncome: Schema.optional(Schema.Boolean),
+});
 const IdInput = Schema.Struct({ id: AccountId });
 const RemoveInput = Schema.Struct({ id: AccountId, deleteTransactions: Schema.Boolean });
 

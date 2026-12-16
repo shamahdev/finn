@@ -31,6 +31,8 @@ export const Account = Schema.Struct({
   currency: Currency,
   startingBalance: MinorUnits,
   archived: Schema.Boolean,
+  isDefaultExpense: Schema.Boolean,
+  isDefaultIncome: Schema.Boolean,
 });
 export type Account = typeof Account.Type;
 
@@ -48,7 +50,22 @@ export const defaultCashAccountFor = (userId: UserId, currency: Currency = 'IDR'
   currency,
   startingBalance: 0,
   archived: false,
+  isDefaultExpense: false,
+  isDefaultIncome: false,
 });
+
+export const defaultAccountForKind = <
+  T extends Pick<Account, 'id' | 'archived' | 'isDefaultExpense' | 'isDefaultIncome'>,
+>(
+  accounts: ReadonlyArray<T>,
+  kind: 'expense' | 'income' | 'transfer',
+): T['id'] | null => {
+  const active = accounts.filter((a) => !a.archived);
+  if (kind === 'income') {
+    return active.find((a) => a.isDefaultIncome)?.id ?? active[0]?.id ?? null;
+  }
+  return active.find((a) => a.isDefaultExpense)?.id ?? active[0]?.id ?? null;
+};
 
 export class AccountNotFound extends Data.TaggedError('AccountNotFound') {
   override get message() {

@@ -7,13 +7,6 @@ import {
   AlertDialogTitle,
 } from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-} from '@ui-sdk/solid/dialog';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { Label } from '@ui-sdk/solid/label';
@@ -40,6 +33,7 @@ import type { CategoryKind } from '../../domain/category/category';
 import { buildCategoryTree } from '../../domain/category/category-tree';
 import { createCategoriesViewModel } from '../categories/categories.view-model';
 import type { CategoryView } from '../categories/categories.view-model';
+import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
 import { CategorySelect } from '../components/category-select';
 import { FormMessage } from '../components/form-message';
 import {
@@ -260,7 +254,7 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
         )}
       </For>
 
-      <Dialog
+      <ActionSheet
         open={vm.addingUnder() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -268,44 +262,41 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
-          <Show when={vm.addingUnder()} keyed>
-            {(parent) => (
-              <form
-                class="flex flex-col gap-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void vm.confirmAddSubcategory(
-                    String(new FormData(event.currentTarget).get('name')),
-                  );
-                }}
-              >
-                <DialogTitle>Add subcategory under {parent.name}</DialogTitle>
-                <Field name="name">
-                  <FieldLabel>Name</FieldLabel>
-                  <Input required maxlength={50} placeholder="e.g. Coffee" />
-                  <FieldError match="valueMissing">Enter a name.</FieldError>
-                </Field>
-                <FormMessage error={vm.error()} />
-                <div class="flex justify-end gap-2 pt-1">
-                  <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
-                  <Button
-                    type="submit"
-                    data-variant="solid"
-                    class="h-9 rounded-full px-4"
-                    disabled={vm.pending()}
-                  >
-                    Add
-                  </Button>
-                </div>
-              </form>
-            )}
-          </Show>
-        </DialogContent>
-      </Dialog>
+        <Show when={vm.addingUnder()} keyed>
+          {(parent) => (
+            <form
+              class="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void vm.confirmAddSubcategory(
+                  String(new FormData(event.currentTarget).get('name')),
+                );
+              }}
+            >
+              <ActionSheetTitle>Add subcategory under {parent.name}</ActionSheetTitle>
+              <Field name="name">
+                <FieldLabel>Name</FieldLabel>
+                <Input required maxlength={50} placeholder="e.g. Coffee" />
+                <FieldError match="valueMissing">Enter a name.</FieldError>
+              </Field>
+              <FormMessage error={vm.error()} />
+              <div class="flex justify-end gap-2 pt-1">
+                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
+                <Button
+                  type="submit"
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
+                  disabled={vm.pending()}
+                >
+                  Add
+                </Button>
+              </div>
+            </form>
+          )}
+        </Show>
+      </ActionSheet>
 
-      <Dialog
+      <ActionSheet
         open={vm.moving() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -313,48 +304,45 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
-          <form
-            class="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const nextParent = moveTarget() === topLevelSentinel ? null : moveTarget();
-              void vm.confirmMove(nextParent);
-            }}
-          >
-            <DialogTitle>Move {vm.moving()?.name}</DialogTitle>
-            <Field>
-              <FieldLabel>Parent Category</FieldLabel>
-              <Select value={moveTarget()} onValueChange={(next) => next && setMoveTarget(next)}>
-                <SelectTrigger class="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={topLevelSentinel}>None (top-level Category)</SelectItem>
-                  <For each={vm.parentChoicesForMoving()}>
-                    {(parent) => <SelectItem value={parent.id}>{parent.name}</SelectItem>}
-                  </For>
-                </SelectContent>
-              </Select>
-            </Field>
-            <FormMessage error={vm.error()} />
-            <div class="flex justify-end gap-2 pt-1">
-              <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
-              <Button
-                type="submit"
-                data-variant="solid"
-                class="h-9 rounded-full px-4"
-                disabled={vm.pending()}
-              >
-                Save
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+        <form
+          class="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const nextParent = moveTarget() === topLevelSentinel ? null : moveTarget();
+            void vm.confirmMove(nextParent);
+          }}
+        >
+          <ActionSheetTitle>Move {vm.moving()?.name}</ActionSheetTitle>
+          <Field>
+            <FieldLabel>Parent Category</FieldLabel>
+            <Select value={moveTarget()} onValueChange={(next) => next && setMoveTarget(next)}>
+              <SelectTrigger class="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={topLevelSentinel}>None (top-level Category)</SelectItem>
+                <For each={vm.parentChoicesForMoving()}>
+                  {(parent) => <SelectItem value={parent.id}>{parent.name}</SelectItem>}
+                </For>
+              </SelectContent>
+            </Select>
+          </Field>
+          <FormMessage error={vm.error()} />
+          <div class="flex justify-end gap-2 pt-1">
+            <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
+            <Button
+              type="submit"
+              data-variant="solid"
+              class="h-9 rounded-full px-4"
+              disabled={vm.pending()}
+            >
+              Save
+            </Button>
+          </div>
+        </form>
+      </ActionSheet>
 
-      <Dialog
+      <ActionSheet
         open={vm.renaming() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -362,40 +350,37 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
-          <Show when={vm.renaming()} keyed>
-            {(category) => (
-              <form
-                class="flex flex-col gap-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void vm.confirmRename(String(new FormData(event.currentTarget).get('name')));
-                }}
-              >
-                <DialogTitle>Rename {category.name}</DialogTitle>
-                <Field name="name">
-                  <FieldLabel>Name</FieldLabel>
-                  <Input required maxlength={50} defaultValue={category.name} />
-                  <FieldError match="valueMissing">Enter a name.</FieldError>
-                </Field>
-                <FormMessage error={vm.error()} />
-                <div class="flex justify-end gap-2 pt-1">
-                  <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
-                  <Button
-                    type="submit"
-                    data-variant="solid"
-                    class="h-9 rounded-full px-4"
-                    disabled={vm.pending()}
-                  >
-                    Save
-                  </Button>
-                </div>
-              </form>
-            )}
-          </Show>
-        </DialogContent>
-      </Dialog>
+        <Show when={vm.renaming()} keyed>
+          {(category) => (
+            <form
+              class="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void vm.confirmRename(String(new FormData(event.currentTarget).get('name')));
+              }}
+            >
+              <ActionSheetTitle>Rename {category.name}</ActionSheetTitle>
+              <Field name="name">
+                <FieldLabel>Name</FieldLabel>
+                <Input required maxlength={50} defaultValue={category.name} />
+                <FieldError match="valueMissing">Enter a name.</FieldError>
+              </Field>
+              <FormMessage error={vm.error()} />
+              <div class="flex justify-end gap-2 pt-1">
+                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
+                <Button
+                  type="submit"
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
+                  disabled={vm.pending()}
+                >
+                  Save
+                </Button>
+              </div>
+            </form>
+          )}
+        </Show>
+      </ActionSheet>
 
       <AlertDialog
         open={vm.deleting() !== null}

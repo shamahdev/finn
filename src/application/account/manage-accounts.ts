@@ -74,21 +74,38 @@ export const addAccount = Effect.fn('addAccount')(function* (
     readonly look: AccountLook;
     readonly currency: Currency;
     readonly startingBalance: number;
+    readonly isDefaultExpense?: boolean;
+    readonly isDefaultIncome?: boolean;
   },
 ) {
   const accounts = yield* AccountRepository;
+  const isDefaultExpense = input.isDefaultExpense ?? false;
+  const isDefaultIncome = input.isDefaultIncome ?? false;
+  if (isDefaultExpense || isDefaultIncome) {
+    yield* accounts.clearDefaults(userId, {
+      expense: isDefaultExpense,
+      income: isDefaultIncome,
+    });
+  }
   return yield* accounts.add({
     userId,
     ...lookOf(input.look),
     currency: input.currency,
     startingBalance: input.startingBalance,
+    isDefaultExpense,
+    isDefaultIncome,
   });
 });
 
 export const editAccount = Effect.fn('editAccount')(function* (
   userId: UserId,
   id: AccountId,
-  input: { readonly look: AccountLook; readonly startingBalance: number },
+  input: {
+    readonly look: AccountLook;
+    readonly startingBalance: number;
+    readonly isDefaultExpense?: boolean;
+    readonly isDefaultIncome?: boolean;
+  },
 ) {
   const accounts = yield* AccountRepository;
   const [account, all] = yield* Effect.all(
@@ -101,10 +118,22 @@ export const editAccount = Effect.fn('editAccount')(function* (
   if (isLastActiveCashAccount(account, all) && !keepsCash) {
     return yield* Effect.fail(new DefaultCashAccountProtected());
   }
+  const isDefaultExpense = input.isDefaultExpense ?? account.isDefaultExpense;
+  const isDefaultIncome = input.isDefaultIncome ?? account.isDefaultIncome;
+  const clearExpense = isDefaultExpense && !account.isDefaultExpense;
+  const clearIncome = isDefaultIncome && !account.isDefaultIncome;
+  if (clearExpense || clearIncome) {
+    yield* accounts.clearDefaults(userId, {
+      expense: clearExpense,
+      income: clearIncome,
+    });
+  }
   yield* accounts.update({
     ...account,
     ...lookOf(input.look),
     startingBalance: input.startingBalance,
+    isDefaultExpense,
+    isDefaultIncome,
   });
 });
 
@@ -137,7 +166,12 @@ export const removeAccount = Effect.fn('removeAccount')(function* (
     return yield* Effect.fail(new DefaultCashAccountProtected());
   }
   if (!deleteTransactions) {
-    yield* accounts.update({ ...account, archived: true });
+    yield* accounts.update({
+      ...account,
+      archived: true,
+      isDefaultExpense: false,
+      isDefaultIncome: false,
+    });
     return;
   }
 

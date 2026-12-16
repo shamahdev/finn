@@ -8,13 +8,6 @@ import {
   AlertDialogTitle,
 } from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-} from '@ui-sdk/solid/dialog';
 import { Field, FieldLabel } from '@ui-sdk/solid/field';
 import {
   Menu,
@@ -39,6 +32,11 @@ import type { Currency } from '../../domain/money/amounts';
 import { periodLabel, shiftPeriod } from '../../domain/period/period';
 import { getBudgetsPage } from '../../presentation/budgets/budgets.functions';
 import { createBudgetsViewModel } from '../../presentation/budgets/budgets.view-model';
+import {
+  ActionSheet,
+  ActionSheetClose,
+  ActionSheetTitle,
+} from '../../presentation/components/action-sheet';
 import { CategorySelect } from '../../presentation/components/category-select';
 import { FormMessage } from '../../presentation/components/form-message';
 import {
@@ -554,7 +552,7 @@ function BudgetsPage() {
         </section>
       </Show>
 
-      <Dialog
+      <ActionSheet
         open={vm.editor() !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -562,82 +560,79 @@ function BudgetsPage() {
           }
         }}
       >
-        <DialogBackdrop />
-        <DialogContent>
-          <Show when={vm.editor()}>
-            {(ed) => (
-              <form
-                class="flex flex-col gap-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  handleSave(event.currentTarget);
-                }}
-              >
-                <DialogTitle>
-                  {ed().amount !== undefined ? 'Edit budget' : 'Set budget'}
-                </DialogTitle>
-                <p class="text-sm text-(--ui-muted-foreground)">
-                  Applies from {periodLabel(view().period)} onward without changing past periods.
-                </p>
-                <Field>
-                  <div class="flex items-center justify-between gap-2">
-                    <FieldLabel>Category</FieldLabel>
-                    <Show when={!ed().lockedCategory}>
-                      <Link
-                        to="/settings"
-                        search={{ tab: 'categories' }}
-                        onClick={() => vm.closeEditor()}
-                        class="text-xs text-(--ui-muted-foreground) underline hover:text-(--ui-foreground)"
-                      >
-                        Manage categories
-                      </Link>
-                    </Show>
-                  </div>
-                  <CategorySelect
-                    categories={data().categories}
-                    kind="expense"
-                    value={selectedCategoryId()}
-                    onValueChange={(nextId) => {
-                      setSelectedCategoryId(nextId ?? '');
-                      if (nextId) {
-                        setCategoryError('');
-                      }
-                    }}
-                    disabled={ed().lockedCategory}
-                    required
-                  />
-                  <Show when={categoryError()}>
-                    <p role="alert" class="text-xs text-(--finn-danger)">
-                      {categoryError()}
-                    </p>
+        <Show when={vm.editor()}>
+          {(ed) => (
+            <form
+              class="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSave(event.currentTarget);
+              }}
+            >
+              <ActionSheetTitle>
+                {ed().amount !== undefined ? 'Edit budget' : 'Set budget'}
+              </ActionSheetTitle>
+              <p class="text-sm text-(--ui-muted-foreground)">
+                Applies from {periodLabel(view().period)} onward without changing past periods.
+              </p>
+              <Field>
+                <div class="flex items-center justify-between gap-2">
+                  <FieldLabel>Category</FieldLabel>
+                  <Show when={!ed().lockedCategory}>
+                    <Link
+                      to="/settings"
+                      search={{ tab: 'categories' }}
+                      onClick={() => vm.closeEditor()}
+                      class="text-xs text-(--ui-muted-foreground) underline hover:text-(--ui-foreground)"
+                    >
+                      Manage categories
+                    </Link>
                   </Show>
-                </Field>
-                <CurrencyMoneyInput
-                  name="amount"
-                  label="Limit"
-                  currency={selectedCurrency()}
-                  onCurrencyChange={setSelectedCurrency}
-                  defaultMinorUnits={ed().amount}
-                  min={0.01}
+                </div>
+                <CategorySelect
+                  categories={data().categories}
+                  kind="expense"
+                  value={selectedCategoryId()}
+                  onValueChange={(nextId) => {
+                    setSelectedCategoryId(nextId ?? '');
+                    if (nextId) {
+                      setCategoryError('');
+                    }
+                  }}
+                  disabled={ed().lockedCategory}
                   required
                 />
-                <FormMessage error={vm.error()} />
-                <div class="flex justify-end gap-2 pt-1">
-                  <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
-                  <Button
-                    type="submit"
-                    data-variant="solid"
-                    class="h-9 rounded-full px-4"
-                    disabled={vm.pending()}
-                  >
-                    Save
-                  </Button>
-                </div>
-              </form>
-            )}
-          </Show>
-        </DialogContent>
-      </Dialog>
+                <Show when={categoryError()}>
+                  <p role="alert" class="text-xs text-(--finn-danger)">
+                    {categoryError()}
+                  </p>
+                </Show>
+              </Field>
+              <CurrencyMoneyInput
+                name="amount"
+                label="Limit"
+                currency={selectedCurrency()}
+                onCurrencyChange={setSelectedCurrency}
+                defaultMinorUnits={ed().amount}
+                min={0.01}
+                required
+              />
+              <FormMessage error={vm.error()} />
+              <div class="flex justify-end gap-2 pt-1">
+                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
+                <Button
+                  type="submit"
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
+                  disabled={vm.pending()}
+                >
+                  Save
+                </Button>
+              </div>
+            </form>
+          )}
+        </Show>
+      </ActionSheet>
 
       <AlertDialog
         open={vm.removing() !== null}

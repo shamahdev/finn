@@ -61,7 +61,10 @@ const readLook = (
 
 const today = () => todayIn('Asia/Jakarta');
 
-export function createAccountsViewModel(page: Accessor<AccountsPage>) {
+export function createAccountsViewModel(
+  page: Accessor<AccountsPage>,
+  options?: { onSaved?: () => void },
+) {
   const router = useRouter();
   const action = createFormAction();
   const [editing, setEditing] = createSignal<AccountView | 'new' | null>(null);
@@ -73,6 +76,8 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
   const [customIcon, setCustomIcon] = createSignal<AccountIcon>('wallet');
   const [customColor, setCustomColor] = createSignal<AccountColor>(accountColors[0]);
   const [currency, setCurrency] = createSignal<Currency>('IDR');
+  const [isDefaultExpense, setIsDefaultExpense] = createSignal(false);
+  const [isDefaultIncome, setIsDefaultIncome] = createSignal(false);
 
   const refresh = (message: string) => (result: { ok: boolean }) => {
     if (result.ok) {
@@ -80,6 +85,7 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
       setRemoving(null);
       setAdjusting(null);
       toast.success(message);
+      options?.onSaved?.();
       void invalidateAppData(router);
     }
   };
@@ -101,6 +107,8 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     setCustomIcon('wallet');
     setCustomColor(accountColors[0]);
     setCurrency(page().defaultCurrency);
+    setIsDefaultExpense(false);
+    setIsDefaultIncome(false);
     setEditing('new');
   };
 
@@ -113,6 +121,8 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     setCustomIcon(account.icon);
     setCustomColor(accountColors.find((c) => c === account.color) ?? accountColors[0]);
     setCurrency(account.currency);
+    setIsDefaultExpense(account.isDefaultExpense);
+    setIsDefaultIncome(account.isDefaultIncome);
     setEditing(account);
   };
 
@@ -150,15 +160,59 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     return action.run(
       () =>
         edited
-          ? updateAccount({ data: { id: edited.id, look, startingBalance } })
+          ? updateAccount({
+              data: {
+                id: edited.id,
+                look,
+                startingBalance,
+                isDefaultExpense: isDefaultExpense(),
+                isDefaultIncome: isDefaultIncome(),
+              },
+            })
           : createAccount({
               data: {
                 look,
                 currency: currency(),
                 startingBalance,
+                isDefaultExpense: isDefaultExpense(),
+                isDefaultIncome: isDefaultIncome(),
               },
             }),
       refresh(edited ? 'Account updated' : 'Account added'),
+    );
+  };
+
+  const toggleDefault = (account: AccountView, kind: 'expense' | 'income') => {
+    const preset = account.preset && isAccountPresetId(account.preset) ? account.preset : null;
+    const look = preset
+      ? ({ preset } as const)
+      : {
+          name: account.name,
+          icon: account.icon,
+          color: accountColors.find((c) => c === account.color) ?? accountColors[0],
+        };
+    const nextExpense = kind === 'expense' ? !account.isDefaultExpense : account.isDefaultExpense;
+    const nextIncome = kind === 'income' ? !account.isDefaultIncome : account.isDefaultIncome;
+    const label =
+      kind === 'expense'
+        ? nextExpense
+          ? `${account.name} set as default expense account`
+          : 'Default expense account cleared'
+        : nextIncome
+          ? `${account.name} set as default income account`
+          : 'Default income account cleared';
+    return action.run(
+      () =>
+        updateAccount({
+          data: {
+            id: account.id,
+            look,
+            startingBalance: account.startingBalance,
+            isDefaultExpense: nextExpense,
+            isDefaultIncome: nextIncome,
+          },
+        }),
+      refresh(label),
     );
   };
 
@@ -235,6 +289,11 @@ export function createAccountsViewModel(page: Accessor<AccountsPage>) {
     switchToCustomWithName,
     currency,
     setCurrency,
+    isDefaultExpense,
+    setIsDefaultExpense,
+    isDefaultIncome,
+    setIsDefaultIncome,
+    toggleDefault,
     openAdd,
     openEdit,
     closeEdit,

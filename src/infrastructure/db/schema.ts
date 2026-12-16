@@ -227,6 +227,8 @@ export const account = sqliteTable(
     currency: text({ enum: currencies }).notNull(),
     startingBalance: integer().notNull().default(0),
     archived: integer({ mode: 'boolean' }).notNull().default(false),
+    isDefaultExpense: integer({ mode: 'boolean' }).notNull().default(false),
+    isDefaultIncome: integer({ mode: 'boolean' }).notNull().default(false),
     ...timestamps,
   },
   (table) => [index('account_user_id_idx').on(table.userId)],

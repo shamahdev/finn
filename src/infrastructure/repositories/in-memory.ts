@@ -172,6 +172,20 @@ export const makeInMemoryRepositories = () => {
           Option.fromNullishOr(accounts.find((a) => a.userId === userId && a.id === id)),
         ),
       update: (updated) => Effect.sync(() => replace(accounts, updated)),
+      clearDefaults: (userId, defaults) =>
+        Effect.sync(() => {
+          for (let i = 0; i < accounts.length; i++) {
+            const current = accounts[i];
+            if (current.userId !== userId) {
+              continue;
+            }
+            accounts[i] = {
+              ...current,
+              isDefaultExpense: defaults.expense ? false : current.isDefaultExpense,
+              isDefaultIncome: defaults.income ? false : current.isDefaultIncome,
+            };
+          }
+        }),
       remove: (removed) => Effect.sync(() => removeFrom(accounts, removed)),
     }),
     Layer.succeed(TransactionRepository, {

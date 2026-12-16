@@ -1,0 +1,37 @@
+import { createServerFn } from '@tanstack/solid-start';
+import { Effect, Option } from 'effect';
+
+import { listAccounts } from '../../application/account/manage-accounts';
+import { listCategories } from '../../application/category/manage-categories';
+import { latestExchangeRate } from '../../application/exchange-rate/exchange-rates';
+import { getUserSettings } from '../../application/user-settings/manage-user-settings';
+import { todayIn } from '../../domain/period/period';
+import { requireUserId } from '../server/current-user';
+import { runQuery } from '../server/run-use-case';
+
+const timeZone = 'Asia/Jakarta';
+
+export const getActionSheetContext = createServerFn({ method: 'GET' }).handler(async () => {
+  const userId = await requireUserId('read');
+  const today = todayIn(timeZone);
+  const data = await runQuery(
+    Effect.all(
+      {
+        accounts: listAccounts(userId),
+        categories: listCategories(userId),
+        settings: getUserSettings(userId),
+        rate: latestExchangeRate(),
+      },
+      { concurrency: 'unbounded' },
+    ),
+  );
+  return {
+    accounts: data.accounts,
+    categories: data.categories,
+    defaultCurrency: data.settings.currency,
+    rate: Option.getOrNull(data.rate),
+    today,
+  };
+});
+
+export type ActionSheetContextData = Awaited<ReturnType<typeof getActionSheetContext>>;

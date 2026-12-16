@@ -14,6 +14,8 @@ import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from '@ui-sdk/soli
 import { For, createEffect } from 'solid-js';
 import type { Accessor, Component } from 'solid-js';
 
+import { useActionSheets } from '../actions/action-sheets-context';
+import type { ActionSheetsApi } from '../actions/action-sheets-context';
 import {
   ArrowDownLeftIcon,
   ArrowLeftRightIcon,
@@ -29,13 +31,18 @@ import {
   WalletCardsIcon,
 } from './icons';
 
+type CommandContext = {
+  navigate: ReturnType<typeof useNavigate>;
+  actions: ActionSheetsApi;
+};
+
 type CommandEntry = {
   value: string;
   label: string;
   keywords: ReadonlyArray<string>;
   keys?: ReadonlyArray<string>;
   icon: Component<{ class?: string }>;
-  run: (navigate: ReturnType<typeof useNavigate>) => Promise<void> | void;
+  run: (ctx: CommandContext) => Promise<void> | void;
 };
 
 const quickActions: ReadonlyArray<CommandEntry> = [
@@ -45,42 +52,42 @@ const quickActions: ReadonlyArray<CommandEntry> = [
     keywords: ['create', 'add', 'transaction', 'spend', 'expense', 'pay'],
     keys: ['C'],
     icon: ArrowUpRightIcon,
-    run: (navigate) => navigate({ to: '/transactions', search: { new: 'expense' } }),
+    run: ({ actions }) => actions.openTransaction({ kind: 'expense' }),
   },
   {
     value: 'new-income',
     label: 'Record income',
     keywords: ['create', 'add', 'transaction', 'earn', 'income', 'receive'],
     icon: ArrowDownLeftIcon,
-    run: (navigate) => navigate({ to: '/transactions', search: { new: 'income' } }),
+    run: ({ actions }) => actions.openTransaction({ kind: 'income' }),
   },
   {
     value: 'new-transfer',
     label: 'Transfer between accounts',
     keywords: ['create', 'add', 'move', 'transfer', 'convert'],
     icon: ArrowLeftRightIcon,
-    run: (navigate) => navigate({ to: '/transactions', search: { new: 'transfer' } }),
+    run: ({ actions }) => actions.openTransaction({ kind: 'transfer' }),
   },
   {
     value: 'new-account',
     label: 'Add account',
     keywords: ['create', 'bank', 'wallet', 'cash', 'account', 'balance'],
     icon: WalletCardsIcon,
-    run: (navigate) => navigate({ to: '/', search: { newAccount: '1' } }),
+    run: ({ actions }) => actions.openAddAccount(),
   },
   {
     value: 'new-subscription',
     label: 'Add subscription',
     keywords: ['create', 'recurring', 'bill', 'subscription'],
     icon: RepeatIcon,
-    run: (navigate) => navigate({ to: '/bills', search: { tab: 'subscriptions', new: '1' } }),
+    run: ({ actions }) => actions.openAddSubscription(),
   },
   {
     value: 'new-salary',
     label: 'Add salary',
     keywords: ['create', 'payday', 'income', 'salary'],
     icon: BanknoteIcon,
-    run: (navigate) => navigate({ to: '/bills', search: { tab: 'salaries', new: '1' } }),
+    run: ({ actions }) => actions.openAddSalary(),
   },
 ];
 
@@ -91,7 +98,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['home', 'dashboard', 'overview', 'summary', 'accounts', 'balances'],
     keys: ['G', 'H'],
     icon: HomeIcon,
-    run: (navigate) => navigate({ to: '/' }),
+    run: ({ navigate }) => navigate({ to: '/' }),
   },
   {
     value: 'go-transactions',
@@ -99,7 +106,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['expenses', 'income', 'transfers', 'activity', 'ledger'],
     keys: ['G', 'T'],
     icon: ArrowLeftRightIcon,
-    run: (navigate) => navigate({ to: '/transactions', search: {} }),
+    run: ({ navigate }) => navigate({ to: '/transactions', search: {} }),
   },
   {
     value: 'go-budgets',
@@ -107,7 +114,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['limits', 'spending', 'categories'],
     keys: ['G', 'B'],
     icon: TargetIcon,
-    run: (navigate) => navigate({ to: '/budgets', search: {} }),
+    run: ({ navigate }) => navigate({ to: '/budgets', search: {} }),
   },
   {
     value: 'go-bills',
@@ -115,7 +122,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['calendar', 'due', 'upcoming', 'subscriptions', 'installments'],
     keys: ['G', 'L'],
     icon: CalendarIcon,
-    run: (navigate) => navigate({ to: '/bills', search: {} }),
+    run: ({ navigate }) => navigate({ to: '/bills', search: {} }),
   },
   {
     value: 'go-subscriptions',
@@ -123,7 +130,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['bills', 'recurring'],
     keys: ['G', 'U'],
     icon: RepeatIcon,
-    run: (navigate) => navigate({ to: '/bills', search: { tab: 'subscriptions' } }),
+    run: ({ navigate }) => navigate({ to: '/bills', search: { tab: 'subscriptions' } }),
   },
   {
     value: 'go-salaries',
@@ -131,14 +138,14 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['paydays', 'payroll'],
     keys: ['G', 'S'],
     icon: BanknoteIcon,
-    run: (navigate) => navigate({ to: '/bills', search: { tab: 'salaries' } }),
+    run: ({ navigate }) => navigate({ to: '/bills', search: { tab: 'salaries' } }),
   },
   {
     value: 'go-categories',
     label: 'Categories',
     keywords: ['categories', 'subcategories', 'tags'],
     icon: TagsIcon,
-    run: (navigate) => navigate({ to: '/settings', search: { tab: 'categories' } }),
+    run: ({ navigate }) => navigate({ to: '/settings', search: { tab: 'categories' } }),
   },
   {
     value: 'go-settings',
@@ -146,7 +153,7 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keywords: ['user', 'profile', 'settings', 'preferences', 'currency', 'passkeys', 'keys', 'mcp'],
     keys: ['G', ','],
     icon: UserIcon,
-    run: (navigate) => navigate({ to: '/settings', search: { tab: undefined } }),
+    run: ({ navigate }) => navigate({ to: '/settings', search: { tab: undefined } }),
   },
 ];
 
@@ -194,6 +201,8 @@ export function CommandPalette(props: {
   onOpenChange: (open: boolean) => void;
 }) {
   const navigate = useNavigate();
+  const actions = useActionSheets();
+  const commandContext: CommandContext = { navigate, actions };
 
   createEffect(
     () => undefined,
@@ -234,7 +243,7 @@ export function CommandPalette(props: {
           const entry = targetId ? commandByValue.get(targetId) : undefined;
           if (entry) {
             event.preventDefault();
-            void entry.run(navigate);
+            void entry.run(commandContext);
           }
           return;
         }
@@ -247,7 +256,7 @@ export function CommandPalette(props: {
 
         if (key === 'c') {
           event.preventDefault();
-          void navigate({ to: '/transactions', search: { new: 'expense' } });
+          actions.openTransaction({ kind: 'expense' });
         }
       };
 
@@ -265,7 +274,7 @@ export function CommandPalette(props: {
       return;
     }
     props.onOpenChange(false);
-    void entry.run(navigate);
+    void entry.run(commandContext);
   };
 
   return (

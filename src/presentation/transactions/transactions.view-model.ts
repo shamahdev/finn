@@ -3,6 +3,7 @@ import { toast } from '@ui-sdk/solid/toast';
 import { createMemo, createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
+import { defaultAccountForKind } from '../../domain/account/account';
 import { convertAmount } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel, periodOf, shiftPeriod } from '../../domain/period/period';
@@ -18,51 +19,31 @@ export type RecordKind = 'expense' | 'income' | 'transfer';
 type AccountView = Page['accounts'][number];
 type CategoryView = Page['categories'][number];
 
+export type TransactionFormContext = Pick<Page, 'accounts' | 'categories' | 'rate'> & {
+  defaultCurrency?: Currency;
+  feeOf?: (transfer: TransactionView) => number;
+};
+
 const firstUsable = (accounts: ReadonlyArray<AccountView>, except?: string) =>
   accounts.find((a) => !a.archived && a.id !== except)?.id ?? null;
 
-export function createTransactionsViewModel(page: Accessor<Page>) {
+export function createTransactionFormViewModel(
+  data: Accessor<TransactionFormContext>,
+  options?: { onSaved?: () => void },
+) {
   const router = useRouter();
-  const navigate = useNavigate();
   const action = createFormAction();
   const [editing, setEditing] = createSignal<TransactionView | 'new' | null>(null);
-  const [deleting, setDeleting] = createSignal<TransactionView | null>(null);
   const [kind, setKind] = createSignal<RecordKind>('expense');
   const [accountId, setAccountId] = createSignal<string | null>(null);
   const [toAccountId, setToAccountId] = createSignal<string | null>(null);
   const [amount, setAmount] = createSignal<number | null>(null);
+  let accountTouched = false;
 
   const accountsById = createMemo(
-    () => new Map<string, AccountView>(page().accounts.map((a) => [a.id, a])),
-  );
-  const categoriesById = createMemo(
-    () => new Map<string, CategoryView>(page().categories.map((c) => [c.id, c])),
+    () => new Map<string, AccountView>(data().accounts.map((a) => [a.id, a])),
   );
   const accountNamed = (id: string) => accountsById().get(id);
-  const categoryNamed = (id: string) => categoriesById().get(id);
-
-  const period = () => page().view.period;
-  const currentPeriodKey = () => periodOf(page().today, page().view.periodStartDay).key;
-  const isCurrentPeriod = () => period().key === currentPeriodKey();
-  const label = () => periodLabel(period());
-  const goToPeriod = (by: number, account?: string) =>
-    navigate({
-      to: '/transactions',
-      search: {
-        period: shiftPeriod(period(), by, page().view.periodStartDay).key,
-        account,
-      },
-    });
-  const goToCurrentPeriod = (account?: string) =>
-    navigate({
-      to: '/transactions',
-      search: { period: undefined, account },
-    });
-
-  const totals = (kindOf: 'expense' | 'income') =>
-    page()
-      .view.totals.filter((t) => t.kind === kindOf)
-      .map((t) => ({ ...t, name: categoryNamed(t.categoryId)?.name ?? 'Deleted Category' }));
 
   const editedTransaction = () => {
     const edited = editing();
@@ -76,19 +57,19 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     const keep = new Set(
       edited ? [edited.accountId, edited.kind === 'transfer' ? edited.toAccountId : ''] : [],
     );
-    return page().accounts.filter((a) => !a.archived || keep.has(a.id));
+    return data().accounts.filter((a) => !a.archived || keep.has(a.id));
   };
 
-  const activeAccountCount = () => page().accounts.filter((a) => !a.archived).length;
+  const activeAccountCount = () => data().accounts.filter((a) => !a.archived).length;
 
   const categoryChoices = () => {
     const edited = editedTransaction();
     const keep = edited && 'categoryId' in edited ? edited.categoryId : '';
-    return page().categories.filter((c) => c.kind === kind() && (!c.hidden || c.id === keep));
+    return data().categories.filter((c) => c.kind === kind() && (!c.hidden || c.id === keep));
   };
 
   const currencyOf = (id: string | null): Currency =>
-    (id ? accountNamed(id)?.currency : undefined) ?? page().view.defaultCurrency;
+    (id ? accountNamed(id)?.currency : undefined) ?? data().defaultCurrency ?? 'IDR';
   const crossCurrency = () =>
     kind() === 'transfer' &&
     accountId() !== null &&
@@ -102,7 +83,7 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     if (edited?.kind === 'transfer' && edited.toAccountId === toAccountId()) {
       return edited.toAmount;
     }
-    const rate = page().rate;
+    const rate = data().rate;
     const sent = amount();
     return rate && sent !== null
       ? convertAmount(sent, currencyOf(accountId()), currencyOf(toAccountId()), rate)
@@ -114,21 +95,36 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     amount: suggestedToAmount(),
   }));
 
-  const feeOf = (transfer: TransactionView) =>
-    page().view.transactions.find((t) => t.kind === 'expense' && t.transferId === transfer.id)
-      ?.amount ?? 0;
+  const feeOf = (transfer: TransactionView) => data().feeOf?.(transfer) ?? 0;
 
   const openNew = (initialKind: RecordKind = 'expense', preferredAccountId?: string) => {
     action.clear();
-    const preferred =
-      preferredAccountId && page().accounts.some((a) => a.id === preferredAccountId && !a.archived)
-        ? preferredAccountId
-        : firstUsable(page().accounts);
+    const hasPreferred =
+      Boolean(preferredAccountId) &&
+      data().accounts.some((a) => a.id === preferredAccountId && !a.archived);
+    accountTouched = hasPreferred;
+    const preferred = hasPreferred
+      ? (preferredAccountId ?? null)
+      : defaultAccountForKind(data().accounts, initialKind);
     setKind(initialKind);
     setAccountId(preferred);
-    setToAccountId(firstUsable(page().accounts, preferred ?? undefined));
+    setToAccountId(firstUsable(data().accounts, preferred ?? undefined));
     setAmount(null);
     setEditing('new');
+  };
+
+  const selectKind = (next: RecordKind) => {
+    setKind(next);
+    if (!editedTransaction() && !accountTouched) {
+      const nextAccount = defaultAccountForKind(data().accounts, next);
+      setAccountId(nextAccount);
+      setToAccountId(firstUsable(data().accounts, nextAccount ?? undefined));
+    }
+  };
+
+  const selectAccountId = (next: string | null) => {
+    accountTouched = true;
+    setAccountId(next);
   };
 
   const openEdit = (transaction: TransactionView) => {
@@ -152,18 +148,21 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
   const refresh = (successMessage: string) => (result: { ok: boolean }) => {
     if (result.ok) {
       setEditing(null);
-      setDeleting(null);
       toast.success(successMessage);
+      options?.onSaved?.();
       void invalidateAppData(router);
     }
   };
 
   const save = (form: HTMLFormElement) => {
-    const data = new FormData(form);
+    const formData = new FormData(form);
     const edited = editedTransaction();
     const from = accountId() ?? '';
-    const common = { date: String(data.get('date')), note: String(data.get('note') ?? '').trim() };
-    const amountIn = (currency: Currency) => readMinorUnits(data, 'amount', currency);
+    const common = {
+      date: String(formData.get('date')),
+      note: String(formData.get('note') ?? '').trim(),
+    };
+    const amountIn = (currency: Currency) => readMinorUnits(formData, 'amount', currency);
 
     if (edited?.kind === 'adjustment') {
       return action.run(
@@ -192,15 +191,15 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
             toAccountId: toAccountId() ?? '',
             amount: amountIn(currencyOf(from)),
             toAmount: crossCurrency()
-              ? readMinorUnits(data, 'toAmount', currencyOf(toAccountId()))
+              ? readMinorUnits(formData, 'toAmount', currencyOf(toAccountId()))
               : undefined,
-            fee: readMinorUnits(data, 'fee', currencyOf(from)),
+            fee: readMinorUnits(formData, 'fee', currencyOf(from)),
           }
         : {
             ...common,
             kind: currentKind,
             accountId: from,
-            categoryId: String(data.get('categoryId')),
+            categoryId: String(formData.get('categoryId')),
             amount: amountIn(currencyOf(from)),
           };
     return action.run(
@@ -212,36 +211,10 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     );
   };
 
-  const openDelete = (transaction: TransactionView) => {
-    action.clear();
-    setDeleting(transaction);
-  };
-  const closeDelete = () => {
-    action.clear();
-    setDeleting(null);
-  };
-  const confirmDelete = () => {
-    const transaction = deleting();
-    if (!transaction) {
-      return;
-    }
-    return action.run(
-      () => removeTransaction({ data: { id: transaction.id } }),
-      refresh('Transaction deleted'),
-    );
-  };
-
   return {
-    pending: action.pending,
-    error: action.error,
-    period,
-    isCurrentPeriod,
-    label,
-    goToPeriod,
-    goToCurrentPeriod,
-    totals,
+    pending: () => action.pending(),
+    error: () => action.error(),
     accountNamed,
-    categoryNamed,
     accountChoices,
     activeAccountCount,
     categoryChoices,
@@ -252,9 +225,9 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     editing,
     editedTransaction,
     kind,
-    setKind,
+    setKind: selectKind,
     accountId,
-    setAccountId,
+    setAccountId: selectAccountId,
     toAccountId,
     setToAccountId,
     amount,
@@ -263,6 +236,87 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     openEdit,
     closeEdit,
     save,
+  };
+}
+
+export type TransactionFormViewModel = ReturnType<typeof createTransactionFormViewModel>;
+
+export function createTransactionsViewModel(page: Accessor<Page>) {
+  const router = useRouter();
+  const navigate = useNavigate();
+  const deleteAction = createFormAction();
+  const [deleting, setDeleting] = createSignal<TransactionView | null>(null);
+
+  const feeOf = (transfer: TransactionView) =>
+    page().view.transactions.find((t) => t.kind === 'expense' && t.transferId === transfer.id)
+      ?.amount ?? 0;
+
+  const form = createTransactionFormViewModel(() => ({
+    accounts: page().accounts,
+    categories: page().categories,
+    rate: page().rate,
+    defaultCurrency: page().view.defaultCurrency,
+    feeOf,
+  }));
+
+  const categoriesById = createMemo(
+    () => new Map<string, CategoryView>(page().categories.map((c) => [c.id, c])),
+  );
+  const categoryNamed = (id: string) => categoriesById().get(id);
+
+  const period = () => page().view.period;
+  const currentPeriodKey = () => periodOf(page().today, page().view.periodStartDay).key;
+  const isCurrentPeriod = () => period().key === currentPeriodKey();
+  const label = () => periodLabel(period());
+  const goToPeriod = (by: number, account?: string) =>
+    navigate({
+      to: '/transactions',
+      search: {
+        period: shiftPeriod(period(), by, page().view.periodStartDay).key,
+        account,
+      },
+    });
+  const goToCurrentPeriod = (account?: string) =>
+    navigate({
+      to: '/transactions',
+      search: { period: undefined, account },
+    });
+
+  const totals = (kindOf: 'expense' | 'income') =>
+    page()
+      .view.totals.filter((t) => t.kind === kindOf)
+      .map((t) => ({ ...t, name: categoryNamed(t.categoryId)?.name ?? 'Deleted Category' }));
+
+  const openDelete = (transaction: TransactionView) => setDeleting(transaction);
+  const closeDelete = () => setDeleting(null);
+  const confirmDelete = () => {
+    const transaction = deleting();
+    if (!transaction) {
+      return;
+    }
+    return deleteAction.run(
+      () => removeTransaction({ data: { id: transaction.id } }),
+      (result) => {
+        if (result.ok) {
+          setDeleting(null);
+          toast.success('Transaction deleted');
+          void invalidateAppData(router);
+        }
+      },
+    );
+  };
+
+  return {
+    ...form,
+    pending: () => form.pending() || deleteAction.pending(),
+    error: () => form.error() || deleteAction.error(),
+    period,
+    isCurrentPeriod,
+    label,
+    goToPeriod,
+    goToCurrentPeriod,
+    totals,
+    categoryNamed,
     deleting,
     openDelete,
     closeDelete,

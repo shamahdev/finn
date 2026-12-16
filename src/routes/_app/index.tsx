@@ -22,6 +22,7 @@ import type { Currency } from '../../domain/money/amounts';
 import { periodLabel } from '../../domain/period/period';
 import { AccountDialogs } from '../../presentation/accounts/account-dialogs';
 import { createAccountsViewModel } from '../../presentation/accounts/accounts.view-model';
+import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { AccountBadge } from '../../presentation/components/account-badge';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
 import { FormMessage } from '../../presentation/components/form-message';
@@ -153,12 +154,15 @@ function Home() {
   const search = Route.useSearch();
   const routeNavigate = Route.useNavigate();
   const navigate = useNavigate();
+  const actions = useActionSheets();
 
   const accountsData = createMemo(() => ({
     accounts: home().allAccounts,
     defaultCurrency: home().defaultCurrency,
   }));
-  const accountVm = createAccountsViewModel(accountsData);
+  const accountVm = createAccountsViewModel(accountsData, {
+    onSaved: () => actions.markContextStale(),
+  });
 
   createEffect(
     () => search().newAccount,
@@ -270,12 +274,7 @@ function Home() {
           <Button
             data-variant="solid"
             class="h-9 rounded-full px-4 text-sm"
-            onClick={() =>
-              void navigate({
-                to: '/transactions',
-                search: { period: undefined, new: 'expense' },
-              })
-            }
+            onClick={() => actions.openTransaction({ kind: 'expense' })}
           >
             <PlusIcon class="size-4" />
             Record transaction
@@ -372,10 +371,7 @@ function Home() {
                         <MenuContent align="end">
                           <MenuItem
                             onSelect={() =>
-                              void navigate({
-                                to: '/transactions',
-                                search: { new: 'expense', account: account.id },
-                              })
+                              actions.openTransaction({ kind: 'expense', accountId: account.id })
                             }
                           >
                             <MenuItemIcon>
@@ -393,7 +389,28 @@ function Home() {
                             <MenuItemIcon>
                               <PencilIcon />
                             </MenuItemIcon>
-                            {protectedCash() ? 'Edit starting balance' : 'Edit account'}
+                            Edit account
+                          </MenuItem>
+                          <MenuSeparator />
+                          <MenuItem
+                            onSelect={() => void accountVm.toggleDefault(account, 'expense')}
+                          >
+                            <MenuItemIcon>
+                              <ArrowUpRightIcon />
+                            </MenuItemIcon>
+                            {account.isDefaultExpense
+                              ? 'Remove default expense'
+                              : 'Set as default expense'}
+                          </MenuItem>
+                          <MenuItem
+                            onSelect={() => void accountVm.toggleDefault(account, 'income')}
+                          >
+                            <MenuItemIcon>
+                              <ArrowDownLeftIcon />
+                            </MenuItemIcon>
+                            {account.isDefaultIncome
+                              ? 'Remove default income'
+                              : 'Set as default income'}
                           </MenuItem>
                           <Show when={!protectedCash()}>
                             <MenuSeparator />
@@ -425,6 +442,16 @@ function Home() {
                     <span class="truncate text-lg font-semibold tabular-nums">
                       {formatMoney(account.balance, account.currency)}
                     </span>
+                    <Show when={account.isDefaultExpense || account.isDefaultIncome}>
+                      <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                        <Show when={account.isDefaultExpense}>
+                          <StatusPill tone="accent">Default expense</StatusPill>
+                        </Show>
+                        <Show when={account.isDefaultIncome}>
+                          <StatusPill tone="positive">Default income</StatusPill>
+                        </Show>
+                      </div>
+                    </Show>
                   </Link>
                 </article>
               );
@@ -496,12 +523,7 @@ function Home() {
                     <Button
                       data-variant="solid"
                       class="h-9 rounded-full px-4"
-                      onClick={() =>
-                        void navigate({
-                          to: '/transactions',
-                          search: { period: undefined, new: 'expense' },
-                        })
-                      }
+                      onClick={() => actions.openTransaction({ kind: 'expense' })}
                     >
                       <PlusIcon class="size-4" />
                       Record transaction
@@ -711,13 +733,13 @@ function Home() {
             when={home().nextPaydays.length > 0}
             fallback={
               <p class="text-sm text-(--ui-muted-foreground)">
-                <Link
-                  to="/bills"
-                  search={{ tab: 'salaries', new: '1' }}
+                <button
+                  type="button"
+                  onClick={() => actions.openAddSalary()}
                   class="font-medium text-(--ui-foreground) underline"
                 >
                   Add a salary
-                </Link>{' '}
+                </button>{' '}
                 to see paydays and the installments each one funds.
               </p>
             }
@@ -784,13 +806,13 @@ function Home() {
             fallback={
               <p class="text-sm text-(--ui-muted-foreground)">
                 No subscriptions due.{' '}
-                <Link
-                  to="/bills"
-                  search={{ tab: 'subscriptions', new: '1' }}
+                <button
+                  type="button"
+                  onClick={() => actions.openAddSubscription()}
                   class="font-medium text-(--ui-foreground) underline"
                 >
                   Add one
-                </Link>
+                </button>
                 .
               </p>
             }

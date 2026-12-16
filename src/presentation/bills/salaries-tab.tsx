@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/solid-router';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -9,17 +8,6 @@ import {
 } from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
 import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@ui-sdk/solid/dialog';
-import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
-import { Input } from '@ui-sdk/solid/input';
-import { Label } from '@ui-sdk/solid/label';
-import {
   Menu,
   MenuContent,
   MenuItem,
@@ -27,16 +15,6 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@ui-sdk/solid/menu';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIcon,
-  SelectTrigger,
-  SelectValue,
-  SelectValueIcon,
-} from '@ui-sdk/solid/select';
-import { Switch, SwitchThumb } from '@ui-sdk/solid/switch';
 import { For, Show, createMemo } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
@@ -44,9 +22,7 @@ import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
 import { AccountBadge } from '../components/account-badge';
-import { DateField } from '../components/date-field';
 import { FormMessage } from '../components/form-message';
-import { FrequencyField } from '../components/frequency-field';
 import {
   BanknoteIcon,
   MoreHorizontalIcon,
@@ -54,10 +30,10 @@ import {
   PlusIcon,
   TrashIcon,
 } from '../components/icons';
-import { CurrencyMoneyInput } from '../components/money-input';
 import { EmptyState } from '../components/ui-primitives';
 import type { getSalariesPage } from '../salaries/salaries.functions';
 import type { createSalariesViewModel } from '../salaries/salaries.view-model';
+import { SalarySheet } from './salary-sheet';
 
 type SalariesPageData = Awaited<ReturnType<typeof getSalariesPage>>;
 type SalariesViewModel = ReturnType<typeof createSalariesViewModel>;
@@ -204,141 +180,7 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
         </ul>
       </Show>
 
-      <Dialog
-        open={props.vm.editing() !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            props.vm.closeEdit();
-          }
-        }}
-      >
-        <DialogBackdrop />
-        <DialogContent class="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-          <form
-            class="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void props.vm.save(event.currentTarget);
-            }}
-          >
-            <DialogTitle>{props.vm.edited() ? 'Edit salary' : 'Add salary'}</DialogTitle>
-            <Show when={props.vm.edited()}>
-              <DialogDescription>
-                Changes apply to the next Paydays. Incomes already recorded keep their dates and
-                amounts.
-              </DialogDescription>
-            </Show>
-            <Field name="name">
-              <FieldLabel>Name</FieldLabel>
-              <Input
-                required
-                maxlength={80}
-                placeholder="e.g. Monthly payroll"
-                defaultValue={props.vm.edited()?.name ?? ''}
-              />
-              <FieldError match="valueMissing">Enter a name.</FieldError>
-            </Field>
-            <Field>
-              <FieldLabel>Paid into</FieldLabel>
-              <Show
-                when={props.vm.accountChoices().length > 0}
-                fallback={
-                  <div class="flex flex-col gap-2 rounded-xl border border-(--ui-border) bg-(--ui-background) p-3 text-xs text-(--ui-muted-foreground)">
-                    <span>Add an account before scheduling a salary.</span>
-                    <div>
-                      <Link
-                        to="/"
-                        search={{ newAccount: '1' }}
-                        onClick={() => props.vm.closeEdit()}
-                        class="inline-flex font-medium text-(--ui-foreground) underline"
-                      >
-                        Add account
-                      </Link>
-                    </div>
-                  </div>
-                }
-              >
-                <Select
-                  name="accountId"
-                  required
-                  placeholder="Choose an account"
-                  defaultValue={props.vm.edited()?.accountId ?? props.vm.accountChoices()[0]?.id}
-                >
-                  <SelectTrigger class="w-full">
-                    <SelectValueIcon />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <For each={props.vm.accountChoices()}>
-                      {(account) => (
-                        <SelectItem value={account.id}>
-                          <SelectItemIcon>
-                            <AccountBadge
-                              size="sm"
-                              preset={account.preset}
-                              icon={account.icon}
-                              color={account.color}
-                            />
-                          </SelectItemIcon>
-                          {account.name} ({account.currency})
-                        </SelectItem>
-                      )}
-                    </For>
-                  </SelectContent>
-                </Select>
-                <FieldError match="valueMissing">Choose an account.</FieldError>
-              </Show>
-            </Field>
-            <CurrencyMoneyInput
-              name="amount"
-              label="Take-home pay"
-              help="The amount that reaches the Account, after tax."
-              required
-              min={0}
-              currency={props.vm.currency()}
-              onCurrencyChange={(next) => props.vm.setCurrency(next)}
-              defaultMinorUnits={props.vm.edited()?.amount}
-            />
-            <Show when={props.vm.editing()} keyed>
-              {(state) => (
-                <FrequencyField
-                  defaultFrequency={state === 'new' ? { unit: 'month', every: 1 } : state.frequency}
-                />
-              )}
-            </Show>
-            <DateField
-              name="start"
-              label="First Payday"
-              help="Paydays are recorded from today on. Earlier ones are not backfilled."
-              required
-              defaultValue={props.vm.edited()?.start ?? props.page().today}
-            />
-            <DateField
-              name="end"
-              label="End date (optional)"
-              defaultValue={props.vm.edited()?.end ?? ''}
-            />
-            <Label class="flex items-center justify-between gap-3 rounded-xl bg-(--ui-background) px-3.5 py-2.5 text-sm">
-              If on a weekend, move to the Friday before
-              <Switch checked={props.vm.moveWeekend()} onCheckedChange={props.vm.setMoveWeekend}>
-                <SwitchThumb />
-              </Switch>
-            </Label>
-            <FormMessage error={props.vm.error()} />
-            <div class="flex justify-end gap-2 pt-1">
-              <DialogClose class="h-9 rounded-full px-4">Cancel</DialogClose>
-              <Button
-                type="submit"
-                data-variant="solid"
-                class="h-9 rounded-full px-4"
-                disabled={props.vm.pending()}
-              >
-                Save
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <SalarySheet vm={props.vm} today={props.page().today} />
 
       <AlertDialog
         open={props.vm.deleting() !== null}

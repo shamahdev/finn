@@ -271,6 +271,25 @@ button,
   overscroll-behavior: contain;
 }
 
+[data-slot='drawer-content'].action-sheet-content {
+  width: 100%;
+  max-width: 32rem;
+  max-height: min(88dvh, var(--available-height, 88dvh));
+  padding: 0.75rem 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px));
+  gap: 0.75rem;
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  border-start-start-radius: 1.25rem;
+  border-start-end-radius: 1.25rem;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 640px) {
+  [data-slot='drawer-content'].action-sheet-content {
+    padding: 0.75rem 1.5rem 1.5rem;
+  }
+}
+
 [data-slot='menu-content'],
 [data-slot='select-content'],
 [data-slot='combobox-content'] {

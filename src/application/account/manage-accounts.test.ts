@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { defaultAccountForKind } from '../../domain/account/account';
 import { CategoryId } from '../../domain/category/category';
 import { UserId } from '../../domain/user/user';
 import { makeInMemoryRepositories } from '../../infrastructure/repositories/in-memory';
@@ -281,6 +282,60 @@ describe('Accounts', () => {
 
       expect(refused._tag).toBe('AccountNotFound');
       expect((yield* listAccounts(userId)).map((a) => a.preset)).toEqual(['cash']);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('keeps at most one default expense and one default income Account per User', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      const bca = yield* addAccount(userId, {
+        look: { preset: 'bca' },
+        currency: 'IDR',
+        startingBalance: 0,
+        isDefaultExpense: true,
+        isDefaultIncome: true,
+      });
+      const gopay = yield* addAccount(userId, {
+        look: { preset: 'gopay' },
+        currency: 'IDR',
+        startingBalance: 0,
+        isDefaultExpense: true,
+      });
+
+      const afterAdd = yield* listAccounts(userId);
+      expect(afterAdd.find((a) => a.id === bca.id)).toMatchObject({
+        isDefaultExpense: false,
+        isDefaultIncome: true,
+      });
+      expect(afterAdd.find((a) => a.id === gopay.id)).toMatchObject({
+        isDefaultExpense: true,
+        isDefaultIncome: false,
+      });
+      expect(defaultAccountForKind(afterAdd, 'expense')).toBe(gopay.id);
+      expect(defaultAccountForKind(afterAdd, 'income')).toBe(bca.id);
+
+      // Reassigning default income to GoPay clears BCA's default income tag.
+      yield* editAccount(userId, gopay.id, {
+        look: { preset: 'gopay' },
+        startingBalance: 0,
+        isDefaultIncome: true,
+      });
+      const afterEdit = yield* listAccounts(userId);
+      expect(afterEdit.find((a) => a.id === bca.id)?.isDefaultIncome).toBe(false);
+      expect(afterEdit.find((a) => a.id === gopay.id)).toMatchObject({
+        isDefaultExpense: true,
+        isDefaultIncome: true,
+      });
+
+      // Archiving clears default tags so archived accounts are never selected.
+      yield* removeAccount(userId, gopay.id, false);
+      const afterArchive = yield* listAccounts(userId);
+      expect(afterArchive.find((a) => a.id === gopay.id)).toMatchObject({
+        archived: true,
+        isDefaultExpense: false,
+        isDefaultIncome: false,
+      });
+      expect(defaultAccountForKind(afterArchive, 'expense')).toBe(bca.id);
     }).pipe(Effect.provide(repositories.layer));
   });
 });
