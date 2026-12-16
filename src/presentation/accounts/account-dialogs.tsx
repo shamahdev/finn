@@ -32,6 +32,7 @@ import {
 import type { AccountPresetId } from '../../domain/account/account-presets';
 import { formatMoney } from '../../domain/money/amounts';
 import { AccountBadge, AccountIconGlyph } from '../components/account-badge';
+import { AccountCardPreview, accountBrandTheme } from '../components/account-card-theme';
 import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
 import { DateField } from '../components/date-field';
 import { FormMessage } from '../components/form-message';
@@ -66,9 +67,6 @@ const presetTemplateGroups: ReadonlyArray<TemplateGroup<AccountPresetId>> = pres
   }),
 );
 
-const presetCategoryLabel = (icon: string) =>
-  icon === 'bank' ? 'Bank' : icon === 'phone' ? 'E-wallet' : 'Cash';
-
 export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsViewModel> }) {
   const vm = () => props.vm;
 
@@ -82,7 +80,7 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
       return {
         preset: id,
         name: preset.name,
-        subtitle: presetCategoryLabel(preset.icon),
+        subtitle: accountBrandTheme(id, preset.color).tagline,
         icon: preset.icon,
         color: preset.color,
       };
@@ -125,47 +123,15 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                 })()}
                 fallback={
                   <>
-                    <div class="flex items-center justify-between gap-3 rounded-xl border border-(--ui-border) bg-(--ui-background) px-3.5 py-3">
-                      <div class="flex min-w-0 items-center gap-3">
-                        <Show
-                          when={preview()}
-                          fallback={
-                            <span
-                              aria-hidden="true"
-                              class="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed border-(--ui-input) bg-(--ui-surface) text-(--ui-muted-foreground)"
-                            >
-                              <AccountIconGlyph icon="bank" class="size-4" />
-                            </span>
-                          }
-                        >
-                          {(item) => (
-                            <AccountBadge
-                              preset={item().preset}
-                              icon={item().icon}
-                              color={item().color}
-                            />
-                          )}
-                        </Show>
-                        <div class="flex min-w-0 flex-col">
-                          <span
-                            class={`truncate text-sm font-semibold ${
-                              preview() &&
-                              (vm().lookMode() === 'preset' || vm().customName().trim().length > 0)
-                                ? 'text-(--ui-foreground)'
-                                : 'text-(--ui-muted-foreground)'
-                            }`}
-                          >
-                            {preview()?.name ?? 'Choose an institution'}
-                          </span>
-                          <span class="text-xs text-(--ui-muted-foreground)">
-                            {preview()?.subtitle ?? 'Search banks, e-wallets, or cash below'}
-                          </span>
-                        </div>
-                      </div>
-                      <span class="shrink-0 rounded-full bg-(--ui-muted) px-2 py-0.5 text-[11px] font-medium text-(--ui-muted-foreground)">
-                        {vm().currency()}
-                      </span>
-                    </div>
+                    <AccountCardPreview
+                      preset={preview()?.preset ?? null}
+                      icon={preview()?.icon ?? 'bank'}
+                      color={preview()?.color ?? '#475569'}
+                      name={preview()?.name ?? 'Choose an institution'}
+                      subtitle={preview()?.subtitle ?? 'Search banks, e-wallets, or cash below'}
+                      currency={vm().currency()}
+                      placeholder={!preview()}
+                    />
 
                     <SegmentedControl
                       aria-label="Account type"
@@ -266,15 +232,14 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                   </>
                 }
               >
-                <div class="flex items-center gap-3 rounded-xl bg-(--ui-background) p-3.5">
-                  <AccountBadge preset="cash" icon="cash" color="#059669" />
-                  <div class="flex flex-col">
-                    <span class="text-sm font-semibold">Cash</span>
-                    <span class="text-xs text-(--ui-muted-foreground)">
-                      Cash stays available so you can always record Transactions.
-                    </span>
-                  </div>
-                </div>
+                <AccountCardPreview
+                  preset="cash"
+                  icon="cash"
+                  color="#059669"
+                  name="Cash"
+                  subtitle="Cash stays available so you can always record transactions."
+                  currency={vm().currency()}
+                />
               </Show>
 
               <CurrencyMoneyInput

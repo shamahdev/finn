@@ -24,6 +24,10 @@ import { AccountDialogs } from '../../presentation/accounts/account-dialogs';
 import { createAccountsViewModel } from '../../presentation/accounts/accounts.view-model';
 import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { AccountBadge } from '../../presentation/components/account-badge';
+import {
+  AccountCardSurface,
+  accountBrandTheme,
+} from '../../presentation/components/account-card-theme';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
 import { FormMessage } from '../../presentation/components/form-message';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
@@ -348,111 +352,142 @@ function Home() {
           <For each={home().accounts}>
             {(account) => {
               const protectedCash = () => accountVm.isProtectedCash(account);
+              const theme = () => accountBrandTheme(account.preset, account.color);
+              const isDark = () => theme().ink === 'dark';
+              const pillClass = () =>
+                isDark() ? 'bg-black/10 text-[#191815]' : 'bg-white/18 text-white backdrop-blur-xs';
+              const menuTriggerClass = () =>
+                isDark()
+                  ? '-me-1.5 flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-[#191815]/75 hover:bg-black/10 hover:text-[#191815]'
+                  : '-me-1.5 flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-white/80 hover:bg-white/15 hover:text-white';
+              const mutedTextClass = () => (isDark() ? 'text-[#191815]/75' : 'text-white/80');
               return (
-                <article class="flex flex-col justify-between gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs transition-colors hover:border-(--ui-ring-border)">
-                  <div class="flex items-center justify-between gap-2">
-                    <AccountBadge
-                      preset={account.preset}
-                      icon={account.icon}
-                      color={account.color}
-                    />
-                    <div class="flex items-center gap-1">
-                      <span class="rounded-full bg-(--ui-muted) px-2 py-0.5 text-[11px] font-medium text-(--ui-muted-foreground)">
-                        {account.currency}
-                      </span>
-                      <Menu>
-                        <MenuTrigger
-                          aria-label={`Actions for ${account.name}`}
-                          disabled={accountVm.pending()}
-                          class="-me-1.5 flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                <article class="flex">
+                  <AccountCardSurface
+                    preset={account.preset}
+                    color={account.color}
+                    class="min-h-36 w-full p-4 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <AccountBadge
+                        preset={account.preset}
+                        icon={account.icon}
+                        color={account.color}
+                      />
+                      <div class="flex items-center gap-1">
+                        <span
+                          class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pillClass()}`}
                         >
-                          <MoreHorizontalIcon class="size-4" />
-                        </MenuTrigger>
-                        <MenuContent align="end">
-                          <MenuItem
-                            onSelect={() =>
-                              actions.openTransaction({ kind: 'expense', accountId: account.id })
-                            }
+                          {account.currency}
+                        </span>
+                        <Menu>
+                          <MenuTrigger
+                            aria-label={`Actions for ${account.name}`}
+                            disabled={accountVm.pending()}
+                            class={menuTriggerClass()}
                           >
-                            <MenuItemIcon>
-                              <PlusIcon />
-                            </MenuItemIcon>
-                            Record transaction
-                          </MenuItem>
-                          <MenuItem onSelect={() => accountVm.openAdjust(account)}>
-                            <MenuItemIcon>
-                              <SlidersHorizontalIcon />
-                            </MenuItemIcon>
-                            Adjust balance
-                          </MenuItem>
-                          <MenuItem onSelect={() => accountVm.openEdit(account)}>
-                            <MenuItemIcon>
-                              <PencilIcon />
-                            </MenuItemIcon>
-                            Edit account
-                          </MenuItem>
-                          <MenuSeparator />
-                          <MenuItem
-                            onSelect={() => void accountVm.toggleDefault(account, 'expense')}
-                          >
-                            <MenuItemIcon>
-                              <ArrowUpRightIcon />
-                            </MenuItemIcon>
-                            {account.isDefaultExpense
-                              ? 'Remove default expense'
-                              : 'Set as default expense'}
-                          </MenuItem>
-                          <MenuItem
-                            onSelect={() => void accountVm.toggleDefault(account, 'income')}
-                          >
-                            <MenuItemIcon>
-                              <ArrowDownLeftIcon />
-                            </MenuItemIcon>
-                            {account.isDefaultIncome
-                              ? 'Remove default income'
-                              : 'Set as default income'}
-                          </MenuItem>
-                          <Show when={!protectedCash()}>
-                            <MenuSeparator />
+                            <MoreHorizontalIcon class="size-4" />
+                          </MenuTrigger>
+                          <MenuContent align="end">
                             <MenuItem
-                              class="text-(--finn-danger)"
-                              onSelect={() => accountVm.openRemove(account)}
+                              onSelect={() =>
+                                actions.openTransaction({ kind: 'expense', accountId: account.id })
+                              }
                             >
                               <MenuItemIcon>
-                                <TrashIcon />
+                                <PlusIcon />
                               </MenuItemIcon>
-                              Archive or delete
+                              Record transaction
                             </MenuItem>
-                          </Show>
-                        </MenuContent>
-                      </Menu>
-                    </div>
-                  </div>
-                  <Link
-                    to="/transactions"
-                    search={{ account: account.id }}
-                    class="group flex flex-col gap-0.5 text-inherit no-underline"
-                  >
-                    <span class="flex items-center gap-1.5 truncate text-sm font-medium text-(--ui-muted-foreground) group-hover:text-(--ui-foreground)">
-                      <span class="truncate">{account.name}</span>
-                      <Show when={protectedCash()}>
-                        <StatusPill>Default</StatusPill>
-                      </Show>
-                    </span>
-                    <span class="truncate text-lg font-semibold tabular-nums">
-                      {formatMoney(account.balance, account.currency)}
-                    </span>
-                    <Show when={account.isDefaultExpense || account.isDefaultIncome}>
-                      <div class="mt-1.5 flex flex-wrap items-center gap-1">
-                        <Show when={account.isDefaultExpense}>
-                          <StatusPill tone="accent">Default expense</StatusPill>
-                        </Show>
-                        <Show when={account.isDefaultIncome}>
-                          <StatusPill tone="positive">Default income</StatusPill>
-                        </Show>
+                            <MenuItem onSelect={() => accountVm.openAdjust(account)}>
+                              <MenuItemIcon>
+                                <SlidersHorizontalIcon />
+                              </MenuItemIcon>
+                              Adjust balance
+                            </MenuItem>
+                            <MenuItem onSelect={() => accountVm.openEdit(account)}>
+                              <MenuItemIcon>
+                                <PencilIcon />
+                              </MenuItemIcon>
+                              Edit account
+                            </MenuItem>
+                            <MenuSeparator />
+                            <MenuItem
+                              onSelect={() => void accountVm.toggleDefault(account, 'expense')}
+                            >
+                              <MenuItemIcon>
+                                <ArrowUpRightIcon />
+                              </MenuItemIcon>
+                              {account.isDefaultExpense
+                                ? 'Remove default expense'
+                                : 'Set as default expense'}
+                            </MenuItem>
+                            <MenuItem
+                              onSelect={() => void accountVm.toggleDefault(account, 'income')}
+                            >
+                              <MenuItemIcon>
+                                <ArrowDownLeftIcon />
+                              </MenuItemIcon>
+                              {account.isDefaultIncome
+                                ? 'Remove default income'
+                                : 'Set as default income'}
+                            </MenuItem>
+                            <Show when={!protectedCash()}>
+                              <MenuSeparator />
+                              <MenuItem
+                                class="text-(--finn-danger)"
+                                onSelect={() => accountVm.openRemove(account)}
+                              >
+                                <MenuItemIcon>
+                                  <TrashIcon />
+                                </MenuItemIcon>
+                                Archive or delete
+                              </MenuItem>
+                            </Show>
+                          </MenuContent>
+                        </Menu>
                       </div>
-                    </Show>
-                  </Link>
+                    </div>
+                    <Link
+                      to="/transactions"
+                      search={{ account: account.id }}
+                      class="group mt-5 flex flex-col gap-0.5 text-inherit no-underline"
+                    >
+                      <span
+                        class={`flex items-center gap-1.5 truncate text-xs font-medium ${mutedTextClass()}`}
+                      >
+                        <span class="truncate">{account.name}</span>
+                        <Show when={protectedCash()}>
+                          <span
+                            class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
+                          >
+                            Default
+                          </span>
+                        </Show>
+                      </span>
+                      <span class="truncate text-xl font-semibold tracking-tight tabular-nums">
+                        {formatMoney(account.balance, account.currency)}
+                      </span>
+                      <Show when={account.isDefaultExpense || account.isDefaultIncome}>
+                        <div class="mt-2 flex flex-wrap items-center gap-1">
+                          <Show when={account.isDefaultExpense}>
+                            <span
+                              class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
+                            >
+                              Default expense
+                            </span>
+                          </Show>
+                          <Show when={account.isDefaultIncome}>
+                            <span
+                              class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
+                            >
+                              Default income
+                            </span>
+                          </Show>
+                        </div>
+                      </Show>
+                    </Link>
+                  </AccountCardSurface>
                 </article>
               );
             }}
@@ -460,7 +495,7 @@ function Home() {
           <button
             type="button"
             onClick={() => accountVm.openAdd()}
-            class="flex min-h-30 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface)/60 p-4 text-sm font-medium text-(--ui-muted-foreground) transition-colors hover:border-(--ui-ring-border) hover:bg-(--ui-surface) hover:text-(--ui-foreground)"
+            class="flex min-h-36 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface)/60 p-4 text-sm font-medium text-(--ui-muted-foreground) transition-colors hover:border-(--ui-ring-border) hover:bg-(--ui-surface) hover:text-(--ui-foreground)"
           >
             <span class="flex size-9 items-center justify-center rounded-full bg-(--ui-muted) text-(--ui-foreground)">
               <PlusIcon class="size-4" />
