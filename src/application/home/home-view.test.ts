@@ -112,6 +112,82 @@ describe('Home', () => {
       );
       expect(home.nextPaydays).toEqual([{ name: 'Payroll', date: '2026-12-25' }]);
       expect(home.paydayGroups).toEqual((yield* debtsView(userId, today)).groups.slice(0, 3));
+      expect(home.spendingComparison).toEqual({
+        current: 75_000,
+        previous: 0,
+        delta: 75_000,
+        deltaPercent: null,
+        currency: 'IDR',
+      });
+      expect(home.recentTransactionsByAccount[bca.id]?.map((t) => t.amount)).toEqual([75_000]);
     }).pipe(Effect.provide(repositories.layer));
   });
+
+  it.effect(
+    'computes spending comparison against the previous period and groups transfers per account',
+    () => {
+      const repositories = makeInMemoryRepositories();
+      const category = (name: string) =>
+        repositories.categories.find((c) => c.name === name)?.id ?? CategoryId.make('missing');
+      return Effect.gen(function* () {
+        yield* setUpNewUser(userId);
+        const bca = yield* addAccount(userId, {
+          look: { preset: 'bca' },
+          currency: 'IDR',
+          startingBalance: 2_000_000,
+        });
+        const gopay = yield* addAccount(userId, {
+          look: { preset: 'gopay' },
+          currency: 'IDR',
+          startingBalance: 500_000,
+        });
+        yield* recordTransaction(userId, {
+          kind: 'expense',
+          accountId: bca.id,
+          categoryId: category('Food & Drinks'),
+          amount: 200_000,
+          date: '2026-10-15',
+          note: 'Last period lunch',
+        });
+        yield* recordTransaction(userId, {
+          kind: 'expense',
+          accountId: bca.id,
+          categoryId: category('Food & Drinks'),
+          amount: 150_000,
+          date: '2026-11-15',
+          note: 'This period lunch',
+        });
+        yield* recordTransaction(userId, {
+          kind: 'transfer',
+          accountId: bca.id,
+          toAccountId: gopay.id,
+          amount: 100_000,
+          toAmount: 100_000,
+          fee: 0,
+          date: '2026-11-20',
+          note: 'Top up',
+        });
+
+        repositories.resetReads();
+        const home = yield* homeView(userId, today);
+
+        expect(repositories.reads.transactions).toBe(1);
+        expect(home.spendingComparison).toEqual({
+          current: 150_000,
+          previous: 200_000,
+          delta: -50_000,
+          deltaPercent: -25,
+          currency: 'IDR',
+        });
+        expect(home.recentTransactionsByAccount[bca.id]?.map((t) => t.kind)).toEqual([
+          'transfer',
+          'expense',
+          'expense',
+        ]);
+        expect(home.recentTransactionsByAccount[gopay.id]?.map((t) => t.kind)).toEqual([
+          'transfer',
+        ]);
+      }).pipe(Effect.provide(repositories.layer));
+    },
+  );
 });

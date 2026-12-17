@@ -9,10 +9,13 @@ import {
   computeNetWorthHistory,
   periodHistoryDates,
 } from '../../domain/net-worth/net-worth-history';
-import { periodOf } from '../../domain/period/period';
+import { periodOf, shiftPeriod } from '../../domain/period/period';
 import { paydaysBetween } from '../../domain/salary/salary';
 import { addDays } from '../../domain/schedule/recurrence';
-import { summarizePeriod } from '../../domain/transaction/period-summary';
+import {
+  computeSpendingComparison,
+  summarizePeriod,
+} from '../../domain/transaction/period-summary';
 import type { UserId } from '../../domain/user/user';
 import { listAccounts } from '../account/manage-accounts';
 import { BudgetRepository } from '../budget/budget-repository';
@@ -60,9 +63,12 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
   );
 
   const period = periodOf(today, settings.periodStartDay);
+  const previousPeriod = shiftPeriod(period, -1, settings.periodStartDay);
   const historyDates = periodHistoryDates(period, settings.periodStartDay, today, 6);
   const historyStart = addDays(historyDates[0]?.date ?? today, 1);
-  const txStart = historyStart < period.start ? historyStart : period.start;
+  const txStart = [historyStart, period.start, previousPeriod.start].reduce((earliest, date) =>
+    date < earliest ? date : earliest,
+  );
 
   const allRelevantTransactions = yield* transactionsRepo.listBetween(
     userId,
@@ -72,6 +78,9 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
   const inPeriod = allRelevantTransactions.filter(
     (t) => t.date >= period.start && t.date <= period.end,
   );
+  const inPreviousPeriod = allRelevantTransactions.filter(
+    (t) => t.date >= previousPeriod.start && t.date <= previousPeriod.end,
+  );
   const transactionsAfterEarliest = allRelevantTransactions.filter((t) => t.date >= historyStart);
 
   const accountsById = new Map(allAccounts.map((a) => [a.id, a]));
@@ -79,6 +88,13 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
   const periodTotals = summarizePeriod(inPeriod, currencyOf);
 
   const latestRateValue: ExchangeRateValue | null = Option.getOrNull(latestRate);
+  const spendingComparison = computeSpendingComparison({
+    currentTransactions: inPeriod,
+    previousTransactions: inPreviousPeriod,
+    currencyOf,
+    targetCurrency: settings.currency,
+    rate: latestRateValue,
+  });
   const expenses = inPeriod.flatMap((t) => {
     if (t.kind !== 'expense') {
       return [];
@@ -175,23 +191,40 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
 
   const accounts = allAccounts.filter((a) => !a.archived);
   const archivedAccounts = allAccounts.filter((a) => a.archived);
+  const enrichTransaction = (t: (typeof allRelevantTransactions)[number]) => {
+    const account = accountsById.get(t.accountId);
+    const toAccount = t.kind === 'transfer' ? accountsById.get(t.toAccountId) : undefined;
+    return {
+      ...t,
+      accountName: account?.name ?? 'Deleted Account',
+      accountPreset: account?.preset ?? null,
+      accountIcon: account?.icon ?? ('wallet' as const),
+      accountColor: account?.color ?? '#475569',
+      currency: account?.currency ?? ('IDR' as const),
+      toAccountName: toAccount?.name ?? null,
+      toCurrency: toAccount?.currency ?? null,
+    };
+  };
   const recentTransactions = inPeriod
     .filter((t) => !(t.kind === 'expense' && t.transferId !== null))
     .slice(0, 6)
-    .map((t) => {
-      const account = accountsById.get(t.accountId);
-      const toAccount = t.kind === 'transfer' ? accountsById.get(t.toAccountId) : undefined;
-      return {
-        ...t,
-        accountName: account?.name ?? 'Deleted Account',
-        accountPreset: account?.preset ?? null,
-        accountIcon: account?.icon ?? ('wallet' as const),
-        accountColor: account?.color ?? '#475569',
-        currency: account?.currency ?? ('IDR' as const),
-        toAccountName: toAccount?.name ?? null,
-        toCurrency: toAccount?.currency ?? null,
-      };
-    });
+    .map(enrichTransaction);
+  const visibleTransactions = allRelevantTransactions.filter(
+    (t) => !(t.kind === 'expense' && t.transferId !== null),
+  );
+  const recentTransactionsByAccount: Record<
+    string,
+    ReadonlyArray<ReturnType<typeof enrichTransaction>>
+  > = {};
+  for (const account of accounts) {
+    recentTransactionsByAccount[account.id] = visibleTransactions
+      .filter(
+        (t) =>
+          t.accountId === account.id || (t.kind === 'transfer' && t.toAccountId === account.id),
+      )
+      .slice(0, 6)
+      .map(enrichTransaction);
+  }
   const subscriptions = allSubscriptions
     .filter((s) => s.nextDue !== null)
     .sort((a, b) => (a.nextDue ?? '').localeCompare(b.nextDue ?? ''))
@@ -220,6 +253,8 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
     allAccounts,
     defaultCurrency: settings.currency,
     recentTransactions,
+    recentTransactionsByAccount,
+    spendingComparison,
     exchangeRate: latestRateValue,
     netWorth: currentNetWorth,
     netWorthHistory,
