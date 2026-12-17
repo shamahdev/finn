@@ -29,6 +29,48 @@ export const formatMoney = (minor: number, currency: Currency) =>
     toMajorUnits(minor, currency),
   );
 
+export type MoneyDisplayParts = {
+  readonly prefix: string;
+  readonly main: string;
+  readonly suffix: string;
+};
+
+export const splitMoneyParts = (minor: number, currency: Currency): MoneyDisplayParts => {
+  const parts = new Intl.NumberFormat(
+    moneyLocaleFor(currency),
+    moneyFormat(currency),
+  ).formatToParts(toMajorUnits(minor, currency));
+  let prefix = '';
+  let main = '';
+  let suffix = '';
+  let seenInteger = false;
+  let inFraction = false;
+
+  for (const part of parts) {
+    if (part.type === 'decimal' || part.type === 'fraction') {
+      inFraction = true;
+      suffix += part.value;
+      continue;
+    }
+    if (inFraction) {
+      suffix += part.value;
+      continue;
+    }
+    if (part.type === 'integer' || part.type === 'group') {
+      seenInteger = true;
+      main += part.value;
+      continue;
+    }
+    if (!seenInteger) {
+      prefix += part.value;
+    } else {
+      suffix += part.value;
+    }
+  }
+
+  return { prefix, main, suffix };
+};
+
 // Converts an amount in minor units, rounding to the target's minor unit (ADR 0005).
 export const convertAmount = (
   minor: number,

@@ -13,14 +13,15 @@ import { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from '@ui-s
 import { Separator } from '@ui-sdk/solid/separator';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
 import { toast } from '@ui-sdk/solid/toast';
-import { For, Show, createEffect, createMemo } from 'solid-js';
+import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
 import type { BudgetItemView, BudgetStatus } from '../../domain/budget/budget-summary';
 import { categoryDisplayName, categoryMap } from '../../domain/category/category-tree';
-import { formatMoney } from '../../domain/money/amounts';
+import { formatMoney, splitMoneyParts } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel } from '../../domain/period/period';
+import { AccountDetailSheet } from '../../presentation/accounts/account-detail-sheet';
 import { AccountDialogs } from '../../presentation/accounts/account-dialogs';
 import { createAccountsViewModel } from '../../presentation/accounts/accounts.view-model';
 import { useActionSheets } from '../../presentation/actions/action-sheets-context';
@@ -29,6 +30,12 @@ import {
   AccountCardSurface,
   accountBrandTheme,
 } from '../../presentation/components/account-card-theme';
+import {
+  ActionSheet,
+  ActionSheetClose,
+  ActionSheetDescription,
+  ActionSheetTitle,
+} from '../../presentation/components/action-sheet';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
 import { FormMessage } from '../../presentation/components/form-message';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
@@ -38,6 +45,7 @@ import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   ContactlessIcon,
   CopyIcon,
   MoreHorizontalIcon,
@@ -47,6 +55,7 @@ import {
   SlidersHorizontalIcon,
   TargetIcon,
   TrashIcon,
+  XIcon,
 } from '../../presentation/components/icons';
 import { NetWorthChart } from '../../presentation/components/net-worth-chart';
 import { usePrivacy } from '../../presentation/components/privacy-context';
@@ -174,6 +183,9 @@ function Home() {
   const actions = useActionSheets();
   const privacy = usePrivacy();
 
+  const [detailAccountId, setDetailAccountId] = createSignal<string | null>(null);
+  const [pickingAdjustAccount, setPickingAdjustAccount] = createSignal(false);
+
   const accountsData = createMemo(() => ({
     accounts: home().allAccounts,
     defaultCurrency: home().defaultCurrency,
@@ -181,6 +193,30 @@ function Home() {
   const accountVm = createAccountsViewModel(accountsData, {
     onSaved: () => actions.markContextStale(),
   });
+
+  const detailAccount = createMemo(
+    () => home().accounts.find((account) => account.id === detailAccountId()) ?? null,
+  );
+  const detailAccountIsProtectedCash = createMemo(() => {
+    const account = detailAccount();
+    return account ? accountVm.isProtectedCash(account) : false;
+  });
+  const detailTransactions = createMemo(() => {
+    const id = detailAccountId();
+    return id ? (home().recentTransactionsByAccount[id] ?? []) : [];
+  });
+
+  const openHeroAdjust = () => {
+    const activeAccounts = home().accounts;
+    if (activeAccounts.length === 0) {
+      return;
+    }
+    if (activeAccounts.length === 1 && activeAccounts[0]) {
+      accountVm.openAdjust(activeAccounts[0]);
+      return;
+    }
+    setPickingAdjustAccount(true);
+  };
 
   createEffect(
     () => search().newAccount,
@@ -240,81 +276,164 @@ function Home() {
         aria-labelledby="hero-balance-heading"
         class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs sm:p-6"
       >
-        <div class="flex flex-wrap items-start justify-between gap-4">
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-center gap-1.5">
-              <h1 id="hero-balance-heading" class="text-base font-semibold text-(--ui-foreground)">
-                Total net worth
-              </h1>
-              <HelpTooltip label="About net worth">
-                Account balances minus remaining debt, with USD converted at the latest exchange
-                rate.
-              </HelpTooltip>
-            </div>
-            <div class="flex flex-wrap items-baseline gap-3">
-              <p class="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
-                {home().netWorth === null
-                  ? 'Unavailable'
-                  : privacy.money(home().netWorth ?? 0, 'IDR')}
-              </p>
-              <Show when={home().netWorthHistory.delta !== null}>
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center gap-1.5">
+            <h1 id="hero-balance-heading" class="text-sm font-medium text-(--ui-muted-foreground)">
+              Total net worth
+            </h1>
+            <HelpTooltip label="About net worth">
+              Account balances minus remaining debt, with USD converted at the latest exchange rate.
+            </HelpTooltip>
+          </div>
+
+          <p class="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+            <Show
+              when={home().netWorth !== null}
+              fallback={<span class="text-(--ui-muted-foreground)">Unavailable</span>}
+            >
+              <Show
+                when={!privacy.hideNumbers()}
+                fallback={<span>{privacy.money(home().netWorth ?? 0, 'IDR')}</span>}
+              >
                 {(() => {
-                  const delta = home().netWorthHistory.delta ?? 0;
-                  const pct = home().netWorthHistory.deltaPercent;
-                  const positive = delta >= 0;
+                  const parts = splitMoneyParts(home().netWorth ?? 0, 'IDR');
                   return (
-                    <StatusPill tone={positive ? 'positive' : 'danger'} class="tabular-nums">
-                      {privacy.mask(
-                        `${positive ? '+' : ''}${formatMoney(delta, 'IDR')}${pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''}`,
-                      )}{' '}
-                      vs last period
-                    </StatusPill>
+                    <>
+                      <Show when={parts.prefix}>
+                        <span class="font-medium text-(--ui-muted-foreground)">{parts.prefix}</span>
+                      </Show>
+                      <span>{parts.main}</span>
+                      <Show when={parts.suffix}>
+                        <span class="font-medium text-(--ui-muted-foreground)">{parts.suffix}</span>
+                      </Show>
+                    </>
                   );
                 })()}
               </Show>
-            </div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--ui-muted-foreground)">
-              <span>
-                {periodLabel(home().period)} ({compactDate(home().period.start)} to{' '}
-                {compactDate(home().period.end)})
-              </span>
-              <Show when={home().exchangeRate}>
-                {(rate) => (
+            </Show>
+          </p>
+
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-(--ui-muted-foreground)">
+            <Show when={home().netWorthHistory.delta !== null}>
+              {(() => {
+                const delta = home().netWorthHistory.delta ?? 0;
+                const pct = home().netWorthHistory.deltaPercent;
+                const positive = delta >= 0;
+                return (
+                  <span
+                    class={`font-medium tabular-nums ${
+                      positive ? 'text-(--finn-positive)' : 'text-(--finn-danger)'
+                    }`}
+                  >
+                    {privacy.mask(
+                      `${positive ? '+' : ''}${formatMoney(delta, 'IDR')}${pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''}`,
+                    )}{' '}
+                    vs last period
+                  </span>
+                );
+              })()}
+            </Show>
+            <Show when={home().netWorthHistory.delta !== null}>
+              <span aria-hidden="true">·</span>
+            </Show>
+            <span>
+              {periodLabel(home().period)} ({compactDate(home().period.start)} to{' '}
+              {compactDate(home().period.end)})
+            </span>
+            <Show when={home().exchangeRate}>
+              {(rate) => (
+                <>
+                  <span aria-hidden="true">·</span>
                   <span class="tabular-nums">
                     US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}
                   </span>
-                )}
-              </Show>
-            </div>
+                </>
+              )}
+            </Show>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <Button
-            data-variant="solid"
-            class="h-9 rounded-full px-4 text-sm"
+        <div
+          role="group"
+          aria-label="Quick actions"
+          class="grid grid-cols-4 gap-2 sm:max-w-sm sm:gap-3"
+        >
+          <button
+            type="button"
             onClick={() => actions.openTransaction({ kind: 'expense' })}
+            class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
           >
-            <PlusIcon class="size-4" />
-            Record transaction
-          </Button>
+            <span class="flex size-12 items-center justify-center rounded-full bg-(--ui-primary) text-(--ui-primary-foreground) shadow-2xs transition-transform group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none">
+              <ArrowUpRightIcon class="size-5" />
+            </span>
+            <span class="text-xs font-medium text-(--ui-foreground)">Expense</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => actions.openTransaction({ kind: 'income' })}
+            class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
+          >
+            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted)">
+              <ArrowDownLeftIcon class="size-5" />
+            </span>
+            <span class="text-xs font-medium text-(--ui-foreground)">Income</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => actions.openTransaction({ kind: 'transfer' })}
+            class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
+          >
+            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted)">
+              <ArrowLeftRightIcon class="size-5" />
+            </span>
+            <span class="text-xs font-medium text-(--ui-foreground)">Transfer</span>
+          </button>
+          <button
+            type="button"
+            disabled={home().accounts.length === 0}
+            onClick={openHeroAdjust}
+            class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted) group-disabled:group-hover:bg-(--ui-background)">
+              <SlidersHorizontalIcon class="size-5" />
+            </span>
+            <span class="text-xs font-medium text-(--ui-foreground)">Adjust</span>
+          </button>
         </div>
 
-        <Separator />
+        <Link
+          to="/transactions"
+          search={{ kind: 'expense' }}
+          class="flex items-center justify-between gap-3 rounded-xl border border-(--ui-border) bg-(--ui-background) px-3.5 py-2.5 text-sm text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
+        >
+          <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Spent this period</span>
+            <span class="font-semibold tabular-nums">{privacy.mask(expenseSummary())}</span>
+            <Show when={home().spendingComparison.deltaPercent !== null}>
+              {(() => {
+                const pct = home().spendingComparison.deltaPercent ?? 0;
+                const decreased = pct <= 0;
+                return (
+                  <>
+                    <span aria-hidden="true" class="text-(--ui-muted-foreground)">
+                      ·
+                    </span>
+                    <span
+                      class={`text-xs font-medium tabular-nums ${
+                        decreased ? 'text-(--finn-positive)' : 'text-(--finn-danger)'
+                      }`}
+                    >
+                      {privacy.mask(`${pct > 0 ? '+' : ''}${pct}%`, '••%')} vs last period
+                    </span>
+                  </>
+                );
+              })()}
+            </Show>
+          </div>
+          <ChevronRightIcon class="size-4 shrink-0 text-(--ui-muted-foreground)" />
+        </Link>
 
-        <div class="grid gap-3 sm:grid-cols-3">
-          <Link
-            to="/transactions"
-            search={{ kind: 'expense' }}
-            class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3 text-inherit no-underline transition-colors hover:bg-(--ui-muted)"
-          >
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">
-              Spending this period
-            </span>
-            <span class="truncate text-lg font-semibold tabular-nums">
-              {privacy.mask(expenseSummary())}
-            </span>
-          </Link>
+        <div class="grid gap-3 sm:grid-cols-2">
           <Link
             to="/transactions"
             search={{ kind: 'income' }}
@@ -387,9 +506,15 @@ function Home() {
                   <AccountCardSurface
                     preset={account.preset}
                     color={account.color}
-                    class="min-h-44 w-full p-4 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                    class="relative min-h-44 w-full p-4 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   >
-                    <div class="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      aria-label={`View ${account.name} details`}
+                      onClick={() => setDetailAccountId(account.id)}
+                      class="absolute inset-0 z-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
+                    />
+                    <div class="pointer-events-none relative z-10 flex items-start justify-between gap-2">
                       <div class="flex min-w-0 items-center gap-2.5">
                         <AccountBadge
                           preset={account.preset}
@@ -413,7 +538,7 @@ function Home() {
                           </span>
                         </div>
                       </div>
-                      <div class="flex shrink-0 items-center gap-1">
+                      <div class="pointer-events-auto flex shrink-0 items-center gap-1">
                         <Show when={account.preset !== 'cash'}>
                           <ContactlessIcon class={`size-4 ${mutedTextClass()}`} />
                         </Show>
@@ -431,6 +556,13 @@ function Home() {
                             <MoreHorizontalIcon class="size-4" />
                           </MenuTrigger>
                           <MenuContent align="end">
+                            <MenuItem onSelect={() => setDetailAccountId(account.id)}>
+                              <MenuItemIcon>
+                                <ArrowRightIcon />
+                              </MenuItemIcon>
+                              Card details
+                            </MenuItem>
+                            <MenuSeparator />
                             <MenuItem
                               onSelect={() =>
                                 actions.openTransaction({ kind: 'expense', accountId: account.id })
@@ -490,11 +622,7 @@ function Home() {
                         </Menu>
                       </div>
                     </div>
-                    <Link
-                      to="/transactions"
-                      search={{ account: account.id }}
-                      class="group mt-5 flex flex-col gap-2 text-inherit no-underline"
-                    >
+                    <div class="pointer-events-none relative z-10 mt-5 flex flex-col gap-2">
                       <span class="truncate text-2xl font-semibold tracking-tight tabular-nums">
                         {privacy.money(account.balance, account.currency)}
                       </span>
@@ -513,7 +641,7 @@ function Home() {
                               onClick={(event) => copyAccountNumber(event, num())}
                               aria-label={`Copy ${account.name} account number`}
                               title="Copy account number"
-                              class={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] tracking-wider tabular-nums transition-colors ${pillClass()}`}
+                              class={`pointer-events-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] tracking-wider tabular-nums transition-colors ${pillClass()}`}
                             >
                               <span>{privacy.accountNumber(num())}</span>
                               <CopyIcon class="size-3 opacity-80" />
@@ -539,7 +667,7 @@ function Home() {
                           </div>
                         </Show>
                       </div>
-                    </Link>
+                    </div>
                   </AccountCardSurface>
                 </article>
               );
@@ -930,6 +1058,82 @@ function Home() {
           </Show>
         </SectionCard>
       </div>
+
+      <AccountDetailSheet
+        account={detailAccount()}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDetailAccountId(null);
+          }
+        }}
+        transactions={detailTransactions()}
+        categoriesById={categoriesById()}
+        isProtectedCash={detailAccountIsProtectedCash()}
+        onRecordTransaction={(account, kind) => {
+          setDetailAccountId(null);
+          actions.openTransaction({ kind, accountId: account.id });
+        }}
+        onAdjustBalance={(account) => {
+          setDetailAccountId(null);
+          accountVm.openAdjust(account);
+        }}
+        onEditAccount={(account) => {
+          setDetailAccountId(null);
+          accountVm.openEdit(account);
+        }}
+      />
+
+      <ActionSheet
+        open={pickingAdjustAccount()}
+        onOpenChange={(open) => setPickingAdjustAccount(open)}
+      >
+        <div class="flex flex-col gap-4 pb-2">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex flex-col gap-0.5">
+              <ActionSheetTitle class="text-lg font-semibold">Adjust balance</ActionSheetTitle>
+              <ActionSheetDescription class="text-xs text-(--ui-muted-foreground)">
+                Choose an account to reconcile its current balance.
+              </ActionSheetDescription>
+            </div>
+            <ActionSheetClose
+              aria-label="Close adjust balance picker"
+              class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-(--ui-muted) p-0 text-(--ui-muted-foreground) hover:text-(--ui-foreground)"
+            >
+              <XIcon class="size-4" />
+            </ActionSheetClose>
+          </div>
+          <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-background)">
+            <For each={home().accounts}>
+              {(account) => (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickingAdjustAccount(false);
+                      accountVm.openAdjust(account);
+                    }}
+                    class="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-(--ui-muted) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--ui-ring-border)"
+                  >
+                    <AccountBadge
+                      preset={account.preset}
+                      icon={account.icon}
+                      color={account.color}
+                    />
+                    <div class="flex min-w-0 flex-1 flex-col">
+                      <span class="truncate text-sm font-semibold">{account.name}</span>
+                      <span class="text-xs text-(--ui-muted-foreground)">{account.currency}</span>
+                    </div>
+                    <span class="shrink-0 text-sm font-semibold tabular-nums">
+                      {privacy.money(account.balance, account.currency)}
+                    </span>
+                    <ChevronRightIcon class="size-4 shrink-0 text-(--ui-muted-foreground)" />
+                  </button>
+                </li>
+              )}
+            </For>
+          </ul>
+        </div>
+      </ActionSheet>
 
       <AccountDialogs vm={accountVm} />
     </div>
