@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev --port 3000",
+    "dev:live": "vite dev --port 3000 --mode live",
     "generate-routes": "vite build",
     "build": "vite build",
     "start": "node .output/server/index.mjs",

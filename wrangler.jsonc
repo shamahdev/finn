@@ -4,7 +4,9 @@
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
-  "placement": { "mode": "smart" },
+  "placement": {
+    "mode": "smart",
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -15,7 +17,14 @@
   ],
   // register, verify_email and login: 10 calls a minute per IP and tool.
   "ratelimits": [
-    { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    {
+      "name": "AUTH_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 10,
+        "period": 60,
+      },
+    },
   ],
   // Midnight in Jakarta (UTC+7).
   "triggers": {
@@ -23,5 +32,31 @@
   },
   "vars": {
     "EMAIL_FROM": "Finn <noreply@finn.shamah.dev>",
+  },
+  "env": {
+    "live": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "finn-apac",
+          "database_id": "ef98dd83-dddf-41fd-b751-224071b34d56",
+          "migrations_dir": "drizzle",
+          "remote": true,
+        },
+      ],
+      "ratelimits": [
+        {
+          "name": "AUTH_LIMITER",
+          "namespace_id": "1001",
+          "simple": {
+            "limit": 10,
+            "period": 60,
+          },
+        },
+      ],
+      "vars": {
+        "EMAIL_FROM": "Finn <noreply@finn.shamah.dev>",
+      },
+    },
   },
 }
