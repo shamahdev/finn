@@ -4,9 +4,9 @@ import { For, Show, createMemo } from 'solid-js';
 
 import type { CategoryLike } from '../../domain/category/category-tree';
 import { categoryMap } from '../../domain/category/category-tree';
-import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { ChevronDownIcon, CornerDownRightIcon } from './icons';
+import { usePrivacy } from './privacy-context';
 
 export type CategoryTotalRow = {
   readonly categoryId: string;
@@ -90,6 +90,7 @@ export function CategoryBreakdown(props: {
   emptyText: string;
   compact?: boolean;
 }) {
+  const privacy = usePrivacy();
   const grouped = createMemo(() => groupTotalsByParent(props.items, props.categories));
 
   const totalsByCurrency = createMemo(() => {
@@ -115,14 +116,14 @@ export function CategoryBreakdown(props: {
                   props.compact ? (
                     <div class="flex justify-between gap-4">
                       <span>{group.name}</span>
-                      <span class="tabular-nums">{formatMoney(group.total, group.currency)}</span>
+                      <span class="tabular-nums">{privacy.money(group.total, group.currency)}</span>
                     </div>
                   ) : (
                     <Meter
                       value={group.total}
                       min={0}
                       max={totalsByCurrency().get(group.currency) || 1}
-                      format={() => formatMoney(group.total, group.currency)}
+                      format={() => privacy.money(group.total, group.currency)}
                     >
                       <MeterLabel>{group.name}</MeterLabel>
                       <MeterValue class="tabular-nums" />
@@ -142,7 +143,7 @@ export function CategoryBreakdown(props: {
                           value={group.total}
                           min={0}
                           max={totalsByCurrency().get(group.currency) || 1}
-                          format={() => formatMoney(group.total, group.currency)}
+                          format={() => privacy.money(group.total, group.currency)}
                         >
                           <MeterLabel>
                             <CollapsibleTrigger class="inline-flex items-center gap-1 border-0 bg-transparent p-0 text-inherit hover:underline">
@@ -162,7 +163,9 @@ export function CategoryBreakdown(props: {
                           <span>{group.name}</span>
                           <ChevronDownIcon class="size-3.5 text-(--ui-muted-foreground) transition-transform data-open:rotate-180" />
                         </CollapsibleTrigger>
-                        <span class="tabular-nums">{formatMoney(group.total, group.currency)}</span>
+                        <span class="tabular-nums">
+                          {privacy.money(group.total, group.currency)}
+                        </span>
                       </div>
                     </Show>
                     <CollapsiblePanel>
@@ -174,7 +177,7 @@ export function CategoryBreakdown(props: {
                               Direct ({group.name})
                             </span>
                             <span class="tabular-nums">
-                              {formatMoney(group.directTotal, group.currency)}
+                              {privacy.money(group.directTotal, group.currency)}
                             </span>
                           </li>
                         </Show>
@@ -186,7 +189,7 @@ export function CategoryBreakdown(props: {
                                 {child.name}
                               </span>
                               <span class="tabular-nums">
-                                {formatMoney(child.total, group.currency)}
+                                {privacy.money(child.total, group.currency)}
                               </span>
                             </li>
                           )}

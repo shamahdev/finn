@@ -1,11 +1,11 @@
 import { For, Show, createMemo, createSignal } from 'solid-js';
 
-import { formatMoney } from '../../domain/money/amounts';
 import type {
   HeatmapIntensity,
   SpendingHeatmapDay,
   SpendingHeatmapView,
 } from '../../domain/transaction/spending-heatmap';
+import { usePrivacy } from './privacy-context';
 
 const shortDate = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -35,6 +35,7 @@ export function SpendingHeatmap(props: {
   selectedDate?: string | null;
   onSelectDate?: (date: string | null) => void;
 }) {
+  const privacy = usePrivacy();
   const [internalSelected, setInternalSelected] = createSignal<string | null>(null);
   const currentDate = () =>
     props.selectedDate !== undefined ? props.selectedDate : internalSelected();
@@ -71,7 +72,7 @@ export function SpendingHeatmap(props: {
               ? 'No expenses recorded in this Period.'
               : `${props.heatmap.activeDays} active days${
                   props.heatmap.peakDay
-                    ? ` · Peak ${formatMoney(props.heatmap.peakDay.amount, props.heatmap.currency)} on ${shortDate(props.heatmap.peakDay.date)}`
+                    ? ` · Peak ${privacy.money(props.heatmap.peakDay.amount, props.heatmap.currency)} on ${shortDate(props.heatmap.peakDay.date)}`
                     : ''
                 }. Click a day to filter.`}
           </p>
@@ -93,8 +94,8 @@ export function SpendingHeatmap(props: {
               <button
                 type="button"
                 onClick={() => toggleDate(day)}
-                title={`${shortDate(day.date)}: ${formatMoney(day.amount, props.heatmap.currency)}`}
-                aria-label={`${shortDate(day.date)}, ${formatMoney(day.amount, props.heatmap.currency)}`}
+                title={`${shortDate(day.date)}: ${privacy.money(day.amount, props.heatmap.currency)}`}
+                aria-label={`${shortDate(day.date)}, ${privacy.money(day.amount, props.heatmap.currency)}`}
                 aria-pressed={isPicked() ? 'true' : 'false'}
                 class={`flex h-11 flex-col items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) sm:h-9 ${cellClass(day.level)} ${
                   isPicked() ? 'ring-2 ring-(--ui-foreground) ring-offset-1' : ''
@@ -112,7 +113,7 @@ export function SpendingHeatmap(props: {
           <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-(--ui-background) px-3.5 py-2 text-xs">
             <span class="font-semibold">{shortDate(day().date)}</span>
             <span class="tabular-nums">
-              {formatMoney(day().amount, props.heatmap.currency)} ({day().count}{' '}
+              {privacy.money(day().amount, props.heatmap.currency)} ({day().count}{' '}
               {day().count === 1 ? 'expense' : 'expenses'})
             </span>
           </div>

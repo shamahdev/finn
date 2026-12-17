@@ -18,6 +18,7 @@ import {
   ChevronRightIcon,
   PlusIcon,
 } from '../../presentation/components/icons';
+import { usePrivacy } from '../../presentation/components/privacy-context';
 import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
 import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
 import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
@@ -99,6 +100,7 @@ const dotClass = (status: BillStatus) => {
 };
 
 function BillRow(props: { bill: BillItem; onOpenSubscriptions: () => void }) {
+  const privacy = usePrivacy();
   const badge = () => statusBadge(props.bill.status);
 
   return (
@@ -114,7 +116,7 @@ function BillRow(props: { bill: BillItem; onOpenSubscriptions: () => void }) {
       </div>
       <div class="flex items-center gap-3">
         <span class="text-sm font-semibold tabular-nums">
-          {formatMoney(props.bill.amount, props.bill.currency)}
+          {privacy.money(props.bill.amount, props.bill.currency)}
         </span>
         <Show when={props.bill.kind === 'subscription'}>
           <button
@@ -136,6 +138,7 @@ function BillsPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const actions = useActionSheets();
+  const privacy = usePrivacy();
 
   const activeTab = (): BillsTab => search().tab ?? 'calendar';
   const calendar = () => data().bills.calendar;
@@ -331,19 +334,19 @@ function BillsPage() {
                   Total this month
                 </span>
                 <p class="truncate text-lg font-semibold tabular-nums">
-                  {formatTotals(calendar().summary.totalByCurrency)}
+                  {privacy.mask(formatTotals(calendar().summary.totalByCurrency))}
                 </p>
               </div>
               <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">Paid</span>
                 <p class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
-                  {formatTotals(calendar().summary.paidByCurrency)}
+                  {privacy.mask(formatTotals(calendar().summary.paidByCurrency))}
                 </p>
               </div>
               <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">Left to pay</span>
                 <p class="truncate text-lg font-semibold tabular-nums">
-                  {formatTotals(calendar().summary.remainingByCurrency)}
+                  {privacy.mask(formatTotals(calendar().summary.remainingByCurrency))}
                 </p>
               </div>
               <button
@@ -449,7 +452,7 @@ function BillsPage() {
                             <For each={cell.bills.slice(0, 4)}>
                               {(bill) => (
                                 <span
-                                  title={`${bill.title}: ${formatMoney(bill.amount, bill.currency)}`}
+                                  title={`${bill.title}: ${privacy.money(bill.amount, bill.currency)}`}
                                   class={`size-1.5 rounded-full sm:size-2 ${dotClass(bill.status)}`}
                                 />
                               )}

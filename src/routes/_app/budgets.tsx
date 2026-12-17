@@ -27,7 +27,6 @@ import type {
   BudgetPaceStatus,
   BudgetStatus,
 } from '../../domain/budget/budget-summary';
-import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel, shiftPeriod } from '../../domain/period/period';
 import { getBudgetsPage } from '../../presentation/budgets/budgets.functions';
@@ -50,6 +49,7 @@ import {
   TrashIcon,
 } from '../../presentation/components/icons';
 import { CurrencyMoneyInput, readMinorUnits } from '../../presentation/components/money-input';
+import { usePrivacy } from '../../presentation/components/privacy-context';
 import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
 
 export const Route = createFileRoute('/_app/budgets')({
@@ -117,21 +117,22 @@ function BudgetRow(props: {
   onEdit: (item: BudgetItemView) => void;
   onRemove: (item: BudgetItemView) => void;
 }) {
+  const privacy = usePrivacy();
   const spentText = () =>
     props.item.spent === null
       ? 'Unavailable'
-      : `${formatMoney(props.item.spent, props.item.currency)} / ${formatMoney(props.item.limit, props.item.currency)}`;
+      : `${privacy.money(props.item.spent, props.item.currency)} / ${privacy.money(props.item.limit, props.item.currency)}`;
 
   const remainingText = () => {
     if (props.item.remaining === null) {
       return 'Exchange rate unavailable';
     }
     if (props.item.remaining < 0) {
-      return `${formatMoney(Math.abs(props.item.remaining), props.item.currency)} over`;
+      return `${privacy.money(Math.abs(props.item.remaining), props.item.currency)} over`;
     }
-    const base = `${formatMoney(props.item.remaining, props.item.currency)} left`;
+    const base = `${privacy.money(props.item.remaining, props.item.currency)} left`;
     if (props.isCurrentPeriod && props.item.dailySafeToSpend !== null) {
-      return `${base} · ${formatMoney(props.item.dailySafeToSpend, props.item.currency)}/day`;
+      return `${base} · ${privacy.money(props.item.dailySafeToSpend, props.item.currency)}/day`;
     }
     return base;
   };
@@ -222,6 +223,7 @@ function BudgetRow(props: {
 function BudgetsPage() {
   const data = Route.useLoaderData();
   const navigate = Route.useNavigate();
+  const privacy = usePrivacy();
   const vm = createBudgetsViewModel();
   const view = () => data().view;
   const prev = createMemo(() => shiftPeriod(view().period, -1, data().periodStartDay).key);
@@ -348,7 +350,7 @@ function BudgetsPage() {
               <span class="text-lg font-semibold tabular-nums">
                 {view().totalBudgeted === null
                   ? 'Unavailable'
-                  : formatMoney(view().totalBudgeted ?? 0, view().defaultCurrency)}
+                  : privacy.money(view().totalBudgeted ?? 0, view().defaultCurrency)}
               </span>
             </div>
             <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
@@ -356,7 +358,7 @@ function BudgetsPage() {
               <span class="text-lg font-semibold tabular-nums">
                 {view().totalSpent === null
                   ? 'Unavailable'
-                  : formatMoney(view().totalSpent ?? 0, view().defaultCurrency)}
+                  : privacy.money(view().totalSpent ?? 0, view().defaultCurrency)}
               </span>
             </div>
             <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
@@ -370,7 +372,7 @@ function BudgetsPage() {
               >
                 {view().totalRemaining === null
                   ? 'Unavailable'
-                  : formatMoney(view().totalRemaining ?? 0, view().defaultCurrency)}
+                  : privacy.money(view().totalRemaining ?? 0, view().defaultCurrency)}
               </span>
             </div>
             <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-muted)/70 px-4 py-3">
@@ -382,7 +384,7 @@ function BudgetsPage() {
               <span class="text-lg font-semibold text-(--ui-foreground) tabular-nums">
                 {view().totalDailySafeToSpend === null
                   ? 'Not active'
-                  : `${formatMoney(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
+                  : `${privacy.money(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
               </span>
             </div>
           </div>
@@ -487,7 +489,7 @@ function BudgetsPage() {
                     {(parentBudget) => (
                       <p class="rounded-xl bg-(--finn-warning-bg) px-3.5 py-2 text-xs font-medium text-(--finn-warning)">
                         Subcategory budgets total{' '}
-                        {formatMoney(branch.childrenBudgetTotal ?? 0, parentBudget().currency)},
+                        {privacy.money(branch.childrenBudgetTotal ?? 0, parentBudget().currency)},
                         which exceeds the {branch.name} limit.
                       </p>
                     )}
@@ -533,7 +535,7 @@ function BudgetsPage() {
                   </span>
                   <div class="flex items-center gap-3">
                     <span class="font-semibold tabular-nums">
-                      {formatMoney(item.spent, item.currency)}
+                      {privacy.money(item.spent, item.currency)}
                     </span>
                     <Show when={!view().isPastPeriod}>
                       <Button

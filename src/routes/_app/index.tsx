@@ -12,6 +12,7 @@ import {
 import { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from '@ui-sdk/solid/meter';
 import { Separator } from '@ui-sdk/solid/separator';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
+import { toast } from '@ui-sdk/solid/toast';
 import { For, Show, createEffect, createMemo } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
@@ -37,6 +38,8 @@ import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
+  ContactlessIcon,
+  CopyIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
@@ -46,6 +49,7 @@ import {
   TrashIcon,
 } from '../../presentation/components/icons';
 import { NetWorthChart } from '../../presentation/components/net-worth-chart';
+import { usePrivacy } from '../../presentation/components/privacy-context';
 import { EmptyState, StatusPill } from '../../presentation/components/ui-primitives';
 import { getHome } from '../../presentation/home/home.functions';
 
@@ -153,12 +157,22 @@ const budgetMeterClass = (status: BudgetStatus | null) => {
   }
 };
 
+const copyAccountNumber = (event: MouseEvent, value: string) => {
+  event.preventDefault();
+  event.stopPropagation();
+  void navigator.clipboard.writeText(value).then(
+    () => toast.success('Account number copied'),
+    () => toast.error('Could not copy account number'),
+  );
+};
+
 function Home() {
   const home = Route.useLoaderData();
   const search = Route.useSearch();
   const routeNavigate = Route.useNavigate();
   const navigate = useNavigate();
   const actions = useActionSheets();
+  const privacy = usePrivacy();
 
   const accountsData = createMemo(() => ({
     accounts: home().allAccounts,
@@ -241,7 +255,7 @@ function Home() {
               <p class="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
                 {home().netWorth === null
                   ? 'Unavailable'
-                  : formatMoney(home().netWorth ?? 0, 'IDR')}
+                  : privacy.money(home().netWorth ?? 0, 'IDR')}
               </p>
               <Show when={home().netWorthHistory.delta !== null}>
                 {(() => {
@@ -250,9 +264,10 @@ function Home() {
                   const positive = delta >= 0;
                   return (
                     <StatusPill tone={positive ? 'positive' : 'danger'} class="tabular-nums">
-                      {positive ? '+' : ''}
-                      {formatMoney(delta, 'IDR')}
-                      {pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''} vs last period
+                      {privacy.mask(
+                        `${positive ? '+' : ''}${formatMoney(delta, 'IDR')}${pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''}`,
+                      )}{' '}
+                      vs last period
                     </StatusPill>
                   );
                 })()}
@@ -296,7 +311,9 @@ function Home() {
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Spending this period
             </span>
-            <span class="truncate text-lg font-semibold tabular-nums">{expenseSummary()}</span>
+            <span class="truncate text-lg font-semibold tabular-nums">
+              {privacy.mask(expenseSummary())}
+            </span>
           </Link>
           <Link
             to="/transactions"
@@ -305,7 +322,7 @@ function Home() {
           >
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Income this period</span>
             <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
-              {incomeSummary()}
+              {privacy.mask(incomeSummary())}
             </span>
           </Link>
           <Link
@@ -318,16 +335,20 @@ function Home() {
             </span>
             <span class="truncate text-lg font-semibold tabular-nums">
               {home().budgets.totalDailySafeToSpend !== null
-                ? `${formatMoney(home().budgets.totalDailySafeToSpend ?? 0, home().budgets.defaultCurrency)}/day`
+                ? `${privacy.money(home().budgets.totalDailySafeToSpend ?? 0, home().budgets.defaultCurrency)}/day`
                 : (home().budgets.totalBudgeted ?? 0) > 0
                   ? home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
                     ? 'Unavailable'
-                    : `${Math.round(((home().budgets.totalSpent ?? 0) / (home().budgets.totalBudgeted ?? 1)) * 100)}% used`
+                    : privacy.mask(
+                        `${Math.round(((home().budgets.totalSpent ?? 0) / (home().budgets.totalBudgeted ?? 1)) * 100)}% used`,
+                        '••%',
+                      )
                   : 'Set a budget'}
             </span>
             <Show when={home().budgets.totalDailySafeToSpend !== null}>
               <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
-                {home().budgets.totalPercent ?? 0}% used · {home().budgets.daysRemaining}d left
+                {privacy.mask(`${home().budgets.totalPercent ?? 0}%`, '••%')} used ·{' '}
+                {home().budgets.daysRemaining}d left
               </span>
             </Show>
           </Link>
@@ -348,7 +369,7 @@ function Home() {
             Add account
           </Button>
         </div>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <For each={home().accounts}>
             {(account) => {
               const protectedCash = () => accountVm.isProtectedCash(account);
@@ -366,15 +387,36 @@ function Home() {
                   <AccountCardSurface
                     preset={account.preset}
                     color={account.color}
-                    class="min-h-36 w-full p-4 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                    class="min-h-44 w-full p-4 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   >
-                    <div class="flex items-center justify-between gap-2">
-                      <AccountBadge
-                        preset={account.preset}
-                        icon={account.icon}
-                        color={account.color}
-                      />
-                      <div class="flex items-center gap-1">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex min-w-0 items-center gap-2.5">
+                        <AccountBadge
+                          preset={account.preset}
+                          icon={account.icon}
+                          color={account.color}
+                          size="lg"
+                        />
+                        <div class="flex min-w-0 flex-col">
+                          <span class="flex items-center gap-1.5 truncate text-sm font-semibold tracking-tight">
+                            <span class="truncate">{account.name}</span>
+                            <Show when={protectedCash()}>
+                              <span
+                                class={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${pillClass()}`}
+                              >
+                                Default
+                              </span>
+                            </Show>
+                          </span>
+                          <span class={`truncate text-[11px] ${mutedTextClass()}`}>
+                            {account.label ?? theme().tagline}
+                          </span>
+                        </div>
+                      </div>
+                      <div class="flex shrink-0 items-center gap-1">
+                        <Show when={account.preset !== 'cash'}>
+                          <ContactlessIcon class={`size-4 ${mutedTextClass()}`} />
+                        </Show>
                         <span
                           class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pillClass()}`}
                         >
@@ -451,41 +493,52 @@ function Home() {
                     <Link
                       to="/transactions"
                       search={{ account: account.id }}
-                      class="group mt-5 flex flex-col gap-0.5 text-inherit no-underline"
+                      class="group mt-5 flex flex-col gap-2 text-inherit no-underline"
                     >
-                      <span
-                        class={`flex items-center gap-1.5 truncate text-xs font-medium ${mutedTextClass()}`}
-                      >
-                        <span class="truncate">{account.name}</span>
-                        <Show when={protectedCash()}>
-                          <span
-                            class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
-                          >
-                            Default
-                          </span>
+                      <span class="truncate text-2xl font-semibold tracking-tight tabular-nums">
+                        {privacy.money(account.balance, account.currency)}
+                      </span>
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <Show
+                          when={account.accountNumber}
+                          fallback={
+                            <span class={`text-[11px] ${mutedTextClass()}`}>
+                              {account.currency} account
+                            </span>
+                          }
+                        >
+                          {(num) => (
+                            <button
+                              type="button"
+                              onClick={(event) => copyAccountNumber(event, num())}
+                              aria-label={`Copy ${account.name} account number`}
+                              title="Copy account number"
+                              class={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] tracking-wider tabular-nums transition-colors ${pillClass()}`}
+                            >
+                              <span>{privacy.accountNumber(num())}</span>
+                              <CopyIcon class="size-3 opacity-80" />
+                            </button>
+                          )}
                         </Show>
-                      </span>
-                      <span class="truncate text-xl font-semibold tracking-tight tabular-nums">
-                        {formatMoney(account.balance, account.currency)}
-                      </span>
-                      <Show when={account.isDefaultExpense || account.isDefaultIncome}>
-                        <div class="mt-2 flex flex-wrap items-center gap-1">
-                          <Show when={account.isDefaultExpense}>
-                            <span
-                              class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
-                            >
-                              Default expense
-                            </span>
-                          </Show>
-                          <Show when={account.isDefaultIncome}>
-                            <span
-                              class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
-                            >
-                              Default income
-                            </span>
-                          </Show>
-                        </div>
-                      </Show>
+                        <Show when={account.isDefaultExpense || account.isDefaultIncome}>
+                          <div class="flex flex-wrap items-center gap-1">
+                            <Show when={account.isDefaultExpense}>
+                              <span
+                                class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
+                              >
+                                Default expense
+                              </span>
+                            </Show>
+                            <Show when={account.isDefaultIncome}>
+                              <span
+                                class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
+                              >
+                                Default income
+                              </span>
+                            </Show>
+                          </div>
+                        </Show>
+                      </div>
                     </Link>
                   </AccountCardSurface>
                 </article>
@@ -495,7 +548,7 @@ function Home() {
           <button
             type="button"
             onClick={() => accountVm.openAdd()}
-            class="flex min-h-36 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface)/60 p-4 text-sm font-medium text-(--ui-muted-foreground) transition-colors hover:border-(--ui-ring-border) hover:bg-(--ui-surface) hover:text-(--ui-foreground)"
+            class="flex min-h-44 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface)/60 p-4 text-sm font-medium text-(--ui-muted-foreground) transition-colors hover:border-(--ui-ring-border) hover:bg-(--ui-surface) hover:text-(--ui-foreground)"
           >
             <span class="flex size-9 items-center justify-center rounded-full bg-(--ui-muted) text-(--ui-foreground)">
               <PlusIcon class="size-4" />
@@ -525,7 +578,7 @@ function Home() {
                         <span class="text-xs text-(--ui-muted-foreground)">{account.currency}</span>
                       </div>
                       <span class="shrink-0 text-sm font-semibold tabular-nums">
-                        {formatMoney(account.balance, account.currency)}
+                        {privacy.money(account.balance, account.currency)}
                       </span>
                       <Button
                         class="h-8 rounded-full px-3 text-xs"
@@ -575,7 +628,9 @@ function Home() {
                       tx.kind === 'income' || (tx.kind === 'adjustment' && tx.amount > 0);
                     const signed = () => {
                       const sign = tx.kind === 'expense' || tx.kind === 'transfer' ? -1 : 1;
-                      return `${isPositive() ? '+' : ''}${formatMoney(sign * tx.amount, tx.currency)}`;
+                      return privacy.mask(
+                        `${isPositive() ? '+' : ''}${formatMoney(sign * tx.amount, tx.currency)}`,
+                      );
                     };
                     return (
                       <li class="py-1 first:pt-0 last:pb-0">
@@ -632,10 +687,11 @@ function Home() {
                             </span>
                             <Show when={tx.kind === 'transfer' && tx.toCurrency}>
                               <span class="text-xs text-(--ui-muted-foreground)">
-                                +
-                                {formatMoney(
-                                  tx.kind === 'transfer' ? tx.toAmount : 0,
-                                  tx.toCurrency ?? 'IDR',
+                                {privacy.mask(
+                                  `+${formatMoney(
+                                    tx.kind === 'transfer' ? tx.toAmount : 0,
+                                    tx.toCurrency ?? 'IDR',
+                                  )}`,
                                 )}
                               </span>
                             </Show>
@@ -685,7 +741,7 @@ function Home() {
                     format={() =>
                       home().budgets.totalSpent === null || home().budgets.totalBudgeted === null
                         ? 'Unavailable'
-                        : `${formatMoney(home().budgets.totalSpent ?? 0, home().budgets.defaultCurrency)} / ${formatMoney(home().budgets.totalBudgeted ?? 0, home().budgets.defaultCurrency)}`
+                        : `${privacy.money(home().budgets.totalSpent ?? 0, home().budgets.defaultCurrency)} / ${privacy.money(home().budgets.totalBudgeted ?? 0, home().budgets.defaultCurrency)}`
                     }
                   >
                     <MeterLabel class="text-sm font-semibold">Total budgeted</MeterLabel>
@@ -714,7 +770,7 @@ function Home() {
                           format={() =>
                             item.spent === null
                               ? 'Unavailable'
-                              : `${formatMoney(item.spent, item.currency)} / ${formatMoney(item.limit, item.currency)}`
+                              : `${privacy.money(item.spent, item.currency)} / ${privacy.money(item.limit, item.currency)}`
                           }
                         >
                           <MeterLabel class="text-xs font-medium">{item.name}</MeterLabel>
@@ -816,7 +872,7 @@ function Home() {
                               </Show>
                             </span>
                             <span class="shrink-0 font-semibold tabular-nums">
-                              {formatMoney(item.amount, item.currency)}
+                              {privacy.money(item.amount, item.currency)}
                             </span>
                           </li>
                         )}
@@ -865,7 +921,7 @@ function Home() {
                       </span>
                     </div>
                     <span class="shrink-0 font-semibold tabular-nums">
-                      {formatMoney(subscription.charge, subscription.currency)}
+                      {privacy.money(subscription.charge, subscription.currency)}
                     </span>
                   </li>
                 )}

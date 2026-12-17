@@ -130,6 +130,8 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                       name={preview()?.name ?? 'Choose an institution'}
                       subtitle={preview()?.subtitle ?? 'Search banks, e-wallets, or cash below'}
                       currency={vm().currency()}
+                      label={vm().label()}
+                      accountNumber={vm().accountNumber()}
                       placeholder={!preview()}
                     />
 
@@ -239,6 +241,8 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                   name="Cash"
                   subtitle="Cash stays available so you can always record transactions."
                   currency={vm().currency()}
+                  label={vm().label()}
+                  accountNumber={vm().accountNumber()}
                 />
               </Show>
 
@@ -250,6 +254,27 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                 currencyDisabled={vm().editedAccount() !== null}
                 defaultMinorUnits={vm().editedAccount()?.startingBalance ?? 0}
               />
+
+              <div class="grid gap-3 sm:grid-cols-2">
+                <Field name="label">
+                  <FieldLabel>Label (optional)</FieldLabel>
+                  <Input
+                    maxlength={40}
+                    placeholder="e.g. Payroll, Daily, Emergency"
+                    value={vm().label()}
+                    onInput={(event) => vm().setLabel(event.currentTarget.value)}
+                  />
+                </Field>
+                <Field name="accountNumber">
+                  <FieldLabel>Account number (optional)</FieldLabel>
+                  <Input
+                    maxlength={32}
+                    placeholder="e.g. 1234 5678 90"
+                    value={vm().accountNumber()}
+                    onInput={(event) => vm().setAccountNumber(event.currentTarget.value)}
+                  />
+                </Field>
+              </div>
 
               <div class="flex flex-col gap-2">
                 <Label class="flex items-center justify-between gap-3 rounded-xl bg-(--ui-background) px-3.5 py-2.5 text-sm">

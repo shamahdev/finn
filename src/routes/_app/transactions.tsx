@@ -56,6 +56,7 @@ import {
   TrashIcon,
   XIcon,
 } from '../../presentation/components/icons';
+import { usePrivacy } from '../../presentation/components/privacy-context';
 import { SpendingHeatmap } from '../../presentation/components/spending-heatmap';
 import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
 import { TransactionSheet } from '../../presentation/transactions/transaction-sheet';
@@ -159,6 +160,7 @@ function Transactions() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const actions = useActionSheets();
+  const privacy = usePrivacy();
   const vm = createTransactionsViewModel(page);
 
   const [query, setQuery] = createSignal('');
@@ -228,7 +230,7 @@ function Transactions() {
       transaction.kind === 'income' || (transaction.kind === 'adjustment' && transaction.amount > 0)
         ? '+'
         : '';
-    return `${prefix}${formatMoney(sign * transaction.amount, currency)}`;
+    return privacy.mask(`${prefix}${formatMoney(sign * transaction.amount, currency)}`);
   };
 
   const filteredTransactions = createMemo(() => {
@@ -382,14 +384,16 @@ function Transactions() {
             {hasFilters() ? 'Income (filtered)' : 'Income'}
           </span>
           <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
-            {incomeSummary()}
+            {privacy.mask(incomeSummary())}
           </span>
         </div>
         <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">
             {hasFilters() ? 'Spending (filtered)' : 'Spending'}
           </span>
-          <span class="truncate text-lg font-semibold tabular-nums">{expenseSummary()}</span>
+          <span class="truncate text-lg font-semibold tabular-nums">
+            {privacy.mask(expenseSummary())}
+          </span>
         </div>
         <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Transactions</span>
@@ -617,10 +621,11 @@ function Transactions() {
                               >
                                 {(transfer) => (
                                   <span class="text-xs text-(--ui-muted-foreground)">
-                                    +
-                                    {formatMoney(
-                                      transfer().toAmount,
-                                      vm.currencyOf(transfer().toAccountId),
+                                    {privacy.mask(
+                                      `+${formatMoney(
+                                        transfer().toAmount,
+                                        vm.currencyOf(transfer().toAccountId),
+                                      )}`,
                                     )}
                                   </span>
                                 )}

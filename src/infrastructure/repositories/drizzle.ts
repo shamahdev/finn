@@ -188,6 +188,8 @@ const toAccount = (row: typeof account.$inferSelect): Account => ({
   archived: row.archived,
   isDefaultExpense: row.isDefaultExpense,
   isDefaultIncome: row.isDefaultIncome,
+  accountNumber: row.accountNumber ?? null,
+  label: row.label ?? null,
 });
 
 export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
@@ -230,6 +232,8 @@ export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
               archived: updated.archived,
               isDefaultExpense: updated.isDefaultExpense,
               isDefaultIncome: updated.isDefaultIncome,
+              accountNumber: updated.accountNumber,
+              label: updated.label,
             })
             .where(eq(account.id, updated.id)),
         ).pipe(Effect.asVoid),

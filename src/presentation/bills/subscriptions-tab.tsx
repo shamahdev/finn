@@ -37,6 +37,7 @@ import {
   RepeatIcon,
   TrashIcon,
 } from '../components/icons';
+import { usePrivacy } from '../components/privacy-context';
 import { EmptyState, StatusPill } from '../components/ui-primitives';
 import type { getSubscriptionsPage } from '../subscriptions/subscriptions.functions';
 import type { createSubscriptionsViewModel } from '../subscriptions/subscriptions.view-model';
@@ -55,6 +56,7 @@ export function SubscriptionsTab(props: {
   page: Accessor<SubscriptionsPageData>;
   vm: SubscriptionsViewModel;
 }) {
+  const privacy = usePrivacy();
   const pauseForMonths = (months: number) =>
     occurrence(props.page().today, { unit: 'month', every: months }, 1);
 
@@ -102,7 +104,9 @@ export function SubscriptionsTab(props: {
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Estimated monthly total
             </span>
-            <span class="truncate text-lg font-semibold tabular-nums">{summary().monthlyText}</span>
+            <span class="truncate text-lg font-semibold tabular-nums">
+              {privacy.mask(summary().monthlyText)}
+            </span>
           </div>
           <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Active</span>
@@ -175,7 +179,7 @@ export function SubscriptionsTab(props: {
                     </span>
                   </div>
                   <span class="shrink-0 text-sm font-semibold tabular-nums">
-                    {formatMoney(subscription.charge, subscription.currency)}
+                    {privacy.money(subscription.charge, subscription.currency)}
                   </span>
                   <Menu>
                     <MenuTrigger

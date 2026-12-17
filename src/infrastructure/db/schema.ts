@@ -229,6 +229,8 @@ export const account = sqliteTable(
     archived: integer({ mode: 'boolean' }).notNull().default(false),
     isDefaultExpense: integer({ mode: 'boolean' }).notNull().default(false),
     isDefaultIncome: integer({ mode: 'boolean' }).notNull().default(false),
+    accountNumber: text(),
+    label: text(),
     ...timestamps,
   },
   (table) => [index('account_user_id_idx').on(table.userId)],

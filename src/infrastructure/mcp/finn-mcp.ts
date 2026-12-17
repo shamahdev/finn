@@ -214,6 +214,8 @@ const createFinnMcpServer = (caller: Caller) => {
       startingBalance: z.number().default(0),
       isDefaultExpense: z.boolean().optional(),
       isDefaultIncome: z.boolean().optional(),
+      accountNumber: z.string().max(32).optional(),
+      label: z.string().max(40).optional(),
     },
     (userId, input) =>
       addAccount(userId, {
@@ -229,6 +231,8 @@ const createFinnMcpServer = (caller: Caller) => {
         startingBalance: toMinorUnits(input.startingBalance, input.currency),
         isDefaultExpense: input.isDefaultExpense,
         isDefaultIncome: input.isDefaultIncome,
+        accountNumber: input.accountNumber ?? null,
+        label: input.label ?? null,
       }),
   );
 

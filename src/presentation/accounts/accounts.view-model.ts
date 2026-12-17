@@ -78,6 +78,8 @@ export function createAccountsViewModel(
   const [currency, setCurrency] = createSignal<Currency>('IDR');
   const [isDefaultExpense, setIsDefaultExpense] = createSignal(false);
   const [isDefaultIncome, setIsDefaultIncome] = createSignal(false);
+  const [accountNumber, setAccountNumber] = createSignal('');
+  const [label, setLabel] = createSignal('');
 
   const refresh = (message: string) => (result: { ok: boolean }) => {
     if (result.ok) {
@@ -109,6 +111,8 @@ export function createAccountsViewModel(
     setCurrency(page().defaultCurrency);
     setIsDefaultExpense(false);
     setIsDefaultIncome(false);
+    setAccountNumber('');
+    setLabel('');
     setEditing('new');
   };
 
@@ -123,6 +127,8 @@ export function createAccountsViewModel(
     setCurrency(account.currency);
     setIsDefaultExpense(account.isDefaultExpense);
     setIsDefaultIncome(account.isDefaultIncome);
+    setAccountNumber(account.accountNumber ?? '');
+    setLabel(account.label ?? '');
     setEditing(account);
   };
 
@@ -157,6 +163,8 @@ export function createAccountsViewModel(
       );
     }
     const startingBalance = readMinorUnits(data, 'startingBalance', currency());
+    const rawAccountNumber = accountNumber().trim();
+    const rawLabel = label().trim();
     return action.run(
       () =>
         edited
@@ -167,6 +175,8 @@ export function createAccountsViewModel(
                 startingBalance,
                 isDefaultExpense: isDefaultExpense(),
                 isDefaultIncome: isDefaultIncome(),
+                accountNumber: rawAccountNumber || null,
+                label: rawLabel || null,
               },
             })
           : createAccount({
@@ -176,6 +186,8 @@ export function createAccountsViewModel(
                 startingBalance,
                 isDefaultExpense: isDefaultExpense(),
                 isDefaultIncome: isDefaultIncome(),
+                accountNumber: rawAccountNumber || null,
+                label: rawLabel || null,
               },
             }),
       refresh(edited ? 'Account updated' : 'Account added'),
@@ -210,6 +222,8 @@ export function createAccountsViewModel(
             startingBalance: account.startingBalance,
             isDefaultExpense: nextExpense,
             isDefaultIncome: nextIncome,
+            accountNumber: account.accountNumber,
+            label: account.label,
           },
         }),
       refresh(label),
@@ -293,6 +307,10 @@ export function createAccountsViewModel(
     setIsDefaultExpense,
     isDefaultIncome,
     setIsDefaultIncome,
+    accountNumber,
+    setAccountNumber,
+    label,
+    setLabel,
     toggleDefault,
     openAdd,
     openEdit,

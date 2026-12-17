@@ -22,6 +22,7 @@ import {
   ArrowUpRightIcon,
   BanknoteIcon,
   CalendarIcon,
+  EyeOffIcon,
   HomeIcon,
   RepeatIcon,
   SearchIcon,
@@ -30,10 +31,13 @@ import {
   UserIcon,
   WalletCardsIcon,
 } from './icons';
+import { usePrivacy } from './privacy-context';
+import type { PrivacyContextValue } from './privacy-context';
 
 type CommandContext = {
   navigate: ReturnType<typeof useNavigate>;
   actions: ActionSheetsApi;
+  privacy: PrivacyContextValue;
 };
 
 type CommandEntry = {
@@ -88,6 +92,13 @@ const quickActions: ReadonlyArray<CommandEntry> = [
     keywords: ['create', 'payday', 'income', 'salary'],
     icon: BanknoteIcon,
     run: ({ actions }) => actions.openAddSalary(),
+  },
+  {
+    value: 'toggle-privacy',
+    label: 'Hide or show numbers',
+    keywords: ['privacy', 'hide', 'mask', 'numbers', 'balances', 'show'],
+    icon: EyeOffIcon,
+    run: ({ privacy }) => privacy.toggleHideNumbers(),
   },
 ];
 
@@ -202,7 +213,8 @@ export function CommandPalette(props: {
 }) {
   const navigate = useNavigate();
   const actions = useActionSheets();
-  const commandContext: CommandContext = { navigate, actions };
+  const privacy = usePrivacy();
+  const commandContext: CommandContext = { navigate, actions, privacy };
 
   createEffect(
     () => undefined,

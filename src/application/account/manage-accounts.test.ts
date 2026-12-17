@@ -338,4 +338,67 @@ describe('Accounts', () => {
       expect(defaultAccountForKind(afterArchive, 'expense')).toBe(bca.id);
     }).pipe(Effect.provide(repositories.layer));
   });
+
+  it.effect('saves, preserves, updates, and clears optional accountNumber and label', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      const bca = yield* addAccount(userId, {
+        look: { preset: 'bca' },
+        currency: 'IDR',
+        startingBalance: 0,
+        accountNumber: '  1234 5678 9012  ',
+        label: '  Payroll  ',
+      });
+      const blank = yield* addAccount(userId, {
+        look: { preset: 'gopay' },
+        currency: 'IDR',
+        startingBalance: 0,
+        accountNumber: '   ',
+        label: '',
+      });
+
+      expect(bca).toMatchObject({
+        accountNumber: '1234 5678 9012',
+        label: 'Payroll',
+      });
+      expect(blank).toMatchObject({
+        accountNumber: null,
+        label: null,
+      });
+
+      // Omitting accountNumber and label preserves the existing values.
+      yield* editAccount(userId, bca.id, {
+        look: { preset: 'bca' },
+        startingBalance: 100_000,
+      });
+      expect((yield* listAccounts(userId)).find((a) => a.id === bca.id)).toMatchObject({
+        accountNumber: '1234 5678 9012',
+        label: 'Payroll',
+      });
+
+      // Passing new values updates and trims them.
+      yield* editAccount(userId, bca.id, {
+        look: { preset: 'bca' },
+        startingBalance: 100_000,
+        accountNumber: ' 8800 4321 ',
+        label: ' Primary ',
+      });
+      expect((yield* listAccounts(userId)).find((a) => a.id === bca.id)).toMatchObject({
+        accountNumber: '8800 4321',
+        label: 'Primary',
+      });
+
+      // Passing null or empty string clears them.
+      yield* editAccount(userId, bca.id, {
+        look: { preset: 'bca' },
+        startingBalance: 100_000,
+        accountNumber: null,
+        label: '',
+      });
+      expect((yield* listAccounts(userId)).find((a) => a.id === bca.id)).toMatchObject({
+        accountNumber: null,
+        label: null,
+      });
+    }).pipe(Effect.provide(repositories.layer));
+  });
 });

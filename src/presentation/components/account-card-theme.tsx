@@ -4,6 +4,8 @@ import type { ParentProps } from 'solid-js';
 import type { AccountIcon, AccountPresetId } from '../../domain/account/account-presets';
 import { isAccountPresetId } from '../../domain/account/account-presets';
 import { AccountBadge, AccountIconGlyph } from './account-badge';
+import { ContactlessIcon } from './icons';
+import { maskAccountNumberDisplay } from './privacy-context';
 
 type BrandPattern = 'waves' | 'arcs' | 'ribbon' | 'orbs' | 'lattice' | 'banknote' | 'stripes';
 
@@ -38,9 +40,9 @@ const brandThemes: Record<AccountPresetId, AccountBrandTheme> = {
     tagline: 'Bank Rakyat Indonesia',
   },
   bni: {
-    background: 'linear-gradient(135deg, #b83b0e 0%, #d94c1a 56%, #006677 125%)',
+    background: 'linear-gradient(135deg, #005e6a 0%, #007580 54%, #e85820 118%)',
     ink: 'light',
-    accent: '#2dd4bf',
+    accent: '#fb923c',
     pattern: 'ribbon',
     tagline: 'Bank Negara Indonesia',
   },
@@ -52,14 +54,14 @@ const brandThemes: Record<AccountPresetId, AccountBrandTheme> = {
     tagline: 'Bank Syariah Indonesia',
   },
   jago: {
-    background: 'linear-gradient(135deg, #f7c548 0%, #f4b223 58%, #e89b10 100%)',
-    ink: 'dark',
-    accent: '#6d28d9',
+    background: 'linear-gradient(135deg, #4c1d95 0%, #6d28d9 58%, #7c3aed 100%)',
+    ink: 'light',
+    accent: '#f4b223',
     pattern: 'orbs',
     tagline: 'Bank Jago',
   },
   seabank: {
-    background: 'linear-gradient(135deg, #b83114 0%, #d94323 58%, #eb5c34 100%)',
+    background: 'linear-gradient(135deg, #c23616 0%, #e14b23 58%, #f3622f 100%)',
     ink: 'light',
     accent: '#fde68a',
     pattern: 'waves',
@@ -73,11 +75,11 @@ const brandThemes: Record<AccountPresetId, AccountBrandTheme> = {
     tagline: 'blu by BCA Digital',
   },
   jenius: {
-    background: 'linear-gradient(135deg, #00669e 0%, #0086c3 58%, #00a1db 100%)',
-    ink: 'light',
-    accent: '#a5f3fc',
+    background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 58%, #e0f2fe 100%)',
+    ink: 'dark',
+    accent: '#00a9e0',
     pattern: 'stripes',
-    tagline: 'Jenius',
+    tagline: 'Jenius m-Card',
   },
   gopay: {
     background: 'linear-gradient(135deg, #006b8f 0%, #0088b3 58%, #00a1cc 100%)',
@@ -272,6 +274,8 @@ export function AccountCardPreview(props: {
   name: string;
   subtitle: string;
   currency: string;
+  label?: string | null;
+  accountNumber?: string | null;
   placeholder?: boolean;
 }) {
   const theme = () => accountBrandTheme(props.preset, props.color);
@@ -285,7 +289,7 @@ export function AccountCardPreview(props: {
     <Show
       when={!props.placeholder}
       fallback={
-        <div class="flex min-h-32 flex-col justify-between rounded-2xl border border-dashed border-(--ui-input) bg-(--ui-background) p-4">
+        <div class="flex aspect-[1.586/1] max-h-44 flex-col justify-between rounded-2xl border border-dashed border-(--ui-input) bg-(--ui-background) p-4">
           <div class="flex items-center justify-between gap-2">
             <span
               aria-hidden="true"
@@ -304,16 +308,45 @@ export function AccountCardPreview(props: {
         </div>
       }
     >
-      <AccountCardSurface preset={props.preset} color={props.color} class="min-h-32 p-4">
+      <AccountCardSurface
+        preset={props.preset}
+        color={props.color}
+        class="aspect-[1.586/1] max-h-44 p-4"
+      >
         <div class="flex items-center justify-between gap-2">
-          <AccountBadge preset={props.preset} icon={props.icon} color={props.color} />
-          <span class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${pillClass()}`}>
-            {props.currency}
-          </span>
+          <div class="flex min-w-0 items-center gap-2.5">
+            <AccountBadge preset={props.preset} icon={props.icon} color={props.color} size="lg" />
+            <div class="flex min-w-0 flex-col">
+              <span class="truncate text-sm font-semibold tracking-tight">{props.name}</span>
+              <span class={`truncate text-[11px] ${mutedInk()}`}>
+                {props.label?.trim() || props.subtitle}
+              </span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <Show when={props.preset !== 'cash'}>
+              <ContactlessIcon class={`size-4 ${mutedInk()}`} />
+            </Show>
+            <span class={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${pillClass()}`}>
+              {props.currency}
+            </span>
+          </div>
         </div>
-        <div class="mt-4 flex flex-col gap-0.5">
-          <span class="truncate text-base font-semibold tracking-tight">{props.name}</span>
-          <span class={`truncate text-xs ${mutedInk()}`}>{props.subtitle}</span>
+        <div class="mt-4 flex items-end justify-between gap-2">
+          <span class={`font-mono text-xs tracking-wider tabular-nums ${mutedInk()}`}>
+            {props.accountNumber?.trim()
+              ? maskAccountNumberDisplay(props.accountNumber.trim())
+              : theme().tagline}
+          </span>
+          <Show when={props.label?.trim()}>
+            {(lbl) => (
+              <span
+                class={`max-w-[45%] truncate rounded-full px-2 py-0.5 text-[10px] font-medium ${pillClass()}`}
+              >
+                {lbl()}
+              </span>
+            )}
+          </Show>
         </div>
       </AccountCardSurface>
     </Show>
