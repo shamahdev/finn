@@ -13,7 +13,9 @@ import {
   AccountColor,
   AccountIcon,
   AccountId,
+  AccountLabel,
   AccountName,
+  AccountNumber,
   AccountPresetId,
 } from '../../domain/account/account';
 import { Currency, MinorUnits } from '../../domain/money/money';
@@ -30,6 +32,8 @@ const AddInput = Schema.Struct({
   startingBalance: MinorUnits,
   isDefaultExpense: Schema.optional(Schema.Boolean),
   isDefaultIncome: Schema.optional(Schema.Boolean),
+  accountNumber: Schema.optional(Schema.NullOr(AccountNumber)),
+  label: Schema.optional(Schema.NullOr(AccountLabel)),
 });
 const EditInput = Schema.Struct({
   id: AccountId,
@@ -37,6 +41,8 @@ const EditInput = Schema.Struct({
   startingBalance: MinorUnits,
   isDefaultExpense: Schema.optional(Schema.Boolean),
   isDefaultIncome: Schema.optional(Schema.Boolean),
+  accountNumber: Schema.optional(Schema.NullOr(AccountNumber)),
+  label: Schema.optional(Schema.NullOr(AccountLabel)),
 });
 const IdInput = Schema.Struct({ id: AccountId });
 const RemoveInput = Schema.Struct({ id: AccountId, deleteTransactions: Schema.Boolean });

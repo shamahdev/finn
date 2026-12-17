@@ -68,6 +68,11 @@ export const listAccounts = Effect.fn('listAccounts')(function* (userId: UserId)
   }));
 });
 
+const optionalText = (value: string | null | undefined): string | null => {
+  const trimmed = value?.trim() ?? '';
+  return trimmed.length > 0 ? trimmed : null;
+};
+
 export const addAccount = Effect.fn('addAccount')(function* (
   userId: UserId,
   input: {
@@ -76,6 +81,8 @@ export const addAccount = Effect.fn('addAccount')(function* (
     readonly startingBalance: number;
     readonly isDefaultExpense?: boolean;
     readonly isDefaultIncome?: boolean;
+    readonly accountNumber?: string | null;
+    readonly label?: string | null;
   },
 ) {
   const accounts = yield* AccountRepository;
@@ -94,6 +101,8 @@ export const addAccount = Effect.fn('addAccount')(function* (
     startingBalance: input.startingBalance,
     isDefaultExpense,
     isDefaultIncome,
+    accountNumber: optionalText(input.accountNumber),
+    label: optionalText(input.label),
   });
 });
 
@@ -105,6 +114,8 @@ export const editAccount = Effect.fn('editAccount')(function* (
     readonly startingBalance: number;
     readonly isDefaultExpense?: boolean;
     readonly isDefaultIncome?: boolean;
+    readonly accountNumber?: string | null;
+    readonly label?: string | null;
   },
 ) {
   const accounts = yield* AccountRepository;
@@ -134,6 +145,9 @@ export const editAccount = Effect.fn('editAccount')(function* (
     startingBalance: input.startingBalance,
     isDefaultExpense,
     isDefaultIncome,
+    accountNumber:
+      input.accountNumber === undefined ? account.accountNumber : optionalText(input.accountNumber),
+    label: input.label === undefined ? account.label : optionalText(input.label),
   });
 });
 

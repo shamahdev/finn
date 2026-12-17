@@ -21,6 +21,14 @@ export const AccountName = Schema.Trim.check(
   Schema.isMaxLength(50, { message: 'Use at most 50 characters.' }),
 );
 
+export const AccountNumber = Schema.Trim.check(
+  Schema.isMaxLength(32, { message: 'Use at most 32 characters.' }),
+);
+
+export const AccountLabel = Schema.Trim.check(
+  Schema.isMaxLength(40, { message: 'Use at most 40 characters.' }),
+);
+
 export const Account = Schema.Struct({
   id: AccountId,
   userId: UserId,
@@ -33,6 +41,8 @@ export const Account = Schema.Struct({
   archived: Schema.Boolean,
   isDefaultExpense: Schema.Boolean,
   isDefaultIncome: Schema.Boolean,
+  accountNumber: Schema.NullOr(Schema.String),
+  label: Schema.NullOr(Schema.String),
 });
 export type Account = typeof Account.Type;
 
@@ -52,6 +62,8 @@ export const defaultCashAccountFor = (userId: UserId, currency: Currency = 'IDR'
   archived: false,
   isDefaultExpense: false,
   isDefaultIncome: false,
+  accountNumber: null,
+  label: null,
 });
 
 export const defaultAccountForKind = <

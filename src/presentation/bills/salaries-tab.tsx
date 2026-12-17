@@ -30,6 +30,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from '../components/icons';
+import { usePrivacy } from '../components/privacy-context';
 import { EmptyState } from '../components/ui-primitives';
 import type { getSalariesPage } from '../salaries/salaries.functions';
 import type { createSalariesViewModel } from '../salaries/salaries.view-model';
@@ -48,6 +49,7 @@ const longDate = (date: string) =>
   });
 
 export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: SalariesViewModel }) {
+  const privacy = usePrivacy();
   const summary = createMemo(() => {
     const monthlyTotals = new Map<Currency, number>();
     let nextDate: string | null = null;
@@ -90,7 +92,7 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
               Estimated monthly take-home
             </span>
             <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
-              {summary().totalText}
+              {privacy.mask(summary().totalText)}
             </span>
           </div>
           <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
@@ -144,7 +146,7 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
                     </span>
                   </div>
                   <span class="shrink-0 text-sm font-semibold text-(--finn-positive) tabular-nums">
-                    +{formatMoney(salary.amount, salary.currency)}
+                    {privacy.mask(`+${formatMoney(salary.amount, salary.currency)}`)}
                   </span>
                   <Menu>
                     <MenuTrigger

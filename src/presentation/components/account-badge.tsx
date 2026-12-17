@@ -23,11 +23,12 @@ import type { AccountIcon } from '../../domain/account/account-presets';
 import type { Lender } from '../../domain/debt/debt';
 import { lenderPreset } from '../../domain/debt/debt-terms';
 
-type BadgeSize = 'sm' | 'md';
+type BadgeSize = 'sm' | 'md' | 'lg';
 
-const sizeClasses: Record<BadgeSize, { box: string; pad: string; glyph: string }> = {
-  sm: { box: 'size-5', pad: 'p-0.5', glyph: 'size-3.5' },
-  md: { box: 'size-9', pad: 'p-1.5', glyph: 'size-5' },
+const sizeClasses: Record<BadgeSize, { box: string; glyph: string }> = {
+  sm: { box: 'size-5', glyph: 'size-3' },
+  md: { box: 'size-9', glyph: 'size-4.5' },
+  lg: { box: 'size-10', glyph: 'size-5' },
 };
 
 const presetLogos = new Map<string, string>([
@@ -139,9 +140,10 @@ function BrandBadge(props: {
     >
       {(src) => (
         <span
-          class={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--ui-border) bg-white ${dims().box} ${dims().pad}`}
+          class={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-inset ring-black/10 ${dims().box}`}
+          style={{ 'background-color': props.color }}
         >
-          <img src={src()} alt="" aria-hidden="true" class="size-full rounded-sm object-contain" />
+          <img src={src()} alt="" aria-hidden="true" class="size-full object-cover" />
         </span>
       )}
     </Show>

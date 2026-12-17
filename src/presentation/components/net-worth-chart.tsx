@@ -2,6 +2,7 @@ import { For, Show, createMemo, createSignal } from 'solid-js';
 
 import { formatMoney } from '../../domain/money/amounts';
 import type { NetWorthHistoryView, NetWorthPoint } from '../../domain/net-worth/net-worth-history';
+import { usePrivacy } from './privacy-context';
 import { StatusPill } from './ui-primitives';
 
 const chartWidth = 560;
@@ -26,6 +27,7 @@ const compactIdr = (amount: number) => {
 };
 
 export function NetWorthChart(props: { history: NetWorthHistoryView }) {
+  const privacy = usePrivacy();
   const [hoveredKey, setHoveredKey] = createSignal<string | null>(null);
 
   const validPoints = createMemo(() =>
@@ -102,7 +104,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
               <p class="text-xs text-(--ui-muted-foreground) tabular-nums">
                 {point().label}:{' '}
                 <strong class="font-semibold text-(--ui-foreground)">
-                  {formatMoney(point().netWorth, 'IDR')}
+                  {privacy.money(point().netWorth, 'IDR')}
                 </strong>
               </p>
             )}
@@ -111,10 +113,11 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
         <Show when={deltaInfo()}>
           {(info) => (
             <StatusPill tone={info().positive ? 'positive' : 'danger'} class="tabular-nums">
-              {info().positive ? '+' : ''}
-              {compactIdr(info().delta)}
-              {info().pct !== null ? ` (${info().positive ? '+' : ''}${info().pct}%)` : ''} vs last
-              Period
+              {privacy.mask(
+                `${info().positive ? '+' : ''}${compactIdr(info().delta)}${info().pct !== null ? ` (${info().positive ? '+' : ''}${info().pct}%)` : ''}`,
+                '•••',
+              )}{' '}
+              vs last Period
             </StatusPill>
           )}
         </Show>
@@ -180,7 +183,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                         onClick={() => setHoveredKey((prev) => (prev === pt.key ? null : pt.key))}
                       >
                         <title>
-                          {pt.label}: {formatMoney(pt.netWorth, 'IDR')}
+                          {pt.label}: {privacy.money(pt.netWorth, 'IDR')}
                         </title>
                       </circle>
                     </g>
