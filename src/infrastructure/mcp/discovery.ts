@@ -33,7 +33,7 @@ export const llmsTxt = (origin: string) => `# Finn
 
 - **Accounts:** \`list_accounts\`, \`create_account\`
 - **Categories:** \`list_categories\`, \`create_category\`
-- **Transactions:** \`list_transactions\`, \`record_transaction\`
+- **Transactions:** \`period_summary\`, \`record_transaction\`, \`edit_transaction\`, \`delete_transaction\`
 - **Budgets:** \`list_budgets\`, \`set_budget\`, \`remove_budget\`
 - **Subscriptions:** \`list_subscriptions\`, \`create_subscription\`
 - **Salaries:** \`list_salaries\`, \`create_salary\`

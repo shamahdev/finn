@@ -33,6 +33,7 @@ import type { AppServices } from '../../presentation/server/run-use-case';
 import { runUseCase } from '../../presentation/server/run-use-case';
 import { createAuth } from '../auth/auth';
 import { describeAuthError } from '../auth/auth-errors';
+import { deleteMcpTransaction, editMcpTransaction } from './transaction-tools';
 
 type Access = 'read' | 'write';
 
@@ -325,6 +326,54 @@ const createFinnMcpServer = (caller: Caller) => {
       const result = await runUseCase(effect);
       return result.ok ? text(result.value) : failure(result.message);
     },
+  );
+
+  authed(
+    'edit_transaction',
+    `Edits an existing Transaction (partial update: only supplied fields change). Cannot change a Transaction's kind or edit a Transfer fee Expense directly. ${amountNote} ${timeZoneNote}`,
+    'write',
+    {
+      id: z.string().min(1).describe('Transaction ID to edit.'),
+      accountId: z
+        .string()
+        .optional()
+        .describe('Account ID (source Account for a Transfer). Not editable on Adjustments.'),
+      categoryId: z.string().optional().describe('Category ID (for Expense or Income).'),
+      toAccountId: z.string().optional().describe('Destination Account ID (for a Transfer).'),
+      amount: z
+        .number()
+        .optional()
+        .describe(
+          'Amount in major currency units (positive for Expense, Income or Transfer; non-zero signed for Adjustment).',
+        ),
+      toAmount: z
+        .number()
+        .positive()
+        .optional()
+        .describe('Amount received in major currency units, when the currencies differ.'),
+      fee: z
+        .number()
+        .min(0)
+        .optional()
+        .describe('Transfer fee in major currency units (pass 0 to remove fee).'),
+      date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional()
+        .describe('Date as YYYY-MM-DD.'),
+      note: z.string().max(200).optional().describe('Note up to 200 characters.'),
+    },
+    (userId, input) => editMcpTransaction(userId, input),
+  );
+
+  authed(
+    'delete_transaction',
+    'Deletes a Transaction by ID. Deleting a Transfer also removes its fee Expense; deleting a Debt payment marks that Installment unpaid again.',
+    'write',
+    {
+      id: z.string().min(1).describe('Transaction ID to delete.'),
+    },
+    (userId, input) => deleteMcpTransaction(userId, input.id),
   );
 
   authed(

@@ -31,6 +31,8 @@ describe('Agent discovery', () => {
     expect(body).toContain('https://finn.shamah.dev/mcp');
     expect(body).toContain('https://finn.shamah.dev/.well-known/mcp.json');
     expect(body).toContain('x-api-key');
+    expect(body).toContain('edit_transaction');
+    expect(body).toContain('delete_transaction');
   });
 
   it('ignores non-discovery paths and POST requests', () => {
