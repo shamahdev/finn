@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7ab49574-5a45-45c3-afa8-423f7dea9412",
+  "id": "c0400626-3ef5-41b3-8527-14ffaf8ca096",
   "prevId": "c92932a2-a26c-4b70-8649-05b01fa2d6fe",
   "tables": {
     "account": {
@@ -500,7 +500,7 @@
           "name": "category_id",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "effective_from": {
@@ -547,15 +547,6 @@
             "effective_from"
           ],
           "isUnique": true
-        },
-        "budget_all_spending_effective_from": {
-          "name": "budget_all_spending_effective_from",
-          "columns": [
-            "user_id",
-            "effective_from"
-          ],
-          "isUnique": true,
-          "where": "\"budget\".\"category_id\" is null"
         },
         "budget_user_id_idx": {
           "name": "budget_user_id_idx",

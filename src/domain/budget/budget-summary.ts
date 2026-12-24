@@ -11,7 +11,7 @@ export type BudgetPaceStatus = 'under_pace' | 'on_pace' | 'fast_pace';
 
 export type BudgetEntryLike = {
   readonly name: string;
-  readonly categoryId: string | null;
+  readonly categoryId: string;
   readonly effectiveFrom: string;
   readonly currency: Currency | null;
   readonly amount: number | null;
@@ -34,11 +34,10 @@ export type BudgetExpenseInput = {
 export type ExchangeRateValue = { readonly idrPerUsd: number };
 
 export type BudgetItemView = {
-  // Null for the Budget that covers all spending.
-  readonly categoryId: string | null;
+  readonly categoryId: string;
   readonly parentId: string | null;
   readonly name: string;
-  readonly categoryName: string | null;
+  readonly categoryName: string;
   readonly hidden: boolean;
   readonly limit: number;
   readonly currency: Currency;
@@ -88,8 +87,6 @@ export type BudgetPeriodView = {
   readonly totalStatus: BudgetStatus | null;
   readonly totalDailySafeToSpend: number | null;
   readonly totalPaceStatus: BudgetPaceStatus | null;
-  readonly hasBudgets: boolean;
-  readonly allSpending: BudgetItemView | null;
   readonly branches: ReadonlyArray<BudgetBranchView>;
   readonly unbudgeted: ReadonlyArray<UnbudgetedExpenseView>;
 };
@@ -156,7 +153,7 @@ export const budgetStatus = (
 
 export const resolveEffectiveBudget = (
   entries: ReadonlyArray<BudgetEntryLike>,
-  categoryId: string | null,
+  categoryId: string,
   periodKey: string,
 ): ActiveBudget | null => {
   let latest: BudgetEntryLike | null = null;
@@ -200,7 +197,7 @@ const sumExpensesInCurrency = (
 };
 
 const buildBudgetItem = (
-  category: CategoryLike | null,
+  category: CategoryLike,
   active: ActiveBudget,
   expenses: ReadonlyArray<BudgetExpenseInput>,
   rateForDate: (date: string) => ExchangeRateValue | null,
@@ -225,11 +222,11 @@ const buildBudgetItem = (
       ? null
       : budgetPaceStatus(spent, active.amount, pacing.daysElapsed, pacing.totalDays);
   return {
-    categoryId: category?.id ?? null,
-    parentId: category?.parentId ?? null,
+    categoryId: category.id,
+    parentId: category.parentId,
     name: active.name,
-    categoryName: category?.name ?? null,
-    hidden: category?.hidden ?? false,
+    categoryName: category.name,
+    hidden: category.hidden,
     limit: active.amount,
     currency: active.currency,
     effectiveFrom: active.effectiveFrom,
@@ -276,19 +273,6 @@ export const computeBudgetPeriodView = (input: {
     }
   }
 
-  const allSpendingActive = resolveEffectiveBudget(input.entries, null, input.period.key);
-  const allSpending =
-    allSpendingActive === null
-      ? null
-      : buildBudgetItem(
-          null,
-          allSpendingActive,
-          input.expenses,
-          input.rateForDate,
-          input.warningThreshold,
-          pacing,
-        );
-
   const branches: Array<BudgetBranchView> = [];
   let totalBudgeted: number | null = 0;
   const coveredExpenses: Array<BudgetExpenseInput> = [];
@@ -307,11 +291,6 @@ export const computeBudgetPeriodView = (input: {
     }
     totalBudgeted += convertAmount(amount, currency, input.defaultCurrency, input.latestRate);
   };
-
-  if (allSpending !== null) {
-    addToTotalBudgeted(allSpending.limit, allSpending.currency);
-    coveredExpenses.push(...input.expenses);
-  }
 
   for (const node of tree) {
     const parentActive = activeByCategory.get(node.category.id) ?? null;
@@ -354,15 +333,14 @@ export const computeBudgetPeriodView = (input: {
       continue;
     }
 
-    // Avoid double-counting: the all-spending Budget supplies the limit for
-    // everything, and a budgeted parent supplies it for its whole branch.
-    if (allSpending === null && parentBudget !== null) {
+    // Avoid double-counting: a budgeted parent supplies the limit for its whole branch.
+    if (parentBudget !== null) {
       addToTotalBudgeted(parentBudget.limit, parentBudget.currency);
       coveredExpenses.push(...branchExpenses);
-    } else if (allSpending === null) {
+    } else {
       for (const childBudget of budgetedChildren) {
         addToTotalBudgeted(childBudget.limit, childBudget.currency);
-        coveredExpenses.push(...(expensesByCategory.get(childBudget.categoryId ?? '') ?? []));
+        coveredExpenses.push(...(expensesByCategory.get(childBudget.categoryId) ?? []));
       }
     }
 
@@ -403,9 +381,7 @@ export const computeBudgetPeriodView = (input: {
     });
   }
 
-  const hasBudgets = allSpending !== null || branches.length > 0;
-
-  // Expenses not covered by the all-spending Budget, their own or their parent's.
+  // Expenses not covered by their own Budget or their parent's Budget.
   const unbudgetedTotals = new Map<string, UnbudgetedExpenseView>();
   for (const expense of input.expenses) {
     const category = byId.get(expense.categoryId);
@@ -414,7 +390,7 @@ export const computeBudgetPeriodView = (input: {
     }
     const coveredBySelf = activeByCategory.has(category.id);
     const coveredByParent = category.parentId !== null && activeByCategory.has(category.parentId);
-    if (allSpending !== null || coveredBySelf || coveredByParent) {
+    if (coveredBySelf || coveredByParent) {
       continue;
     }
     const key = `${category.id}:${expense.currency}`;
@@ -431,9 +407,10 @@ export const computeBudgetPeriodView = (input: {
     });
   }
 
-  const totalSpent = !hasBudgets
-    ? 0
-    : sumExpensesInCurrency(coveredExpenses, input.defaultCurrency, input.rateForDate);
+  const totalSpent =
+    branches.length === 0
+      ? 0
+      : sumExpensesInCurrency(coveredExpenses, input.defaultCurrency, input.rateForDate);
   const totalRemaining =
     totalBudgeted === null || totalSpent === null ? null : totalBudgeted - totalSpent;
   const totalPercent =
@@ -446,7 +423,7 @@ export const computeBudgetPeriodView = (input: {
       : budgetStatus(totalSpent, totalBudgeted, input.warningThreshold);
 
   const totalDailySafeToSpend =
-    totalRemaining === null || dayMetrics.daysRemaining <= 0 || !hasBudgets
+    totalRemaining === null || dayMetrics.daysRemaining <= 0 || branches.length === 0
       ? null
       : Math.max(0, Math.floor(totalRemaining / dayMetrics.daysRemaining));
   const totalPaceStatus =
@@ -454,7 +431,7 @@ export const computeBudgetPeriodView = (input: {
     totalBudgeted === null ||
     totalSpent === null ||
     totalBudgeted === 0 ||
-    !hasBudgets
+    branches.length === 0
       ? null
       : budgetPaceStatus(totalSpent, totalBudgeted, dayMetrics.daysElapsed, dayMetrics.totalDays);
 
@@ -466,15 +443,13 @@ export const computeBudgetPeriodView = (input: {
     ...dayMetrics,
     defaultCurrency: input.defaultCurrency,
     warningThreshold: input.warningThreshold,
-    totalBudgeted: hasBudgets ? totalBudgeted : 0,
+    totalBudgeted: branches.length === 0 ? 0 : totalBudgeted,
     totalSpent,
     totalRemaining,
     totalPercent,
     totalStatus,
     totalDailySafeToSpend,
     totalPaceStatus,
-    hasBudgets,
-    allSpending,
     branches,
     unbudgeted: [...unbudgetedTotals.values()].sort((a, b) => b.spent - a.spent),
   };

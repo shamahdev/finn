@@ -432,11 +432,11 @@ const createFinnMcpServer = (caller: Caller) => {
 
   authed(
     'set_budget',
-    `Sets a named spending Budget from effectiveFrom (YYYY-MM, defaults to current Period) onward. Pass categoryId to limit an expense Category or Subcategory; omit it to limit all spending. Setting it again replaces the Budget there. ${amountNote}`,
+    `Sets a named spending Budget on an expense Category or Subcategory from effectiveFrom (YYYY-MM, defaults to current Period) onward. ${amountNote}`,
     'write',
     {
       name: z.string().min(1).max(50).optional().describe("Defaults to the Category's name."),
-      categoryId: z.string().optional(),
+      categoryId: z.string(),
       amount: z.number().positive(),
       currency: z.enum(currencies).default('IDR'),
       effectiveFrom: z
@@ -452,7 +452,7 @@ const createFinnMcpServer = (caller: Caller) => {
         userId,
         {
           name: input.name,
-          categoryId: input.categoryId === undefined ? null : CategoryId.make(input.categoryId),
+          categoryId: CategoryId.make(input.categoryId),
           amount: toMinorUnits(input.amount, input.currency),
           currency: input.currency,
           effectiveFrom: input.effectiveFrom,
@@ -463,10 +463,10 @@ const createFinnMcpServer = (caller: Caller) => {
 
   authed(
     'remove_budget',
-    'Removes a Budget from effectiveFrom (YYYY-MM, defaults to current Period) onward. Pass the categoryId it limits, or null for the Budget on all spending.',
+    'Removes a Budget on an expense Category or Subcategory from effectiveFrom (YYYY-MM, defaults to current Period) onward.',
     'write',
     {
-      categoryId: z.string().nullable(),
+      categoryId: z.string(),
       effectiveFrom: z
         .string()
         .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
@@ -479,7 +479,7 @@ const createFinnMcpServer = (caller: Caller) => {
       removeBudget(
         userId,
         {
-          categoryId: input.categoryId === null ? null : CategoryId.make(input.categoryId),
+          categoryId: CategoryId.make(input.categoryId),
           effectiveFrom: input.effectiveFrom,
         },
         today(),

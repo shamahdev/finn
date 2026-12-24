@@ -8,7 +8,7 @@ import {
   listCategories,
   setCategoryHidden,
 } from '../../application/category/manage-categories';
-import { budgetPeriodView, removeBudget, setBudget } from '../../application/budget/manage-budgets';
+import { budgetPeriodView, setBudget } from '../../application/budget/manage-budgets';
 import { addDebt, debtsView } from '../../application/debt/manage-debts';
 import { recordTransaction } from '../../application/transaction/manage-transactions';
 import { resetUserData } from '../../application/user/reset-user-data';
@@ -105,29 +105,19 @@ describe('Drizzle repositories on D1', () => {
     ]);
   });
 
-  it('keeps one Budget a Period for all spending and one for each Category', async () => {
+  it('keeps one named Budget a Period for each Category', async () => {
     const userId = await signUp('budgeter');
-    const otherId = await signUp('other-budgeter');
-    const food = systemCategoryId(userId, 'expense', 'Food & Drinks');
-    const set = (owner: UserId, name: string, categoryId: typeof food | null, amount: number) =>
-      run(setBudget(owner, { name, categoryId, amount, currency: 'IDR' }, '2027-01-20'));
-    await set(userId, 'Everything', null, 5_000_000);
-    await set(userId, 'Monthly cap', null, 6_000_000);
-    await set(userId, 'Eating', food, 1_000_000);
-    await set(userId, 'Eating out', food, 2_000_000);
-    await set(otherId, 'Mine', null, 100_000);
+    const categoryId = systemCategoryId(userId, 'expense', 'Food & Drinks');
+    const set = (name: string, amount: number) =>
+      run(setBudget(userId, { name, categoryId, amount, currency: 'IDR' }, '2027-01-20'));
+    await set('Eating', 1_000_000);
+    await set('Eating out', 2_000_000);
 
     const view = await run(budgetPeriodView(userId, undefined, '2027-01-20'));
 
-    expect(view.allSpending).toMatchObject({ name: 'Monthly cap', limit: 6_000_000 });
     expect(view.branches.map((b) => b.parentBudget)).toMatchObject([
       { name: 'Eating out', categoryName: 'Food & Drinks', limit: 2_000_000 },
     ]);
-
-    await run(removeBudget(userId, { categoryId: null }, '2027-01-20'));
-    const after = await run(budgetPeriodView(userId, undefined, '2027-01-20'));
-    expect(after.allSpending).toBeNull();
-    expect(after.branches).toHaveLength(1);
   });
 
   it('clears one User and leaves another untouched', async () => {

@@ -99,8 +99,8 @@ Notes on Personal keys:
   - Custom `icon`: `bank`, `wallet`, `cash`, `card`, `phone`, `piggy-bank`, `briefcase`, `gift`.
   - Custom `color`: `#2563eb`, `#0891b2`, `#059669`, `#65a30d`, `#d97706`, `#dc2626`, `#db2777`, `#7c3aed`, `#475569`.
 - `add_category` (`name`, `kind`, `parentId?`): Adds a custom `expense` or `income` Category, or a Subcategory when `parentId` points to a top-level Category of the same kind.
-- `set_budget` (`amount`, `name?`, `categoryId?`, `currency?`, `effectiveFrom?`): Sets a named Budget from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. With `categoryId` it limits that expense Category or Subcategory; without it, it limits all spending. `name` defaults to the Category's name. Past Periods are read-only.
-- `remove_budget` (`categoryId`, `effectiveFrom?`): Removes a Budget from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. Pass `null` as `categoryId` for the Budget on all spending. Past Periods are read-only.
+- `set_budget` (`categoryId`, `amount`, `name?`, `currency?`, `effectiveFrom?`): Sets a named spending Budget on an expense Category or Subcategory from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. `name` defaults to the Category's name. Past Periods are read-only.
+- `remove_budget` (`categoryId`, `effectiveFrom?`): Removes a Budget on an expense Category or Subcategory from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. Past Periods are read-only.
 - `record_transaction` (`kind`, `accountId`, `amount`, `categoryId?`, `toAccountId?`, `toAmount?`, `fee?`, `date?`, `note?`):
   - `kind`: `expense`, `income`, or `transfer`.
   - Pass `categoryId` for `expense` or `income`.

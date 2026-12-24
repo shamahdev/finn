@@ -60,7 +60,7 @@ describe('named budgets migration', () => {
   it('still refuses an amount without a currency', async () => {
     const insert = db.d1
       .prepare(
-        "insert into budget(id, user_id, name, effective_from, amount, created_at, updated_at) values('bad', 'u', 'Cap', '2026-12', 5, 0, 0)",
+        "insert into budget(id, user_id, name, category_id, effective_from, amount, created_at, updated_at) values('bad', 'u', 'Cap', 'food', '2027-01', 5, 0, 0)",
       )
       .run();
     await expect(insert).rejects.toThrow(/CHECK/);

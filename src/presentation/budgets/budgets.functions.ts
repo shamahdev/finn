@@ -19,14 +19,14 @@ const PeriodInput = Schema.Struct({
 
 const SaveBudgetInput = Schema.Struct({
   name: BudgetName,
-  categoryId: Schema.NullOr(CategoryId),
+  categoryId: CategoryId,
   amount: MinorUnits,
   currency: Currency,
   effectiveFrom: Schema.optional(PeriodKey),
 });
 
 const RemoveBudgetInput = Schema.Struct({
-  categoryId: Schema.NullOr(CategoryId),
+  categoryId: CategoryId,
   effectiveFrom: Schema.optional(PeriodKey),
 });
 

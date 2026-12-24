@@ -130,10 +130,7 @@ export const makeInMemoryRepositories = () => {
       upsert: (entry) =>
         Effect.sync(() => {
           const existingIndex = budgets.findIndex(
-            (b) =>
-              b.userId === entry.userId &&
-              b.categoryId === entry.categoryId &&
-              b.effectiveFrom === entry.effectiveFrom,
+            (b) => b.categoryId === entry.categoryId && b.effectiveFrom === entry.effectiveFrom,
           );
           if (existingIndex >= 0) {
             const updated: BudgetEntry = {

@@ -70,7 +70,7 @@ A top-level **Category** that Finn provides to every **User**. It cannot be rena
 A **Subcategory** name that Finn offers under a **System category**, such as Fuel under Transport. It does not exist until the **User** adds it, and from then on it is an ordinary **Subcategory**.
 
 **Budget**:
-A named spending limit for a **Period**, set in one currency and carrying forward to future **Periods** until changed or removed. It covers one expense **Category** or **Subcategory**, or all spending when it has no **Category**. It does not roll over unspent or overspent amounts between **Periods**.
+A named spending limit on an expense **Category** or **Subcategory** for a **Period**, set in one currency and carrying forward to future **Periods** until changed or removed. It does not roll over unspent or overspent amounts between **Periods**.
 _Avoid_: Spending limit, allowance, envelope
 
 ### Schedules

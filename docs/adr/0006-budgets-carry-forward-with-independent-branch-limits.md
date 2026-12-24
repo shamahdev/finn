@@ -4,8 +4,6 @@ A Budget is stored as an effective-from Period entry on an expense Category or S
 
 Both a parent Category and its Subcategories can hold Budgets at the same time. A parent Budget counts direct Expenses on the parent plus all Expenses in its Subcategories. To avoid double-counting in the total budgeted summary, a budgeted parent provides the limit for its whole branch; if a parent has no Budget, its budgeted Subcategories each count toward the total.
 
-A Budget has a name and does not need a Category. One without a Category covers all spending, so it counts every Expense in the Period. Transactions do not point at a Budget, which leaves the Category as the only way to narrow one down. A Category holds one Budget at a time, and so does all spending. When the all-spending Budget exists, it alone provides the total budgeted limit, because it already includes every Category Budget.
-
 ## Considered Options
 
 - **Single mutable limit per Category.** Simpler to store, but raising a limit in one Period rewrites every past Period's budget status.

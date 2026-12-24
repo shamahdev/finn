@@ -52,7 +52,7 @@ function Stats() {
     if (totalDailySafeToSpend !== null) {
       return `${privacy.money(totalDailySafeToSpend, defaultCurrency)}/day`;
     }
-    if (!budgets().hasBudgets) {
+    if (budgets().branches.length === 0) {
       return 'Set a budget';
     }
     if (totalSpent === null || !totalBudgeted) {

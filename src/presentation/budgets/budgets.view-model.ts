@@ -10,8 +10,7 @@ import { deleteBudget, saveBudget } from './budgets.functions';
 
 export type BudgetEditorState = {
   readonly name: string;
-  // Null for all spending.
-  readonly categoryId: string | null;
+  readonly categoryId: string;
   readonly currency: Currency;
   readonly amount?: number;
   readonly lockedCategory: boolean;
@@ -29,7 +28,7 @@ export function createBudgetsViewModel() {
   ) => {
     setEditor({
       name: category?.name ?? '',
-      categoryId: category?.categoryId ?? null,
+      categoryId: category?.categoryId ?? '',
       currency: defaultCurrency,
       lockedCategory: category !== undefined,
     });
@@ -49,7 +48,7 @@ export function createBudgetsViewModel() {
 
   const submitBudget = (input: {
     name: string;
-    categoryId: string | null;
+    categoryId: string;
     amount: number;
     currency: Currency;
     effectiveFrom: string;

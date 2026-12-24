@@ -37,7 +37,13 @@ describe('Budgets', () => {
         );
         yield* setBudget(
           userId,
-          { categoryId: food.id, amount: 3_500_000, currency: 'IDR', effectiveFrom: '2026-12' },
+          {
+            name: ' Eating ',
+            categoryId: food.id,
+            amount: 3_500_000,
+            currency: 'IDR',
+            effectiveFrom: '2026-12',
+          },
           '2026-12-05',
         );
         yield* removeBudget(
@@ -53,9 +59,17 @@ describe('Budgets', () => {
 
         expect(oct.branches).toHaveLength(0);
         expect(nov.isPastPeriod).toBe(true);
-        expect(nov.branches[0].parentBudget?.limit).toBe(3_000_000);
+        // Without a name, a Budget takes its Category's.
+        expect(nov.branches[0].parentBudget).toMatchObject({
+          name: 'Food & Drinks',
+          limit: 3_000_000,
+        });
         expect(dec.isPastPeriod).toBe(false);
-        expect(dec.branches[0].parentBudget?.limit).toBe(3_500_000);
+        expect(dec.branches[0].parentBudget).toMatchObject({
+          name: 'Eating',
+          categoryName: 'Food & Drinks',
+          limit: 3_500_000,
+        });
         expect(jan.branches).toHaveLength(0);
       }).pipe(Effect.provide(repositories.layer));
     },
@@ -303,61 +317,6 @@ describe('Budgets', () => {
       expect(view.totalPaceStatus).toBe('fast_pace');
       expect(view.branches[0]?.parentBudget?.dailySafeToSpend).toBe(50_000);
       expect(view.branches[0]?.parentBudget?.paceStatus).toBe('fast_pace');
-    }).pipe(Effect.provide(repositories.layer));
-  });
-
-  it.effect('counts every Expense in a Budget without a Category', () => {
-    const repositories = makeInMemoryRepositories();
-    return Effect.gen(function* () {
-      yield* setUpNewUser(userId);
-      const cash = yield* addAccount(userId, {
-        look: { preset: 'cash' },
-        currency: 'IDR',
-        startingBalance: 5_000_000,
-      });
-      const food = named(repositories.categories, 'Food & Drinks');
-      const shopping = named(repositories.categories, 'Shopping');
-      const today = '2026-12-10';
-      yield* setBudget(
-        userId,
-        { name: 'Monthly cap', categoryId: null, amount: 2_000_000, currency: 'IDR' },
-        today,
-      );
-      yield* setBudget(
-        userId,
-        { name: 'Eating', categoryId: food.id, amount: 500_000, currency: 'IDR' },
-        today,
-      );
-      for (const [category, amount] of [
-        [food, 300_000],
-        [shopping, 700_000],
-      ] as const) {
-        yield* recordTransaction(userId, {
-          kind: 'expense',
-          accountId: cash.id,
-          categoryId: category.id,
-          amount,
-          date: '2026-12-05',
-          note: '',
-        });
-      }
-
-      const view = yield* budgetPeriodView(userId, '2026-12', today);
-      expect(view.allSpending).toMatchObject({
-        name: 'Monthly cap',
-        categoryName: null,
-        spent: 1_000_000,
-        remaining: 1_000_000,
-      });
-      expect(view.branches[0]?.parentBudget).toMatchObject({
-        name: 'Eating',
-        categoryName: 'Food & Drinks',
-        spent: 300_000,
-      });
-      // The all-spending Budget already includes the Category Budgets.
-      expect(view.totalBudgeted).toBe(2_000_000);
-      expect(view.totalSpent).toBe(1_000_000);
-      expect(view.unbudgeted).toEqual([]);
     }).pipe(Effect.provide(repositories.layer));
   });
 });

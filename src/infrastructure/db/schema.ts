@@ -195,8 +195,9 @@ export const budget = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     name: text().notNull(),
-    // Null for the Budget that covers all spending.
-    categoryId: text().references(() => category.id, { onDelete: 'cascade' }),
+    categoryId: text()
+      .notNull()
+      .references(() => category.id, { onDelete: 'cascade' }),
     effectiveFrom: text().notNull(),
     currency: text({ enum: currencies }),
     amount: integer(),
@@ -204,9 +205,6 @@ export const budget = sqliteTable(
   },
   (table) => [
     uniqueIndex('budget_category_effective_from').on(table.categoryId, table.effectiveFrom),
-    uniqueIndex('budget_all_spending_effective_from')
-      .on(table.userId, table.effectiveFrom)
-      .where(sql`${table.categoryId} is null`),
     index('budget_user_id_idx').on(table.userId),
     check(
       'budget_amount_and_currency',

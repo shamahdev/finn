@@ -167,7 +167,7 @@ const toBudgetEntry = (row: typeof budget.$inferSelect): BudgetEntry => ({
   id: BudgetEntryId.make(row.id),
   userId: UserId.make(row.userId),
   name: row.name,
-  categoryId: row.categoryId === null ? null : CategoryId.make(row.categoryId),
+  categoryId: CategoryId.make(row.categoryId),
   effectiveFrom: row.effectiveFrom,
   currency: row.currency,
   amount: row.amount,
@@ -191,12 +191,7 @@ export const DrizzleBudgetRepository = Layer.effect(BudgetRepository)(
             .insert(budget)
             .values(entry)
             .onConflictDoUpdate({
-              ...(entry.categoryId === null
-                ? {
-                    target: [budget.userId, budget.effectiveFrom],
-                    targetWhere: isNull(budget.categoryId),
-                  }
-                : { target: [budget.categoryId, budget.effectiveFrom] }),
+              target: [budget.categoryId, budget.effectiveFrom],
               set: { name: entry.name, amount: entry.amount, currency: entry.currency },
             })
             .returning(),

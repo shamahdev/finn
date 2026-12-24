@@ -19,8 +19,7 @@ export const BudgetName = Schema.Trim.check(
 export const NewBudgetEntry = Schema.Struct({
   userId: UserId,
   name: Schema.String,
-  // Null for the Budget that covers all spending.
-  categoryId: Schema.NullOr(CategoryId),
+  categoryId: CategoryId,
   effectiveFrom: PeriodKey,
   currency: Schema.NullOr(Currency),
   amount: Schema.NullOr(Schema.Int),
@@ -31,8 +30,7 @@ export const BudgetEntry = Schema.Struct({
   id: BudgetEntryId,
   userId: UserId,
   name: Schema.String,
-  // Null for the Budget that covers all spending.
-  categoryId: Schema.NullOr(CategoryId),
+  categoryId: CategoryId,
   effectiveFrom: PeriodKey,
   currency: Schema.NullOr(Currency),
   amount: Schema.NullOr(Schema.Int),
