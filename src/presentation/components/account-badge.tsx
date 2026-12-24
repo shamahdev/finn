@@ -138,6 +138,8 @@ function BrandBadge(props: {
   icon: AccountIcon;
   color: string;
   size?: BadgeSize;
+  // Drawn on a card of the same colour, so the glyph follows the card's ink.
+  onCard?: boolean;
 }) {
   const dims = () => sizeClasses[props.size ?? 'md'];
   const logo = () => (props.preset ? presetLogos.get(props.preset) : undefined);
@@ -148,7 +150,11 @@ function BrandBadge(props: {
       fallback={
         <span
           class={`inline-flex shrink-0 items-center justify-center rounded-full ${dims().box}`}
-          style={{ 'background-color': props.color, color: iconColorOn(props.color) }}
+          style={
+            props.onCard
+              ? { 'background-color': 'color-mix(in srgb, currentColor 14%, transparent)' }
+              : { 'background-color': props.color, color: iconColorOn(props.color) }
+          }
         >
           <AccountIconGlyph icon={props.icon} class={dims().glyph} />
         </span>
@@ -170,9 +176,16 @@ export function AccountBadge(props: {
   icon: AccountIcon;
   color: string;
   size?: BadgeSize;
+  onCard?: boolean;
 }) {
   return (
-    <BrandBadge preset={props.preset} icon={props.icon} color={props.color} size={props.size} />
+    <BrandBadge
+      preset={props.preset}
+      icon={props.icon}
+      color={props.color}
+      size={props.size}
+      onCard={props.onCard}
+    />
   );
 }
 

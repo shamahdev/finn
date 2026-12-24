@@ -1,6 +1,5 @@
 import { Link, Outlet, createFileRoute, redirect, useRouterState } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
-import { Toggle } from '@ui-sdk/solid/toggle';
 import { Show, createSignal } from 'solid-js';
 
 import {
@@ -12,15 +11,13 @@ import { getCachedSessionUser } from '../presentation/components/invalidate-data
 import {
   ArrowLeftRightIcon,
   CalendarIcon,
-  EyeIcon,
-  EyeOffIcon,
+  ChartBarIcon,
   HomeIcon,
   PlusIcon,
-  SearchIcon,
+  SettingsIcon,
   TargetIcon,
-  UserIcon,
 } from '../presentation/components/icons';
-import { PrivacyProvider, usePrivacy } from '../presentation/components/privacy-context';
+import { PrivacyProvider } from '../presentation/components/privacy-context';
 import { AppToastRegion } from '../presentation/components/ui-primitives';
 
 export const Route = createFileRoute('/_app')({
@@ -37,9 +34,8 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-function FloatingBottomBar(props: { onOpenCommand: () => void }) {
+function FloatingBottomBar() {
   const actions = useActionSheets();
-  const privacy = usePrivacy();
 
   const recordTransaction = () => {
     actions.openTransaction({ kind: 'expense' });
@@ -65,9 +61,9 @@ function FloatingBottomBar(props: { onOpenCommand: () => void }) {
           <ArrowLeftRightIcon class="size-4 shrink-0" />
           <span>Transactions</span>
         </Link>
-        <Link to="/budgets" search={{}} class={desktopItemClass}>
-          <TargetIcon class="size-4 shrink-0" />
-          <span>Budgets</span>
+        <Link to="/stats" class={desktopItemClass}>
+          <ChartBarIcon class="size-4 shrink-0" />
+          <span>Stats</span>
         </Link>
 
         <Button
@@ -80,44 +76,18 @@ function FloatingBottomBar(props: { onOpenCommand: () => void }) {
           <PlusIcon class="size-5 shrink-0" />
         </Button>
 
+        <Link to="/budgets" search={{}} class={desktopItemClass}>
+          <TargetIcon class="size-4 shrink-0" />
+          <span>Budgets</span>
+        </Link>
         <Link to="/bills" search={{}} class={desktopItemClass}>
           <CalendarIcon class="size-4 shrink-0" />
           <span>Bills</span>
         </Link>
         <Link to="/settings" search={{ tab: undefined }} class={desktopItemClass}>
-          <UserIcon class="size-4 shrink-0" />
-          <span>Account</span>
+          <SettingsIcon class="size-4 shrink-0" />
+          <span>Settings</span>
         </Link>
-
-        <div aria-hidden="true" class="mx-1 h-5 w-px bg-(--ui-border)" />
-
-        <Toggle
-          aria-label="Hide numbers"
-          title="Hide numbers"
-          pressed={privacy.hideNumbers()}
-          onPressedChange={privacy.setHideNumbers}
-          class="inline-flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted)/70 hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) data-pressed:bg-(--ui-muted) data-pressed:text-(--ui-foreground)"
-        >
-          <Show when={privacy.hideNumbers()} fallback={<EyeIcon class="size-4 shrink-0" />}>
-            <EyeOffIcon class="size-4 shrink-0" />
-          </Show>
-        </Toggle>
-
-        <button
-          type="button"
-          onClick={() => props.onOpenCommand()}
-          aria-label="Search or jump"
-          title="Search or jump (⌘K)"
-          class="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted)/70 hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
-        >
-          <SearchIcon class="size-4 shrink-0" />
-          <kbd
-            aria-hidden="true"
-            class="rounded border border-(--ui-border) bg-(--ui-background) px-1.5 py-0.5 font-sans text-[10px] font-medium"
-          >
-            ⌘K
-          </kbd>
-        </button>
       </div>
 
       <div class="pointer-events-auto mx-auto grid w-full max-w-md grid-cols-[1fr_1fr_auto_1fr_1fr] items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface)/95 p-1.5 shadow-lg backdrop-blur-md md:hidden">
@@ -144,8 +114,8 @@ function FloatingBottomBar(props: { onOpenCommand: () => void }) {
           <span class="truncate">Bills</span>
         </Link>
         <Link to="/settings" search={{ tab: undefined }} class={mobileItemClass}>
-          <UserIcon class="size-4 shrink-0" />
-          <span class="truncate">Account</span>
+          <SettingsIcon class="size-4 shrink-0" />
+          <span class="truncate">Settings</span>
         </Link>
       </div>
     </nav>
@@ -174,7 +144,6 @@ function AppLayout() {
           </Show>
           <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
           <AppToastRegion />
-          <MobilePrivacyButton />
 
           <main
             id="main-content"
@@ -186,26 +155,9 @@ function AppLayout() {
             </div>
           </main>
 
-          <FloatingBottomBar onOpenCommand={() => setCommandOpen(true)} />
+          <FloatingBottomBar />
         </div>
       </ActionSheetsProvider>
     </PrivacyProvider>
-  );
-}
-
-function MobilePrivacyButton() {
-  const privacy = usePrivacy();
-  return (
-    <Toggle
-      aria-label="Hide numbers"
-      title="Hide numbers"
-      pressed={privacy.hideNumbers()}
-      onPressedChange={privacy.setHideNumbers}
-      class="fixed top-[max(0.75rem,env(safe-area-inset-top,0px))] right-3 z-40 inline-flex size-9 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-surface)/95 p-0 text-(--ui-muted-foreground) shadow-sm backdrop-blur-md transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) data-pressed:bg-(--ui-foreground) data-pressed:text-(--ui-background) md:hidden"
-    >
-      <Show when={privacy.hideNumbers()} fallback={<EyeIcon class="size-4 shrink-0" />}>
-        <EyeOffIcon class="size-4 shrink-0" />
-      </Show>
-    </Toggle>
   );
 }

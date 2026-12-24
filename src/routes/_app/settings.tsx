@@ -44,7 +44,7 @@ export const Route = createFileRoute('/_app/settings')({
   validateSearch: (search: { tab?: unknown }) => ({
     tab: parseSettingsTab(search.tab),
   }),
-  head: () => ({ meta: [{ title: 'Account · Finn' }] }),
+  head: () => ({ meta: [{ title: 'Settings · Finn' }] }),
   loader: () => getAccountPage(),
   component: Settings,
 });
@@ -66,7 +66,7 @@ function Settings() {
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
-        title="Account"
+        title="Settings"
         subtitle="Manage your profile, budgets, period preferences, categories, and security."
       />
       <Tabs
@@ -78,7 +78,7 @@ function Settings() {
           }
         }}
       >
-        <TabsList aria-label="Account sections" class="overflow-x-auto">
+        <TabsList aria-label="Settings sections" class="overflow-x-auto">
           <TabsTab value="profile">Profile</TabsTab>
           <TabsTab value="categories">Categories</TabsTab>
           <TabsTab value="security">Security</TabsTab>

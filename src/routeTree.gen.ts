@@ -18,6 +18,7 @@ import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppDebtsRouteImport } from './routes/_app/debts'
 import { Route as AppSalariesRouteImport } from './routes/_app/salaries'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppStatsRouteImport } from './routes/_app/stats'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
@@ -68,6 +69,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppStatsRoute = AppStatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/debts': typeof AppDebtsRoute
   '/salaries': typeof AppSalariesRoute
   '/settings': typeof AppSettingsRoute
+  '/stats': typeof AppStatsRoute
   '/subscriptions': typeof AppSubscriptionsRoute
   '/transactions': typeof AppTransactionsRoute
   '/sign-in': typeof AuthSignInRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/debts': typeof AppDebtsRoute
   '/salaries': typeof AppSalariesRoute
   '/settings': typeof AppSettingsRoute
+  '/stats': typeof AppStatsRoute
   '/subscriptions': typeof AppSubscriptionsRoute
   '/transactions': typeof AppTransactionsRoute
   '/sign-in': typeof AuthSignInRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/_app/debts': typeof AppDebtsRoute
   '/_app/salaries': typeof AppSalariesRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/stats': typeof AppStatsRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
   '/_app/transactions': typeof AppTransactionsRoute
   '/_auth/sign-in': typeof AuthSignInRoute
@@ -157,6 +166,7 @@ export interface FileRouteTypes {
     | '/debts'
     | '/salaries'
     | '/settings'
+    | '/stats'
     | '/subscriptions'
     | '/transactions'
     | '/sign-in'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/debts'
     | '/salaries'
     | '/settings'
+    | '/stats'
     | '/subscriptions'
     | '/transactions'
     | '/sign-in'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/_app/debts'
     | '/_app/salaries'
     | '/_app/settings'
+    | '/_app/stats'
     | '/_app/subscriptions'
     | '/_app/transactions'
     | '/_auth/sign-in'
@@ -268,6 +280,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/stats': {
+      id: '/_app/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof AppStatsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/subscriptions': {
       id: '/_app/subscriptions'
       path: '/subscriptions'
@@ -320,6 +339,7 @@ interface AppRouteChildren {
   AppDebtsRoute: typeof AppDebtsRoute
   AppSalariesRoute: typeof AppSalariesRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppStatsRoute: typeof AppStatsRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -332,6 +352,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDebtsRoute: AppDebtsRoute,
   AppSalariesRoute: AppSalariesRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppStatsRoute: AppStatsRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
   AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,

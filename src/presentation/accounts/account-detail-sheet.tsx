@@ -22,7 +22,6 @@ import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   CheckIcon,
-  ContactlessIcon,
   CopyIcon,
   PencilIcon,
   PlusIcon,
@@ -145,7 +144,7 @@ export function AccountDetailSheet(props: {
           const theme = () => accountBrandTheme(account().preset, account().color);
           const isDark = () => theme().ink === 'dark';
           const pillClass = () =>
-            isDark() ? 'bg-black/10 text-[#191815]' : 'bg-white/18 text-white backdrop-blur-xs';
+            isDark() ? 'bg-black/10 text-[#191815]' : 'bg-white/18 text-white';
           const mutedTextClass = () => (isDark() ? 'text-[#191815]/75' : 'text-white/80');
 
           return (
@@ -170,7 +169,7 @@ export function AccountDetailSheet(props: {
               <AccountCardSurface
                 preset={account().preset}
                 color={account().color}
-                class="min-h-44 p-5"
+                class="mx-auto max-w-sm p-5"
               >
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex min-w-0 items-center gap-2.5">
@@ -179,6 +178,7 @@ export function AccountDetailSheet(props: {
                       icon={account().icon}
                       color={account().color}
                       size="lg"
+                      onCard
                     />
                     <div class="flex min-w-0 flex-col">
                       <span class="flex items-center gap-1.5 truncate text-sm font-semibold tracking-tight">
@@ -197,9 +197,6 @@ export function AccountDetailSheet(props: {
                     </div>
                   </div>
                   <div class="flex shrink-0 items-center gap-1.5">
-                    <Show when={account().preset !== 'cash'}>
-                      <ContactlessIcon class={`size-4 ${mutedTextClass()}`} />
-                    </Show>
                     <span
                       class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pillClass()}`}
                     >
@@ -208,7 +205,7 @@ export function AccountDetailSheet(props: {
                   </div>
                 </div>
 
-                <div class="mt-6 flex flex-col gap-2">
+                <div class="flex flex-col gap-2">
                   <span class="truncate text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
                     {privacy.money(account().balance, account().currency)}
                   </span>

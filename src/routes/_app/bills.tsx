@@ -5,24 +5,24 @@ import { Toggle } from '@ui-sdk/solid/toggle';
 import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal } from 'solid-js';
 
-import type { BillItem, BillStatus, CurrencyTotal } from '../../domain/bills/bills-calendar';
+import type { BillItem, CurrencyTotal } from '../../domain/bills/bills-calendar';
 import { formatMoney } from '../../domain/money/amounts';
 import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { getBillsPage } from '../../presentation/bills/bills.functions';
+import { BillRow } from '../../presentation/bills/bill-row';
 import { BillsMonthGrid } from '../../presentation/bills/bills-month-grid';
 import { DebtsTab } from '../../presentation/bills/debts-tab';
 import { SalariesTab } from '../../presentation/bills/salaries-tab';
 import { SubscriptionsTab } from '../../presentation/bills/subscriptions-tab';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
 import {
-  ArrowRightIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   PlusIcon,
 } from '../../presentation/components/icons';
 import { usePrivacy } from '../../presentation/components/privacy-context';
-import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
+import { EmptyState, PageHeader } from '../../presentation/components/ui-primitives';
 import { createDebtsViewModel } from '../../presentation/debts/debts.view-model';
 import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
 import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
@@ -92,51 +92,6 @@ const tabHelp: Partial<Record<BillsTab, { label: string; text: string }>> = {
     text: 'Recorded as an Income in Salary on each Payday at midnight in Jakarta.',
   },
 };
-
-const statusBadge = (status: BillStatus) => {
-  switch (status) {
-    case 'paid':
-      return { label: 'Paid', tone: 'positive' as const };
-    case 'overdue':
-      return { label: 'Overdue', tone: 'danger' as const };
-    case 'paused':
-      return { label: 'Paused', tone: 'neutral' as const };
-    case 'upcoming':
-      return { label: 'Upcoming', tone: 'warning' as const };
-  }
-};
-
-function BillRow(props: { bill: BillItem; onManage: () => void }) {
-  const privacy = usePrivacy();
-  const badge = () => statusBadge(props.bill.status);
-
-  return (
-    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-(--ui-background)/70">
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="truncate text-sm font-semibold">{props.bill.title}</span>
-          <StatusPill tone={badge().tone}>{badge().label}</StatusPill>
-        </div>
-        <span class="text-xs text-(--ui-muted-foreground)">
-          {shortDate(props.bill.date)} · {props.bill.subtitle}
-        </span>
-      </div>
-      <div class="flex items-center gap-3">
-        <span class="text-sm font-semibold tabular-nums">
-          {privacy.money(props.bill.amount, props.bill.currency)}
-        </span>
-        <button
-          type="button"
-          aria-label={`Manage ${props.bill.title}`}
-          onClick={() => props.onManage()}
-          class="inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-        >
-          <ArrowRightIcon class="size-4" />
-        </button>
-      </div>
-    </li>
-  );
-}
 
 function BillsPage() {
   const data = Route.useLoaderData();

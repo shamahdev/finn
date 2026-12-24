@@ -7,7 +7,6 @@ import { StatusPill } from './ui-primitives';
 
 const chartWidth = 560;
 const chartHeight = 152;
-const padX = 18;
 const padTop = 16;
 const padBottom = 16;
 
@@ -45,11 +44,13 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
     const min = Math.min(...values);
     const max = Math.max(...values);
     const span = max - min || 1;
-    const innerW = chartWidth - padX * 2;
+    const slots = props.history.points;
     const innerH = chartHeight - padTop - padBottom;
 
-    const coords = pts.map((p, index) => {
-      const x = pts.length === 1 ? chartWidth / 2 : padX + (index / (pts.length - 1)) * innerW;
+    const coords = pts.map((p) => {
+      // Centre of the Period's column, so each point sits above its label.
+      const slot = slots.findIndex((point) => point.key === p.key);
+      const x = ((slot + 0.5) / slots.length) * chartWidth;
       const y =
         min === max ? padTop + innerH / 2 : padTop + innerH - ((p.netWorth - min) / span) * innerH;
       return { ...p, x, y };
@@ -137,7 +138,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
               viewBox={`0 0 ${chartWidth} ${chartHeight}`}
               role="img"
               aria-label="Net worth over the last 6 Periods"
-              class="h-36 w-full overflow-visible text-(--ui-foreground)"
+              class="h-auto w-full overflow-visible text-(--ui-foreground)"
             >
               <defs>
                 <linearGradient id="finn-nw-fill" x1="0" y1="0" x2="0" y2="1">

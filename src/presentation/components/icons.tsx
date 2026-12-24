@@ -263,6 +263,14 @@ export const CalendarIcon = (props: IconProps) => (
   </SvgIcon>
 );
 
+export const ChartBarIcon = (props: IconProps) => (
+  <SvgIcon class={props.class}>
+    <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" />
+    <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" />
+    <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" />
+  </SvgIcon>
+);
+
 export const TargetIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
     <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
@@ -356,13 +364,3 @@ export const EyeOffIcon = (props: IconProps) => (
 );
 
 // Tabler has no contactless mark, so this is its wifi icon turned on its side.
-export const ContactlessIcon = (props: IconProps) => (
-  <SvgIcon class={props.class}>
-    <g transform="rotate(90 12 12)">
-      <path d="M12 18l.01 0" />
-      <path d="M9.172 15.172a4 4 0 0 1 5.656 0" />
-      <path d="M6.343 12.343a8 8 0 0 1 11.314 0" />
-      <path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0" />
-    </g>
-  </SvgIcon>
-);

@@ -5,9 +5,8 @@ import { CategoryId } from '../../domain/category/category';
 import { UserId } from '../../domain/user/user';
 import { makeInMemoryRepositories } from '../../infrastructure/repositories/in-memory';
 import { addAccount, listAccounts } from '../account/manage-accounts';
-import { addDebt, debtsView, netWorth } from '../debt/manage-debts';
-import { addSalary } from '../salary/manage-salaries';
-import { addSubscription, listSubscriptions } from '../subscription/manage-subscriptions';
+import { addDebt, netWorth } from '../debt/manage-debts';
+import { addSubscription } from '../subscription/manage-subscriptions';
 import { periodView, recordTransaction } from '../transaction/manage-transactions';
 import { setUpNewUser } from '../user/set-up-new-user';
 import { homeView } from './home-view';
@@ -50,20 +49,6 @@ describe('Home', () => {
         },
         today,
       );
-      yield* addSalary(
-        userId,
-        {
-          name: 'Payroll',
-          accountId: bca.id,
-          currency: 'IDR',
-          amount: 9_000_000,
-          frequency: { unit: 'month', every: 1 },
-          start: '2026-12-25',
-          end: null,
-          moveWeekendToFriday: true,
-        },
-        today,
-      );
       yield* addDebt(userId, {
         lender: { preset: 'kredivo' },
         currency: 'IDR',
@@ -90,7 +75,7 @@ describe('Home', () => {
         transactions: 1,
         totalsByAccount: 1,
         subscriptions: 1,
-        salaries: 1,
+        salaries: 0,
         debts: 1,
         exchangeRatesLatest: 1,
         exchangeRatesOnOrBefore: 0,
@@ -107,11 +92,12 @@ describe('Home', () => {
       );
       expect(home.netWorth).toBe(yield* netWorth(userId));
       expect(home.netWorth).toBe(5_000_000 - 75_000 - 1_200_000);
-      expect(home.subscriptions.map((s) => [s.name, s.nextDue, s.charge])).toEqual(
-        (yield* listSubscriptions(userId)).map((s) => [s.name, s.nextDue, s.charge]),
-      );
-      expect(home.nextPaydays).toEqual([{ name: 'Payroll', date: '2026-12-25' }]);
-      expect(home.paydayGroups).toEqual((yield* debtsView(userId, today)).groups.slice(0, 3));
+      expect(home.calendar.monthKey).toBe('2026-11');
+      const december = yield* homeView(userId, today, '2026-12');
+      expect(december.calendar.bills.map((b) => [b.title, b.date, b.amount])).toEqual([
+        ['Kredivo', '2026-12-05', 400_000],
+        ['Spotify', '2026-12-10', 54_990],
+      ]);
       expect(home.spendingComparison).toEqual({
         current: 75_000,
         previous: 0,

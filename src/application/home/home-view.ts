@@ -1,16 +1,15 @@
 import { Effect, Option } from 'effect';
 
 import type { AccountId } from '../../domain/account/account';
+import { buildBillsCalendar } from '../../domain/bills/bills-calendar';
 import { computeBudgetPeriodView } from '../../domain/budget/budget-summary';
 import type { ExchangeRateValue } from '../../domain/budget/budget-summary';
-import { isOverdue, remainingDebt } from '../../domain/debt/debt';
-import { groupByPayday } from '../../domain/debt/payday-groups';
+import { remainingDebt } from '../../domain/debt/debt';
 import {
   computeNetWorthHistory,
   periodHistoryDates,
 } from '../../domain/net-worth/net-worth-history';
 import { periodOf, shiftPeriod } from '../../domain/period/period';
-import { paydaysBetween } from '../../domain/salary/salary';
 import { addDays } from '../../domain/schedule/recurrence';
 import {
   computeSpendingComparison,
@@ -23,44 +22,36 @@ import { listCategories } from '../category/manage-categories';
 import { DebtRepository } from '../debt/debt-repository';
 import { computeNetWorth } from '../debt/manage-debts';
 import { ExchangeRateRepository } from '../exchange-rate/exchange-rate-ports';
-import { nextPayday } from '../salary/manage-salaries';
-import { SalaryRepository } from '../salary/salary-repository';
 import { listSubscriptions } from '../subscription/manage-subscriptions';
 import { TransactionRepository } from '../transaction/transaction-repository';
 import { UserSettingsRepository } from '../user-settings/user-settings-repository';
 
-// Fetches each underlying table once per Home load and computes every figure
+// Backs both Home and Stats. Fetches each underlying table once per load and computes every figure
 // with the same domain functions as its detail screen.
-export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: string) {
+export const homeView = Effect.fn('homeView')(function* (
+  userId: UserId,
+  today: string,
+  monthKey: string = today.slice(0, 7),
+) {
   const settingsRepo = yield* UserSettingsRepository;
   const budgetsRepo = yield* BudgetRepository;
   const debtsRepo = yield* DebtRepository;
-  const salariesRepo = yield* SalaryRepository;
   const transactionsRepo = yield* TransactionRepository;
   const ratesRepo = yield* ExchangeRateRepository;
 
-  const [
-    settings,
-    allAccounts,
-    categories,
-    budgetEntries,
-    allDebts,
-    allSubscriptions,
-    rawSalaries,
-    latestRate,
-  ] = yield* Effect.all(
-    [
-      settingsRepo.get(userId),
-      listAccounts(userId),
-      listCategories(userId),
-      budgetsRepo.listFor(userId),
-      debtsRepo.listFor(userId),
-      listSubscriptions(userId),
-      salariesRepo.listFor(userId),
-      ratesRepo.latest(),
-    ],
-    { concurrency: 'unbounded' },
-  );
+  const [settings, allAccounts, categories, budgetEntries, allDebts, allSubscriptions, latestRate] =
+    yield* Effect.all(
+      [
+        settingsRepo.get(userId),
+        listAccounts(userId),
+        listCategories(userId),
+        budgetsRepo.listFor(userId),
+        debtsRepo.listFor(userId),
+        listSubscriptions(userId),
+        ratesRepo.latest(),
+      ],
+      { concurrency: 'unbounded' },
+    );
 
   const period = periodOf(today, settings.periodStartDay);
   const previousPeriod = shiftPeriod(period, -1, settings.periodStartDay);
@@ -156,29 +147,7 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
     ...debt,
     remaining: remainingDebt(debt.installments),
     total: debt.installments.reduce((sum, i) => sum + i.amount, 0),
-    overdue: debt.installments.filter((i) => isOverdue(i, today)).length,
   }));
-  const unpaid = allDebts.flatMap((debt) =>
-    debt.installments
-      .filter((i) => i.paidBy === null)
-      .map((i) => ({
-        ...i,
-        debtName: debt.name,
-        currency: debt.currency,
-        overdue: isOverdue(i, today),
-      })),
-  );
-  const dueDates = unpaid.map((i) => i.dueDate).sort();
-  const firstDue = dueDates[0];
-  const lastDue = dueDates.at(-1);
-  const paydays =
-    firstDue && lastDue
-      ? rawSalaries.flatMap((salary) =>
-          paydaysBetween(salary, addDays(firstDue, -400), lastDue).map((payday) => payday.date),
-        )
-      : [];
-  const paydayGroups =
-    paydays.length > 0 ? groupByPayday(unpaid, paydays, settings.periodStartDay).slice(0, 3) : [];
   const currentNetWorth = computeNetWorth(allAccounts, allDebts, latestRate);
 
   const netWorthHistory = computeNetWorthHistory({
@@ -225,16 +194,12 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
       .slice(0, 6)
       .map(enrichTransaction);
   }
-  const subscriptions = allSubscriptions
-    .filter((s) => s.nextDue !== null)
-    .sort((a, b) => (a.nextDue ?? '').localeCompare(b.nextDue ?? ''))
-    .slice(0, 5);
-  const nextPaydays = rawSalaries
-    .flatMap((salary) => {
-      const next = nextPayday(salary);
-      return next ? [{ name: salary.name, date: next.date }] : [];
-    })
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const calendar = buildBillsCalendar({
+    monthKey,
+    today,
+    subscriptions: allSubscriptions,
+    debts: allDebts,
+  });
 
   return {
     period,
@@ -258,8 +223,6 @@ export const homeView = Effect.fn('homeView')(function* (userId: UserId, today: 
     exchangeRate: latestRateValue,
     netWorth: currentNetWorth,
     netWorthHistory,
-    paydayGroups,
-    nextPaydays,
-    subscriptions,
+    calendar,
   };
 });

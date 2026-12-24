@@ -22,14 +22,15 @@ import {
   ArrowUpRightIcon,
   BanknoteIcon,
   CalendarIcon,
+  ChartBarIcon,
   EyeOffIcon,
   HandCoinsIcon,
   HomeIcon,
   RepeatIcon,
   SearchIcon,
+  SettingsIcon,
   TagsIcon,
   TargetIcon,
-  UserIcon,
   WalletCardsIcon,
 } from './icons';
 import { usePrivacy } from './privacy-context';
@@ -128,6 +129,13 @@ const navActions: ReadonlyArray<CommandEntry> = [
     run: ({ navigate }) => navigate({ to: '/transactions', search: {} }),
   },
   {
+    value: 'go-stats',
+    label: 'Stats',
+    keywords: ['statistics', 'chart', 'trend', 'net worth', 'cashflow', 'spending', 'income'],
+    icon: ChartBarIcon,
+    run: ({ navigate }) => navigate({ to: '/stats' }),
+  },
+  {
     value: 'go-budgets',
     label: 'Budgets',
     keywords: ['limits', 'spending', 'categories'],
@@ -175,10 +183,10 @@ const navActions: ReadonlyArray<CommandEntry> = [
   },
   {
     value: 'go-settings',
-    label: 'Account',
-    keywords: ['user', 'profile', 'settings', 'preferences', 'currency', 'passkeys', 'keys', 'mcp'],
+    label: 'Settings',
+    keywords: ['user', 'profile', 'account', 'preferences', 'currency', 'passkeys', 'keys', 'mcp'],
     keys: ['G', ','],
-    icon: UserIcon,
+    icon: SettingsIcon,
     run: ({ navigate }) => navigate({ to: '/settings', search: { tab: undefined } }),
   },
 ];
