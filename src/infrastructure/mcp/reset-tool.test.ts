@@ -22,13 +22,13 @@ describe('MCP reset tool', () => {
       for (const guess of [undefined, '', 'RESET', 'yes']) {
         expect(yield* resetMcpData(userId, guess)).toMatchObject({
           status: 'confirmation_required',
-          willDelete: { accounts: 2, customCategories: 1, transactions: 0 },
-          confirmation: 'RESET 3 RECORDS',
+          willDelete: { accounts: 2, customCategories: 2, transactions: 0 },
+          confirmation: 'RESET 4 RECORDS',
         });
       }
       expect(repositories.accounts).toHaveLength(2);
 
-      expect(yield* resetMcpData(userId, 'RESET 3 RECORDS')).toMatchObject({ status: 'reset' });
+      expect(yield* resetMcpData(userId, 'RESET 4 RECORDS')).toMatchObject({ status: 'reset' });
       expect(repositories.accounts.map((a) => a.name)).toEqual(['Cash']);
     }).pipe(Effect.provide(repositories.layer));
   });

@@ -13,7 +13,11 @@ import { recordTransaction } from '../../application/transaction/manage-transact
 import { resetUserData } from '../../application/user/reset-user-data';
 import { setUpNewUser } from '../../application/user/set-up-new-user';
 import { UserDataRepository } from '../../application/user/user-data-repository';
-import { systemCategoriesFor, systemCategoryId } from '../../domain/category/category';
+import {
+  starterSubcategoriesFor,
+  systemCategoriesFor,
+  systemCategoryId,
+} from '../../domain/category/category';
 import { UserId } from '../../domain/user/user';
 import { createDb } from '../db/database';
 import { user } from '../db/schema';
@@ -65,7 +69,9 @@ describe('Drizzle repositories on D1', () => {
     const categories = await run(listCategories(userId));
 
     expect(new Set(categories.map((c) => c.id))).toEqual(
-      new Set(systemCategoriesFor(userId).map((c) => c.id)),
+      new Set(
+        [...systemCategoriesFor(userId), ...starterSubcategoriesFor(userId)].map((c) => c.id),
+      ),
     );
   });
 
@@ -110,7 +116,7 @@ describe('Drizzle repositories on D1', () => {
       subscriptions: 0,
       salaries: 0,
       debts: 1,
-      customCategories: 2,
+      customCategories: 3,
     };
     const userId = await fill('resetting');
     const otherId = await fill('bystander');
@@ -122,7 +128,7 @@ describe('Drizzle repositories on D1', () => {
       ...filled,
       transactions: 0,
       debts: 0,
-      customCategories: 0,
+      customCategories: 1,
     });
     expect((await run(listCategories(userId))).some((c) => c.hidden)).toBe(false);
     expect(await counts(otherId)).toEqual(filled);

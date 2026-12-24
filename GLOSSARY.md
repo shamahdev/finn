@@ -66,6 +66,9 @@ _Avoid_: Child category, nested category
 **System category**:
 A top-level **Category** that Finn provides to every **User**. It cannot be renamed or deleted, only hidden, though a **User** may add custom **Subcategories** under it.
 
+**Suggested subcategory**:
+A **Subcategory** name that Finn offers under a **System category**, such as Fuel under Transport. It does not exist until the **User** adds it, and from then on it is an ordinary **Subcategory**.
+
 **Budget**:
 A spending limit on an expense **Category** or **Subcategory** for a **Period**, set in one currency and carrying forward to future **Periods** until changed or removed. It does not roll over unspent or overspent amounts between **Periods**.
 _Avoid_: Spending limit, allowance, envelope

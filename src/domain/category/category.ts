@@ -48,18 +48,16 @@ export const systemExpenseNames = [
   'Groceries',
   'Food & Drinks',
   'Transport',
-  'Bills',
-  'Subscriptions',
+  'Bills & Utilities',
   'Shopping',
   'Personal Care',
   'Health',
   'Insurance',
-  'Family',
+  'Family & Pets',
   'Entertainment',
   'Travel',
   'Education',
   'Gifts & Donations',
-  'Investments',
   'Taxes',
   'Admin Fees',
   'Debt Payment',
@@ -69,9 +67,9 @@ export const systemExpenseNames = [
 export const systemIncomeNames = [
   'Salary',
   'Bonus',
-  'Freelance',
+  'Freelance & Business',
   'Interest',
-  'Investments',
+  'Investment Returns',
   'Refunds & Cashback',
   'Gift',
   'Loan Disbursement',
@@ -95,6 +93,19 @@ export const systemCategoriesFor = (userId: UserId): ReadonlyArray<NewCategory> 
     kind: 'income' as const,
     system: true,
   })),
+];
+
+// Subcategories a new User starts with. They are the User's own, so they can be
+// renamed or deleted like any other.
+export const starterSubcategoriesFor = (userId: UserId): ReadonlyArray<NewCategory> => [
+  {
+    id: systemCategoryId(userId, 'expense', 'Subscriptions'),
+    userId,
+    parentId: systemCategoryId(userId, 'expense', 'Bills & Utilities'),
+    name: 'Subscriptions',
+    kind: 'expense',
+    system: false,
+  },
 ];
 
 export class CategoryNotFound extends Data.TaggedError('CategoryNotFound') {

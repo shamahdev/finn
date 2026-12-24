@@ -156,9 +156,9 @@ describe('Transactions', () => {
     const { repositories, expense } = setUp();
     return Effect.gen(function* () {
       const { cash } = yield* openAccounts;
-      yield* expense(cash.id, 'Bills', 100_000, '2026-01-25');
-      yield* expense(cash.id, 'Bills', 20_000, '2026-02-24');
-      yield* expense(cash.id, 'Bills', 3000, '2026-02-25');
+      yield* expense(cash.id, 'Bills & Utilities', 100_000, '2026-01-25');
+      yield* expense(cash.id, 'Bills & Utilities', 20_000, '2026-02-24');
+      yield* expense(cash.id, 'Bills & Utilities', 3000, '2026-02-25');
 
       const totalOf = (key: string) =>
         Effect.map(periodView(userId, key, '2026-02-01'), (view) => ({
@@ -255,7 +255,9 @@ describe('Transactions', () => {
           }),
         );
         yield* removeAccount(userId, dollars.id, false);
-        const archived = yield* Effect.flip(expense(dollars.id, 'Bills', 100, '2026-11-30'));
+        const archived = yield* Effect.flip(
+          expense(dollars.id, 'Bills & Utilities', 100, '2026-11-30'),
+        );
 
         expect([wrongKind.message, sameAccount.message, archived.message]).toEqual([
           'Choose an income Category.',

@@ -25,7 +25,7 @@ const setUp = () => {
     repositories.transactions.map((t) => ({ date: t.date, amount: t.amount, note: t.note }));
   const start = Effect.gen(function* () {
     yield* setUpNewUser(userId);
-    const bills = repositories.categories.find((c) => c.name === 'Bills');
+    const bills = repositories.categories.find((c) => c.name === 'Bills & Utilities');
     const bca = yield* addAccount(userId, {
       look: { preset: 'bca' },
       currency: 'IDR',
