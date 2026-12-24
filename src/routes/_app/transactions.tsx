@@ -8,7 +8,7 @@ import {
   AlertDialogTitle,
 } from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
-import { Input } from '@ui-sdk/solid/input';
+import { Input, InputClear, InputGroup } from '@ui-sdk/solid/input';
 import {
   Menu,
   MenuContent,
@@ -414,26 +414,19 @@ function Transactions() {
         </h2>
         <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-3.5 shadow-2xs">
           <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <div class="relative flex-1">
-              <SearchIcon class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-(--ui-muted-foreground)" />
+            <InputGroup class="h-9 shrink-0 rounded-full ps-3 pe-2 sm:flex-1">
+              <SearchIcon class="pointer-events-none size-4 shrink-0" />
               <Input
                 aria-label="Search transactions"
                 placeholder="Search category, account, amount, or note..."
                 value={query()}
-                onInput={(event) => setQuery(event.currentTarget.value)}
-                class="h-9 w-full rounded-full ps-9 pe-8"
+                onValueChange={setQuery}
+                class="min-h-0 min-w-0"
               />
-              <Show when={query().length > 0}>
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => setQuery('')}
-                  class="absolute top-1/2 end-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                >
-                  <XIcon class="size-3.5" />
-                </button>
-              </Show>
-            </div>
+              <InputClear aria-label="Clear search" class="rounded-full">
+                <XIcon class="size-3.5" />
+              </InputClear>
+            </InputGroup>
             <div class="w-full sm:w-52">
               <Select value={selectedAccountId()} onValueChange={setSelectedAccount}>
                 <SelectTrigger aria-label="Filter by account" class="h-9 w-full rounded-full">
@@ -502,10 +495,6 @@ function Transactions() {
             </div>
           </div>
         </div>
-
-        <h2 id="transactions-heading" class="sr-only">
-          Transactions list
-        </h2>
 
         <Show
           when={groupedByDate().length > 0}
