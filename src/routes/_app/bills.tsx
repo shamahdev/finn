@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
+import { Toggle } from '@ui-sdk/solid/toggle';
 import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal } from 'solid-js';
 
@@ -390,22 +391,20 @@ function BillsPage() {
                   {privacy.mask(formatTotals(calendar().summary.remainingByCurrency))}
                 </p>
               </div>
-              <button
-                type="button"
+              <Toggle
                 disabled={calendar().summary.overdueCount === 0}
-                onClick={() => {
-                  setOverdueOnly((prev) => !prev);
+                pressed={overdueOnly()}
+                onPressedChange={(next) => {
+                  setOverdueOnly(next);
                   setSelectedDate(null);
                 }}
-                aria-pressed={overdueOnly() ? 'true' : 'false'}
-                class={`flex flex-col gap-0.5 rounded-2xl border px-4 py-3.5 text-start shadow-2xs transition-colors ${
-                  overdueOnly()
-                    ? 'border-(--finn-danger) bg-(--finn-danger)/5'
-                    : 'border-(--ui-border) bg-(--ui-surface) enabled:hover:border-(--ui-ring-border)'
-                }`}
+                class="flex h-auto flex-col items-stretch justify-start gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 text-start whitespace-normal shadow-2xs transition-colors hover:bg-(--ui-surface) enabled:hover:border-(--ui-ring-border) data-disabled:opacity-100 enabled:data-pressed:border-(--finn-danger) data-pressed:bg-(--finn-danger)/5"
               >
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">
-                  Overdue{overdueOnly() ? ' (filtered)' : ''}
+                  Overdue
+                  <Show when={overdueOnly()}>
+                    <span aria-hidden="true"> (filtered)</span>
+                  </Show>
                 </span>
                 <p
                   class={`truncate text-lg font-semibold tabular-nums ${
@@ -414,7 +413,7 @@ function BillsPage() {
                 >
                   {calendar().summary.overdueCount}
                 </p>
-              </button>
+              </Toggle>
             </div>
 
             <section

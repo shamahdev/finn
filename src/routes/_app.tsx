@@ -1,5 +1,6 @@
 import { Link, Outlet, createFileRoute, redirect, useRouterState } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
+import { Toggle } from '@ui-sdk/solid/toggle';
 import { Show, createSignal } from 'solid-js';
 
 import {
@@ -90,18 +91,17 @@ function FloatingBottomBar(props: { onOpenCommand: () => void }) {
 
         <div aria-hidden="true" class="mx-1 h-5 w-px bg-(--ui-border)" />
 
-        <button
-          type="button"
-          onClick={() => privacy.toggleHideNumbers()}
-          aria-label={privacy.hideNumbers() ? 'Show numbers' : 'Hide numbers'}
-          aria-pressed={privacy.hideNumbers() ? 'true' : 'false'}
-          title={privacy.hideNumbers() ? 'Show all numbers' : 'Hide all numbers'}
-          class="inline-flex size-9 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted)/70 hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) aria-pressed:bg-(--ui-muted) aria-pressed:text-(--ui-foreground)"
+        <Toggle
+          aria-label="Hide numbers"
+          title="Hide numbers"
+          pressed={privacy.hideNumbers()}
+          onPressedChange={privacy.setHideNumbers}
+          class="inline-flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted)/70 hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) data-pressed:bg-(--ui-muted) data-pressed:text-(--ui-foreground)"
         >
           <Show when={privacy.hideNumbers()} fallback={<EyeIcon class="size-4 shrink-0" />}>
             <EyeOffIcon class="size-4 shrink-0" />
           </Show>
-        </button>
+        </Toggle>
 
         <button
           type="button"
@@ -196,17 +196,16 @@ function AppLayout() {
 function MobilePrivacyButton() {
   const privacy = usePrivacy();
   return (
-    <button
-      type="button"
-      onClick={() => privacy.toggleHideNumbers()}
-      aria-label={privacy.hideNumbers() ? 'Show numbers' : 'Hide numbers'}
-      aria-pressed={privacy.hideNumbers() ? 'true' : 'false'}
-      title={privacy.hideNumbers() ? 'Show all numbers' : 'Hide all numbers'}
-      class="fixed top-[max(0.75rem,env(safe-area-inset-top,0px))] right-3 z-40 inline-flex size-9 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-surface)/95 text-(--ui-muted-foreground) shadow-sm backdrop-blur-md transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) aria-pressed:bg-(--ui-foreground) aria-pressed:text-(--ui-background) md:hidden"
+    <Toggle
+      aria-label="Hide numbers"
+      title="Hide numbers"
+      pressed={privacy.hideNumbers()}
+      onPressedChange={privacy.setHideNumbers}
+      class="fixed top-[max(0.75rem,env(safe-area-inset-top,0px))] right-3 z-40 inline-flex size-9 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-surface)/95 p-0 text-(--ui-muted-foreground) shadow-sm backdrop-blur-md transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) data-pressed:bg-(--ui-foreground) data-pressed:text-(--ui-background) md:hidden"
     >
       <Show when={privacy.hideNumbers()} fallback={<EyeIcon class="size-4 shrink-0" />}>
         <EyeOffIcon class="size-4 shrink-0" />
       </Show>
-    </button>
+    </Toggle>
   );
 }
