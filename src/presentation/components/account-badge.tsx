@@ -1,36 +1,39 @@
 import { Match, Show, Switch } from 'solid-js';
 
-import akulakuLogo from '../../assets/brands/akulaku.png';
-import atomeLogo from '../../assets/brands/atome.png';
-import bcaLogo from '../../assets/brands/bca.png';
-import bluLogo from '../../assets/brands/blu.png';
-import bniLogo from '../../assets/brands/bni.png';
-import briLogo from '../../assets/brands/bri.png';
-import bsiLogo from '../../assets/brands/bsi.png';
-import danaLogo from '../../assets/brands/dana.png';
-import gopayLogo from '../../assets/brands/gopay.png';
-import indodanaLogo from '../../assets/brands/indodana.png';
-import jagoLogo from '../../assets/brands/jago.png';
-import jeniusLogo from '../../assets/brands/jenius.png';
-import kredivoLogo from '../../assets/brands/kredivo.png';
+import akulakuLogo from '../../assets/brands/akulaku.webp';
+import atomeLogo from '../../assets/brands/atome.webp';
+import bcaLogo from '../../assets/brands/bca.webp';
+import bluLogo from '../../assets/brands/blu.webp';
+import bniLogo from '../../assets/brands/bni.webp';
+import briLogo from '../../assets/brands/bri.webp';
+import bsiLogo from '../../assets/brands/bsi.webp';
+import danaLogo from '../../assets/brands/dana.webp';
+import gopayLogo from '../../assets/brands/gopay.webp';
+import indodanaLogo from '../../assets/brands/indodana.webp';
+import jagoLogo from '../../assets/brands/jago.webp';
+import jeniusLogo from '../../assets/brands/jenius.webp';
+import kredivoLogo from '../../assets/brands/kredivo.webp';
 import linkajaLogo from '../../assets/brands/linkaja.webp';
-import mandiriLogo from '../../assets/brands/mandiri.png';
-import ovoLogo from '../../assets/brands/ovo.png';
-import seabankLogo from '../../assets/brands/seabank.png';
-import shopeepayLogo from '../../assets/brands/shopeepay.png';
-import spaylaterLogo from '../../assets/brands/spaylater.png';
+import mandiriLogo from '../../assets/brands/mandiri.webp';
+import ovoLogo from '../../assets/brands/ovo.webp';
+import seabankLogo from '../../assets/brands/seabank.webp';
+import shopeepayLogo from '../../assets/brands/shopeepay.webp';
+import spaylaterLogo from '../../assets/brands/spaylater.webp';
 import type { AccountIcon } from '../../domain/account/account-presets';
 import type { Lender } from '../../domain/debt/debt';
 import { lenderPreset } from '../../domain/debt/debt-terms';
 
 type BadgeSize = 'sm' | 'md' | 'lg';
 
-const sizeClasses: Record<BadgeSize, { box: string; glyph: string }> = {
-  sm: { box: 'size-5', glyph: 'size-3' },
-  md: { box: 'size-9', glyph: 'size-4.5' },
-  lg: { box: 'size-10', glyph: 'size-5' },
+// Large badges sit on coloured account cards, so their rim is light.
+const sizeClasses: Record<BadgeSize, { box: string; glyph: string; rim: string }> = {
+  sm: { box: 'size-5', glyph: 'size-3', rim: 'after:ring-black/10' },
+  md: { box: 'size-9', glyph: 'size-4.5', rim: 'after:ring-black/10' },
+  lg: { box: 'size-10', glyph: 'size-5', rim: 'after:ring-white/40' },
 };
 
+// Opaque square tiles with the mark centred, so a circle never crops it and it
+// never sits on a badge of its own colour.
 const presetLogos = new Map<string, string>([
   ['bca', bcaLogo],
   ['mandiri', mandiriLogo],
@@ -120,14 +123,14 @@ export function AccountIconGlyph(props: { icon: AccountIcon; class?: string }) {
   );
 }
 
-// Picks black or white for the icon, whichever contrasts more with the colour.
+// White, unless it falls below the 3:1 contrast that icons need.
 const iconColorOn = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((start) => {
     const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   const luminance = 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
-  return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff';
+  return 1.05 / (luminance + 0.05) >= 3 ? '#ffffff' : '#000000';
 };
 
 function BrandBadge(props: {
@@ -153,8 +156,7 @@ function BrandBadge(props: {
     >
       {(src) => (
         <span
-          class={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-inset ring-black/10 ${dims().box}`}
-          style={{ 'background-color': props.color }}
+          class={`relative inline-flex shrink-0 overflow-hidden rounded-full after:absolute after:inset-0 after:rounded-full after:ring-1 after:ring-inset ${dims().rim} ${dims().box}`}
         >
           <img src={src()} alt="" aria-hidden="true" class="size-full object-cover" />
         </span>
