@@ -1,6 +1,6 @@
 import { useRouter } from '@tanstack/solid-router';
 import { toast } from '@ui-sdk/solid/toast';
-import { createSignal } from 'solid-js';
+import { createMemo, createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
 import type { CategoryKind } from '../../domain/category/category';
@@ -27,6 +27,9 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
   const [deleting, setDeleting] = createSignal<CategoryView | null>(null);
   const [needsReplacement, setNeedsReplacement] = createSignal(false);
 
+  // Categories whose Subcategories are shown in the grid.
+  const [openIds, setOpenIds] = createSignal<ReadonlyArray<string>>([]);
+
   const refresh = (result: { ok: boolean }, message?: string) => {
     if (result.ok) {
       if (message) {
@@ -37,6 +40,25 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
   };
 
   const ofKind = (kind: CategoryKind) => categories().filter((c) => c.kind === kind);
+
+  const openable = createMemo(() => [
+    ...new Set(categories().flatMap((c) => (c.parentId === null ? [] : [c.parentId]))),
+  ]);
+  const allOpen = () => openable().every((id) => openIds().includes(id));
+  const toggleAllOpen = () => setOpenIds(allOpen() ? [] : openable());
+
+  const idsOfKind = (kind: CategoryKind) => new Set<string>(ofKind(kind).map((c) => c.id));
+  const openOfKind = (kind: CategoryKind) => {
+    const ids = idsOfKind(kind);
+    return openIds().filter((id) => ids.has(id));
+  };
+  const setOpenOfKind = (kind: CategoryKind, next: ReadonlyArray<string>) => {
+    const ids = idsOfKind(kind);
+    setOpenIds((current) => [...current.filter((id) => !ids.has(id)), ...next]);
+  };
+  // A new or moved Subcategory should be visible where it lands.
+  const open = (id: string) =>
+    setOpenIds((current) => (current.includes(id) ? current : [...current, id]));
 
   const add = (form: HTMLFormElement, kind: CategoryKind) => {
     const name = String(new FormData(form).get('name')).trim();
@@ -73,6 +95,7 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
       (result) => {
         if (result.ok) {
           setAddingUnder(null);
+          open(parent.id);
         }
         refresh(result, 'Subcategory added');
       },
@@ -94,6 +117,7 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
       () => createCategory({ data: { name, kind: parent.kind, parentId: parent.id } }),
       async (result) => {
         if (result.ok) {
+          open(parent.id);
           toast.success(`${name} added`);
           await invalidateAppData(router);
         }
@@ -128,6 +152,9 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
       (result) => {
         if (result.ok) {
           setMoving(null);
+          if (parentId !== null) {
+            open(parentId);
+          }
         }
         refresh(result, 'Category moved');
       },
@@ -207,6 +234,11 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     pending: action.pending,
     error: action.error,
     ofKind,
+    hasSubcategories: () => openable().length > 0,
+    allOpen,
+    toggleAllOpen,
+    openOfKind,
+    setOpenOfKind,
     add,
     addingUnder,
     startAddSubcategory,

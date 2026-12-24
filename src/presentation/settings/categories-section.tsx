@@ -1,3 +1,4 @@
+import { Accordion } from '@ui-sdk/solid/accordion';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -9,15 +10,6 @@ import {
 import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
-import { Label } from '@ui-sdk/solid/label';
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuItemIcon,
-  MenuSeparator,
-  MenuTrigger,
-} from '@ui-sdk/solid/menu';
 import {
   Select,
   SelectContent,
@@ -25,8 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ui-sdk/solid/select';
-import { Switch, SwitchThumb } from '@ui-sdk/solid/switch';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/solid/tooltip';
 import { For, Show, createEffect, createSignal } from 'solid-js';
 
 import type { CategoryKind } from '../../domain/category/category';
@@ -36,14 +26,8 @@ import type { CategoryView } from '../categories/categories.view-model';
 import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
 import { CategorySelect } from '../components/category-select';
 import { FormMessage } from '../components/form-message';
-import {
-  CornerDownRightIcon,
-  LockIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  PlusIcon,
-  TrashIcon,
-} from '../components/icons';
+import { ChevronsDownIcon, ChevronsUpIcon, PlusIcon } from '../components/icons';
+import { CategoryCard } from './category-card';
 
 const sections: ReadonlyArray<{ kind: CategoryKind; title: string }> = [
   { kind: 'expense', title: 'Expense categories' },
@@ -71,185 +55,68 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
   return (
     <div class="flex flex-col gap-8">
       <FormMessage error={dialogOpen() ? '' : vm.error()} />
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="max-w-xl text-sm text-(--ui-muted-foreground)">
+          Switch a Category off to hide it, and its Subcategories, from pickers. System categories
+          cannot be renamed or deleted.
+        </p>
+        <Show when={vm.hasSubcategories()}>
+          <Button class="h-9 rounded-full px-4 text-sm" onClick={() => vm.toggleAllOpen()}>
+            <Show when={vm.allOpen()} fallback={<ChevronsDownIcon class="size-4" />}>
+              <ChevronsUpIcon class="size-4" />
+            </Show>
+            {vm.allOpen() ? 'Collapse all' : 'Expand all'}
+          </Button>
+        </Show>
+      </div>
       <For each={sections}>
         {(section) => (
           <section class="flex flex-col gap-3" aria-labelledby={`${section.kind}-heading`}>
-            <h2 id={`${section.kind}-heading`} class="text-base font-semibold">
-              {section.title}
-            </h2>
-            <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
-              <For each={buildCategoryTree(vm.ofKind(section.kind))}>
-                {(node) => (
-                  <>
-                    <li class="flex items-center gap-3 px-4 py-3">
-                      <span
-                        class={[
-                          'flex min-w-0 flex-1 items-center gap-1.5',
-                          { 'opacity-60': node.category.hidden },
-                        ]}
-                      >
-                        <span class="truncate text-sm font-semibold">{node.category.name}</span>
-                        <Show when={node.category.system}>
-                          <Tooltip toggleable>
-                            <TooltipTrigger
-                              aria-label="System category"
-                              class="inline-flex size-5 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                            >
-                              <LockIcon class="size-3.5" />
-                            </TooltipTrigger>
-                            <TooltipContent class="max-w-xs text-wrap">
-                              System category. It can be hidden, and you can add Subcategories under
-                              it.
-                            </TooltipContent>
-                          </Tooltip>
-                        </Show>
-                      </span>
-                      <div class="flex shrink-0 items-center gap-2">
-                        <Label class="flex items-center gap-2 text-xs text-(--ui-muted-foreground)">
-                          <span class="hidden sm:inline">Show</span>
-                          <Switch
-                            aria-label={`Show ${node.category.name} in pickers`}
-                            checked={!node.category.hidden}
-                            disabled={vm.pending()}
-                            onCheckedChange={(shown) => void vm.setHidden(node.category, !shown)}
-                          >
-                            <SwitchThumb />
-                          </Switch>
-                        </Label>
-                        <Menu>
-                          <MenuTrigger
-                            aria-label={`Actions for ${node.category.name}`}
-                            disabled={vm.pending()}
-                            class="flex size-8 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                          >
-                            <MoreHorizontalIcon class="size-4" />
-                          </MenuTrigger>
-                          <MenuContent align="end">
-                            <MenuItem onSelect={() => vm.startAddSubcategory(node.category)}>
-                              <MenuItemIcon>
-                                <PlusIcon />
-                              </MenuItemIcon>
-                              Add subcategory
-                            </MenuItem>
-                            <Show when={!node.category.system}>
-                              <Show when={node.children.length === 0}>
-                                <MenuItem onSelect={() => vm.startMove(node.category)}>
-                                  Move under category
-                                </MenuItem>
-                              </Show>
-                              <MenuItem onSelect={() => vm.startRename(node.category)}>
-                                <MenuItemIcon>
-                                  <PencilIcon />
-                                </MenuItemIcon>
-                                Rename
-                              </MenuItem>
-                              <MenuSeparator />
-                              <MenuItem
-                                class="text-(--finn-danger)"
-                                onSelect={() => vm.startDelete(node.category)}
-                              >
-                                <MenuItemIcon>
-                                  <TrashIcon />
-                                </MenuItemIcon>
-                                Delete
-                              </MenuItem>
-                            </Show>
-                          </MenuContent>
-                        </Menu>
-                      </div>
-                    </li>
-                    <For each={node.children}>
-                      {(child) => (
-                        <li class="flex items-center gap-3 bg-(--ui-background)/65 py-2.5 pe-4 ps-9">
-                          <span
-                            class={[
-                              'flex min-w-0 flex-1 items-center gap-1.5 text-sm',
-                              { 'opacity-60': child.hidden || node.category.hidden },
-                            ]}
-                          >
-                            <CornerDownRightIcon class="size-3.5 shrink-0 text-(--ui-muted-foreground)" />
-                            <span class="truncate font-medium">{child.name}</span>
-                            <Show when={!child.hidden && node.category.hidden}>
-                              <span class="text-xs text-(--ui-muted-foreground)">
-                                (parent hidden)
-                              </span>
-                            </Show>
-                          </span>
-                          <div class="flex shrink-0 items-center gap-2">
-                            <Label class="flex items-center gap-2 text-xs text-(--ui-muted-foreground)">
-                              <span class="hidden sm:inline">Show</span>
-                              <Switch
-                                aria-label={`Show ${child.name} in pickers`}
-                                checked={!child.hidden}
-                                disabled={vm.pending()}
-                                onCheckedChange={(shown) => void vm.setHidden(child, !shown)}
-                              >
-                                <SwitchThumb />
-                              </Switch>
-                            </Label>
-                            <Menu>
-                              <MenuTrigger
-                                aria-label={`Actions for ${child.name}`}
-                                disabled={vm.pending()}
-                                class="flex size-8 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                              >
-                                <MoreHorizontalIcon class="size-4" />
-                              </MenuTrigger>
-                              <MenuContent align="end">
-                                <MenuItem onSelect={() => vm.startMove(child)}>Move</MenuItem>
-                                <MenuItem onSelect={() => vm.startRename(child)}>
-                                  <MenuItemIcon>
-                                    <PencilIcon />
-                                  </MenuItemIcon>
-                                  Rename
-                                </MenuItem>
-                                <MenuSeparator />
-                                <MenuItem
-                                  class="text-(--finn-danger)"
-                                  onSelect={() => vm.startDelete(child)}
-                                >
-                                  <MenuItemIcon>
-                                    <TrashIcon />
-                                  </MenuItemIcon>
-                                  Delete
-                                </MenuItem>
-                              </MenuContent>
-                            </Menu>
-                          </div>
-                        </li>
-                      )}
-                    </For>
-                  </>
-                )}
-              </For>
-            </ul>
-            <form
-              class="flex items-start gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void vm.add(event.currentTarget, section.kind);
-              }}
-            >
-              <Field name="name" class="flex-1">
-                <Input
-                  required
-                  maxlength={50}
-                  aria-label={`New ${section.kind} category`}
-                  placeholder={`New ${section.kind} category`}
-                  class="h-9 rounded-full bg-(--ui-surface) px-4"
-                />
-                <FieldError match="valueMissing">Enter a name.</FieldError>
-              </Field>
-              <Button
-                type="submit"
-                data-variant="solid"
-                class="h-9 rounded-full px-4"
-                disabled={vm.pending()}
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 id={`${section.kind}-heading`} class="text-base font-semibold">
+                {section.title}
+              </h2>
+              <form
+                class="flex w-full items-start gap-2 sm:w-80"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void vm.add(event.currentTarget, section.kind);
+                }}
               >
-                <PlusIcon class="size-4" />
-                Add
-              </Button>
-            </form>
+                <Field name="name" class="flex-1">
+                  <Input
+                    required
+                    maxlength={50}
+                    aria-label={`New ${section.kind} category`}
+                    placeholder={`New ${section.kind} category`}
+                    class="h-9 rounded-full bg-(--ui-surface) px-4"
+                  />
+                  <FieldError match="valueMissing">Enter a name.</FieldError>
+                </Field>
+                <Button
+                  type="submit"
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
+                  disabled={vm.pending()}
+                >
+                  <PlusIcon class="size-4" />
+                  Add
+                </Button>
+              </form>
+            </div>
+            <Accordion
+              multiple
+              value={vm.openOfKind(section.kind)}
+              onValueChange={(next) => vm.setOpenOfKind(section.kind, next)}
+              class="grid max-w-none items-start gap-3 border-t-0 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              <For
+                each={buildCategoryTree(vm.ofKind(section.kind))}
+                keyed={(node) => node.category.id}
+              >
+                {(node) => <CategoryCard vm={vm} node={node()} />}
+              </For>
+            </Accordion>
           </section>
         )}
       </For>
