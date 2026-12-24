@@ -29,6 +29,13 @@
       "when": 1797505040357,
       "tag": "0003_harsh_gabe_jones",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798071108782,
+      "tag": "0004_category_tree",
+      "breakpoints": true
     }
   ]
 }

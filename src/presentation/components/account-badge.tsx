@@ -54,6 +54,7 @@ const presetLogos = new Map<string, string>([
   ['indodana', indodanaLogo],
 ]);
 
+// Tabler icons, like ./icons.tsx.
 export function AccountIconGlyph(props: { icon: AccountIcon; class?: string }) {
   return (
     <svg
@@ -68,39 +69,51 @@ export function AccountIconGlyph(props: { icon: AccountIcon; class?: string }) {
     >
       <Switch>
         <Match when={props.icon === 'bank'}>
-          <path d="M3 10 12 4l9 6" />
-          <path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8" />
-          <path d="M3 20h18" />
+          <path d="M3 21l18 0" />
+          <path d="M3 10l18 0" />
+          <path d="M5 6l7 -3l7 3" />
+          <path d="M4 10l0 11" />
+          <path d="M20 10l0 11" />
+          <path d="M8 14l0 3" />
+          <path d="M12 14l0 3" />
+          <path d="M16 14l0 3" />
         </Match>
         <Match when={props.icon === 'wallet'}>
-          <rect x="3" y="6" width="18" height="14" rx="2" />
-          <path d="M3 10h18" />
-          <circle cx="16.5" cy="15" r="1" />
+          <path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" />
+          <path d="M20 12v4h-4a2 2 0 0 1 0 -4h4" />
         </Match>
         <Match when={props.icon === 'cash'}>
-          <rect x="2" y="6" width="20" height="12" rx="2" />
-          <circle cx="12" cy="12" r="2.5" />
+          <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+          <path d="M3 8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -8" />
+          <path d="M18 12h.01" />
+          <path d="M6 12h.01" />
         </Match>
         <Match when={props.icon === 'card'}>
-          <rect x="2" y="5" width="20" height="14" rx="2" />
-          <path d="M2 10h20M6 15h4" />
+          <path d="M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8" />
+          <path d="M3 10l18 0" />
+          <path d="M7 15l.01 0" />
+          <path d="M11 15l2 0" />
         </Match>
         <Match when={props.icon === 'phone'}>
-          <rect x="6" y="2" width="12" height="20" rx="2" />
-          <path d="M11 18h2" />
+          <path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14" />
+          <path d="M11 4h2" />
+          <path d="M12 17v.01" />
         </Match>
         <Match when={props.icon === 'piggy-bank'}>
-          <path d="M5 11a7 6 0 0 1 13-2h2v4l-2 1v3h-3v-2H9v2H6v-3.5A6 6 0 0 1 5 11Z" />
-          <path d="M10 7h3" />
+          <path d="M15 11v.01" />
+          <path d="M16 3l0 3.803a6.019 6.019 0 0 1 2.658 3.197h1.341a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-1.342a6.008 6.008 0 0 1 -1.658 2.473v2.027a1.5 1.5 0 0 1 -3 0v-.583a6.04 6.04 0 0 1 -1 .083h-4a6.04 6.04 0 0 1 -1 -.083v.583a1.5 1.5 0 0 1 -3 0v-2l0 -.027a6 6 0 0 1 4 -10.473h2.5l4.5 -3" />
         </Match>
         <Match when={props.icon === 'briefcase'}>
-          <rect x="3" y="7" width="18" height="13" rx="2" />
-          <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18" />
+          <path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9" />
+          <path d="M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2" />
+          <path d="M12 12l0 .01" />
+          <path d="M3 13a20 20 0 0 0 18 0" />
         </Match>
         <Match when={props.icon === 'gift'}>
-          <rect x="3" y="8" width="18" height="4" rx="1" />
-          <path d="M5 12v8h14v-8M12 8v12" />
-          <path d="M12 8c-2-4-6-3-5 0M12 8c2-4 6-3 5 0" />
+          <path d="M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2" />
+          <path d="M12 8l0 13" />
+          <path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7" />
+          <path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5" />
         </Match>
       </Switch>
     </svg>

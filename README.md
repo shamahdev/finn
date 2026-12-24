@@ -43,7 +43,7 @@ A use case depends only on its ports. Tests provide in-memory Layers for them (s
 
 ## Personal keys
 
-A User creates a Personal key in Settings. Server functions accept it instead of a session, in an `x-api-key` header (or `Authorization: Bearer finn_...`). A read-only key works for GET server functions only; a read-write key works for all of them. Solid's server-function handler rejects a POST without same-origin proof, so a script that writes also sends `Origin: <Finn's URL>`. Keys are managed only from a signed-in session, and Finn stores only their hash.
+A User creates a Personal key in Settings. Server functions accept it instead of a session, in an `x-api-key` header (or `Authorization: Bearer finn_...`). A read-only key works for GET server functions only; a read-write key works for the rest, except the session-only ones below. Solid's server-function handler rejects a POST without same-origin proof, so a script that writes also sends `Origin: <Finn's URL>`. The server functions that manage keys and reset data need a signed-in session. Finn stores only the hash of each key.
 
 ## MCP server
 
@@ -104,7 +104,7 @@ Connect to my Finn personal finance tracker via MCP at https://<your-finn-host>/
 
 ### Connect an existing User
 
-Create a Personal key in Settings (`Read only` or `Read and write`), then add it to the `headers` block above as `x-api-key` (or `Authorization: Bearer finn_...`). A read-only key cannot call write tools. Authenticated tools cover Accounts, Categories, Transactions, Period summary, Subscriptions, Salaries, Debts, and Net worth.
+Create a Personal key in Settings (`Read only` or `Read and write`), then add it to the `headers` block above as `x-api-key` (or `Authorization: Bearer finn_...`). A read-only key cannot call write tools. Authenticated tools cover Accounts, Categories, Transactions, Period summary, Subscriptions, Salaries, Debts, Net worth, and Reset. `reset_data` deletes nothing on its first call: it returns the record counts and a confirmation phrase, which the agent sends back after the User agrees.
 
 Agents can load the repository skill at [`.agents/skills/finn/SKILL.md`](.agents/skills/finn/SKILL.md) for the full tool reference, unit rules, and sign-up steps.
 

@@ -274,6 +274,34 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
               }}
             >
               <ActionSheetTitle>Add subcategory under {parent.name}</ActionSheetTitle>
+              <Show when={vm.suggestions().length > 0}>
+                <div
+                  role="group"
+                  aria-labelledby="suggested-subcategories"
+                  class="flex flex-col gap-2"
+                >
+                  <span
+                    id="suggested-subcategories"
+                    class="text-xs font-medium text-(--ui-muted-foreground)"
+                  >
+                    Suggestions
+                  </span>
+                  <div class="flex flex-wrap gap-2">
+                    <For each={vm.suggestions()}>
+                      {(name) => (
+                        <Button
+                          class="h-8 rounded-full px-3 text-xs"
+                          disabled={vm.pending()}
+                          onClick={() => void vm.addSuggestion(name)}
+                        >
+                          <PlusIcon class="size-3.5" />
+                          {name}
+                        </Button>
+                      )}
+                    </For>
+                  </div>
+                </div>
+              </Show>
               <Field name="name">
                 <FieldLabel>Name</FieldLabel>
                 <Input required maxlength={50} placeholder="e.g. Coffee" />

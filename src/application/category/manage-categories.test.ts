@@ -236,9 +236,9 @@ describe('Categories', () => {
       expect(first.filter((c) => c.name === 'Food & Drinks')).toHaveLength(1);
       expect(first.filter((c) => c.name === 'Groceries')).toHaveLength(1);
       expect(first.find((c) => c.name === 'Groceries')?.system).toBe(false);
-      expect(first.some((c) => c.name === 'Freelance' && c.kind === 'income' && c.system)).toBe(
-        true,
-      );
+      expect(
+        first.some((c) => c.name === 'Freelance & Business' && c.kind === 'income' && c.system),
+      ).toBe(true);
     }).pipe(Effect.provide(repositories.layer));
   });
 });

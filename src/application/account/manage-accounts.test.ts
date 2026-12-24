@@ -136,7 +136,8 @@ describe('Accounts', () => {
         kind: 'expense',
         accountId: gopay.id,
         categoryId:
-          repositories.categories.find((c) => c.name === 'Bills')?.id ?? CategoryId.make(''),
+          repositories.categories.find((c) => c.name === 'Bills & Utilities')?.id ??
+          CategoryId.make(''),
         amount: 10_000,
         date: '2026-11-30',
         note: '',

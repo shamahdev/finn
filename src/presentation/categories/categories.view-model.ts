@@ -4,6 +4,7 @@ import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
 import type { CategoryKind } from '../../domain/category/category';
+import { suggestedSubcategories } from '../../domain/category/suggested-subcategories';
 import { createFormAction } from '../components/create-form-action';
 import { invalidateAppData } from '../components/invalidate-data';
 import {
@@ -74,6 +75,28 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
           setAddingUnder(null);
         }
         refresh(result, 'Subcategory added');
+      },
+    );
+  };
+
+  const suggestions = () => {
+    const parent = addingUnder();
+    return parent ? suggestedSubcategories(parent, categories()) : [];
+  };
+
+  // Waits for the refresh, so a suggestion is gone before it can be tapped twice.
+  const addSuggestion = (name: string) => {
+    const parent = addingUnder();
+    if (!parent) {
+      return;
+    }
+    return action.run(
+      () => createCategory({ data: { name, kind: parent.kind, parentId: parent.id } }),
+      async (result) => {
+        if (result.ok) {
+          toast.success(`${name} added`);
+          await invalidateAppData(router);
+        }
       },
     );
   };
@@ -189,6 +212,8 @@ export function createCategoriesViewModel(categories: Accessor<ReadonlyArray<Cat
     startAddSubcategory,
     cancelAddSubcategory,
     confirmAddSubcategory,
+    suggestions,
+    addSuggestion,
     moving,
     startMove,
     cancelMove,

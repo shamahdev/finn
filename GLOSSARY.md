@@ -14,6 +14,10 @@ _Avoid_: Account, member, customer
 A secret a **User** creates so an agent or script can act as them without signing in.
 _Avoid_: API key, token
 
+**Reset**:
+Deleting everything a **User** has recorded, which leaves them as they were right after signing up. Their sign-in details, passkeys and **Personal keys** stay.
+_Avoid_: Delete account, wipe
+
 ### Money
 
 **Account**:
@@ -61,6 +65,9 @@ _Avoid_: Child category, nested category
 
 **System category**:
 A top-level **Category** that Finn provides to every **User**. It cannot be renamed or deleted, only hidden, though a **User** may add custom **Subcategories** under it.
+
+**Suggested subcategory**:
+A **Subcategory** name that Finn offers under a **System category**, such as Fuel under Transport. It does not exist until the **User** adds it, and from then on it is an ordinary **Subcategory**.
 
 **Budget**:
 A spending limit on an expense **Category** or **Subcategory** for a **Period**, set in one currency and carrying forward to future **Periods** until changed or removed. It does not roll over unspent or overspent amounts between **Periods**.

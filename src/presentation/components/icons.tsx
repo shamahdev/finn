@@ -1,5 +1,7 @@
 import type { ParentProps } from 'solid-js';
 
+// Paths come from Tabler Icons 3.61.0 (https://tabler.io/icons), MIT License,
+// Copyright (c) 2020-2026 Paweł Kuna. They are inlined because Tabler's Solid package needs Solid 1.
 type IconProps = { class?: string };
 
 function SvgIcon(props: ParentProps<IconProps>) {
@@ -21,332 +23,332 @@ function SvgIcon(props: ParentProps<IconProps>) {
 
 export const HomeIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
-    <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <path d="M5 12l-2 0l9 -9l9 9l-2 0" />
+    <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+    <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
   </SvgIcon>
 );
 
 export const ArrowLeftRightIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M8 3 4 7l4 4" />
-    <path d="M4 7h16" />
-    <path d="m16 21 4-4-4-4" />
-    <path d="M20 17H4" />
+    <path d="M21 17l-18 0" />
+    <path d="M6 10l-3 -3l3 -3" />
+    <path d="M3 7l18 0" />
+    <path d="M18 20l3 -3l-3 -3" />
   </SvgIcon>
 );
 
 export const WalletCardsIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <rect width="18" height="18" x="3" y="3" rx="2" />
-    <path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2" />
-    <path d="M3 11h3c.8 0 1.6.3 2.1.9l1.1.9c1.6 1.6 4.1 1.6 5.7 0l1.1-.9c.5-.5 1.3-.9 2.1-.9H21" />
+    <path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" />
+    <path d="M20 12v4h-4a2 2 0 0 1 0 -4h4" />
   </SvgIcon>
 );
 
 export const RepeatIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="m17 2 4 4-4 4" />
-    <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
-    <path d="m7 22-4-4 4-4" />
-    <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+    <path d="M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3" />
+    <path d="M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3" />
   </SvgIcon>
 );
 
 export const BanknoteIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <rect width="20" height="12" x="2" y="6" rx="2" />
-    <circle cx="12" cy="12" r="2" />
-    <path d="M6 12h.01M18 12h.01" />
+    <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+    <path d="M3 8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -8" />
+    <path d="M18 12h.01" />
+    <path d="M6 12h.01" />
   </SvgIcon>
 );
 
 export const ReceiptTextIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-    <path d="M14 8H8" />
-    <path d="M16 12H8" />
-    <path d="M13 16H8" />
+    <path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2m4 -14h6m-6 4h6m-2 4h2" />
   </SvgIcon>
 );
 
 export const TagsIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z" />
-    <path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193" />
-    <circle cx="10.5" cy="6.5" r=".5" fill="currentColor" />
+    <path d="M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2" />
+    <path d="M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592" />
+    <path d="M7 10h-.01" />
   </SvgIcon>
 );
 
 export const SettingsIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-    <circle cx="12" cy="12" r="3" />
+    <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" />
+    <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
   </SvgIcon>
 );
 
 export const PlusIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M5 12h14" />
-    <path d="M12 5v14" />
+    <path d="M12 5l0 14" />
+    <path d="M5 12l14 0" />
   </SvgIcon>
 );
 
 export const SearchIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <circle cx="11" cy="11" r="8" />
-    <path d="m21 21-4.3-4.3" />
+    <path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
+    <path d="M21 21l-6 -6" />
   </SvgIcon>
 );
 
 export const ArrowRightIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M5 12h14" />
-    <path d="m12 5 7 7-7 7" />
+    <path d="M5 12l14 0" />
+    <path d="M13 18l6 -6" />
+    <path d="M13 6l6 6" />
   </SvgIcon>
 );
 
 export const PencilIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+    <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+    <path d="M13.5 6.5l4 4" />
   </SvgIcon>
 );
 
 export const TrashIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M3 6h18" />
-    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+    <path d="M4 7l16 0" />
+    <path d="M10 11l0 6" />
+    <path d="M14 11l0 6" />
+    <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" />
+    <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" />
   </SvgIcon>
 );
 
 export const SlidersHorizontalIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <line x1="21" x2="14" y1="4" y2="4" />
-    <line x1="10" x2="3" y1="4" y2="4" />
-    <line x1="21" x2="12" y1="12" y2="12" />
-    <line x1="8" x2="3" y1="12" y2="12" />
-    <line x1="21" x2="16" y1="20" y2="20" />
-    <line x1="12" x2="3" y1="20" y2="20" />
-    <line x1="14" x2="14" y1="2" y2="6" />
-    <line x1="8" x2="8" y1="10" y2="14" />
-    <line x1="16" x2="16" y1="18" y2="22" />
+    <path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+    <path d="M4 6l8 0" />
+    <path d="M16 6l4 0" />
+    <path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+    <path d="M4 12l2 0" />
+    <path d="M10 12l10 0" />
+    <path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+    <path d="M4 18l11 0" />
+    <path d="M19 18l1 0" />
   </SvgIcon>
 );
 
 export const RotateCcwIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-    <path d="M3 3v5h5" />
+    <path d="M3.06 13a9 9 0 1 0 .49 -4.087" />
+    <path d="M3 4.001v5h5" />
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
   </SvgIcon>
 );
 
 export const ChevronLeftIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="m15 18-6-6 6-6" />
+    <path d="M15 6l-6 6l6 6" />
   </SvgIcon>
 );
 
 export const ChevronRightIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="m9 18 6-6-6-6" />
+    <path d="M9 6l6 6l-6 6" />
   </SvgIcon>
 );
 
 export const LogOutIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-    <polyline points="16 17 21 12 16 7" />
-    <line x1="21" x2="9" y1="12" y2="12" />
+    <path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" />
+    <path d="M9 12h12l-3 -3" />
+    <path d="M18 15l3 -3" />
   </SvgIcon>
 );
 
 export const KeyRoundIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
-    <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+    <path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0" />
+    <path d="M15 9h.01" />
   </SvgIcon>
 );
 
 export const FingerprintIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
-    <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
-    <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
-    <path d="M2 12a10 10 0 0 1 18-6" />
-    <path d="M2 16h.01" />
-    <path d="M21.8 16c.2-2 .131-5.354 0-6" />
-    <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
-    <path d="M8.65 22c.21-.66.45-1.32.57-2" />
-    <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+    <path d="M18.9 7a8 8 0 0 1 1.1 5v1a6 6 0 0 0 .8 3" />
+    <path d="M8 11a4 4 0 0 1 8 0v1a10 10 0 0 0 2 6" />
+    <path d="M12 11v2a14 14 0 0 0 2.5 8" />
+    <path d="M8 15a18 18 0 0 0 1.8 6" />
+    <path d="M4.9 19a22 22 0 0 1 -.9 -7v-1a8 8 0 0 1 12 -6.95" />
   </SvgIcon>
 );
 
 export const CopyIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    <path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" />
+    <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" />
   </SvgIcon>
 );
 
 export const CheckIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M20 6 9 17l-5-5" />
+    <path d="M5 12l5 5l10 -10" />
   </SvgIcon>
 );
 
 export const LockIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    <path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" />
+    <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" />
+    <path d="M8 11v-4a4 4 0 1 1 8 0v4" />
   </SvgIcon>
 );
 
 export const CircleHelpIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-    <path d="M12 17h.01" />
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+    <path d="M12 16v.01" />
+    <path d="M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483" />
   </SvgIcon>
 );
 
 export const HandCoinsIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" />
-    <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" />
-    <path d="m2 16 6 6" />
-    <circle cx="16" cy="9" r="2.9" />
-    <circle cx="6" cy="5" r="3" />
+    <path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3" />
+    <path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" />
+    <path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598" />
+    <path d="M3 6v10c0 .888 .772 1.45 2 2" />
+    <path d="M3 11c0 .888 .772 1.45 2 2" />
   </SvgIcon>
 );
 
 export const MenuIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <line x1="4" x2="20" y1="12" y2="12" />
-    <line x1="4" x2="20" y1="6" y2="6" />
-    <line x1="4" x2="20" y1="18" y2="18" />
+    <path d="M4 6l16 0" />
+    <path d="M4 12l16 0" />
+    <path d="M4 18l16 0" />
   </SvgIcon>
 );
 
 export const XIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M18 6 6 18" />
-    <path d="m6 6 12 12" />
+    <path d="M18 6l-12 12" />
+    <path d="M6 6l12 12" />
   </SvgIcon>
 );
 
 export const ChevronDownIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="m6 9 6 6 6-6" />
+    <path d="M6 9l6 6l6 -6" />
   </SvgIcon>
 );
 
 export const CalendarIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M8 2v4" />
-    <path d="M16 2v4" />
-    <rect width="18" height="18" x="3" y="4" rx="2" />
-    <path d="M3 10h18" />
+    <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" />
+    <path d="M16 3v4" />
+    <path d="M8 3v4" />
+    <path d="M4 11h16" />
   </SvgIcon>
 );
 
 export const TargetIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <circle cx="12" cy="12" r="10" />
-    <circle cx="12" cy="12" r="6" />
-    <circle cx="12" cy="12" r="2" />
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" />
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
   </SvgIcon>
 );
 
 export const CornerDownRightIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <polyline points="15 10 20 15 15 20" />
-    <path d="M4 4v7a4 4 0 0 0 4 4h12" />
+    <path d="M6 6v6a3 3 0 0 0 3 3h10l-4 -4m0 8l4 -4" />
   </SvgIcon>
 );
 
 export const MoreHorizontalIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <circle cx="12" cy="12" r="1" fill="currentColor" />
-    <circle cx="19" cy="12" r="1" fill="currentColor" />
-    <circle cx="5" cy="12" r="1" fill="currentColor" />
+    <path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
   </SvgIcon>
 );
 
 export const ArrowUpRightIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M7 7h10v10" />
-    <path d="M7 17 17 7" />
+    <path d="M17 7l-10 10" />
+    <path d="M8 7l9 0l0 9" />
   </SvgIcon>
 );
 
 export const ArrowDownLeftIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M17 7 7 17" />
-    <path d="M17 17H7V7" />
+    <path d="M17 7l-10 10" />
+    <path d="M16 17l-9 0l0 -9" />
   </SvgIcon>
 );
 
 export const CheckCircleIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="m9 12 2 2 4-4" />
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M9 12l2 2l4 -4" />
   </SvgIcon>
 );
 
 export const AlertCircleIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <circle cx="12" cy="12" r="10" />
-    <line x1="12" x2="12" y1="8" y2="12" />
-    <line x1="12" x2="12.01" y1="16" y2="16" />
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+    <path d="M12 8v4" />
+    <path d="M12 16h.01" />
   </SvgIcon>
 );
 
 export const UserIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
+    <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
+    <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
   </SvgIcon>
 );
 
 export const ShieldIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+    <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
   </SvgIcon>
 );
 
 export const PauseIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <rect x="6" y="4" width="4" height="16" rx="1" />
-    <rect x="14" y="4" width="4" height="16" rx="1" />
+    <path d="M6 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12" />
+    <path d="M14 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12" />
   </SvgIcon>
 );
 
 export const PlayIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <polygon points="6 3 20 12 6 21 6 3" />
+    <path d="M7 4v16l13 -8l-13 -8" />
   </SvgIcon>
 );
 
 export const EyeIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-    <circle cx="12" cy="12" r="3" />
+    <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+    <path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" />
   </SvgIcon>
 );
 
 export const EyeOffIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
-    <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
-    <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
-    <path d="m2 2 20 20" />
+    <path d="M10.585 10.587a2 2 0 0 0 2.829 2.828" />
+    <path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87" />
+    <path d="M3 3l18 18" />
   </SvgIcon>
 );
 
+// Tabler has no contactless mark, so this is its wifi icon turned on its side.
 export const ContactlessIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
-    <path d="M8.5 16.5a5 5 0 0 1 0-9" />
-    <path d="M12 18.5a8.5 8.5 0 0 1 0-13" />
-    <path d="M15.5 20.5a12 12 0 0 1 0-17" />
+    <g transform="rotate(90 12 12)">
+      <path d="M12 18l.01 0" />
+      <path d="M9.172 15.172a4 4 0 0 1 5.656 0" />
+      <path d="M6.343 12.343a8 8 0 0 1 11.314 0" />
+      <path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0" />
+    </g>
   </SvgIcon>
 );

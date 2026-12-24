@@ -31,13 +31,14 @@ export const llmsTxt = (origin: string) => `# Finn
 
 ## Main MCP tools
 
-- **Accounts:** \`list_accounts\`, \`create_account\`
-- **Categories:** \`list_categories\`, \`create_category\`
+- **Accounts:** \`list_accounts\`, \`add_account\`
+- **Categories:** \`list_categories\`, \`add_category\`
 - **Transactions:** \`period_summary\`, \`record_transaction\`, \`edit_transaction\`, \`delete_transaction\`
 - **Budgets:** \`list_budgets\`, \`set_budget\`, \`remove_budget\`
-- **Subscriptions:** \`list_subscriptions\`, \`create_subscription\`
-- **Salaries:** \`list_salaries\`, \`create_salary\`
-- **Debts & net worth:** \`list_debts\`, \`create_debt\`, \`pay_installment\`, \`get_net_worth\`
+- **Subscriptions:** \`list_subscriptions\`, \`add_subscription\`
+- **Salaries:** \`list_salaries\`, \`add_salary\`
+- **Debts & net worth:** \`list_debts\`, \`add_debt\`, \`pay_installment\`, \`net_worth\`
+- **Reset:** \`reset_data\` deletes everything the user recorded. The first call only previews and returns a confirmation phrase; send it back after the user agrees.
 
 ## Conventions
 
