@@ -8,6 +8,7 @@ import { ExchangeRateRepository } from '../../application/exchange-rate/exchange
 import { SalaryRepository } from '../../application/salary/salary-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
+import { UserDataRepository } from '../../application/user/user-data-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
 import { AccountId } from '../../domain/account/account';
 import type { Account, NewAccount } from '../../domain/account/account';
@@ -37,6 +38,13 @@ const removeFrom = <T extends { id: string }>(items: Array<T>, removed: T) => {
     items.findIndex((item) => item.id === removed.id),
     1,
   );
+};
+
+const countOwnedBy = (rows: ReadonlyArray<{ userId: UserId }>, userId: UserId) =>
+  rows.filter((row) => row.userId === userId).length;
+
+const removeOwnedBy = <T extends { userId: UserId }>(items: Array<T>, userId: UserId) => {
+  items.splice(0, items.length, ...items.filter((item) => item.userId !== userId));
 };
 
 const emptyReads = () => ({
@@ -381,6 +389,34 @@ export const makeInMemoryRepositories = () => {
               installments: debt.installments.map((i) => (i.id === id ? { ...i, paidBy: by } : i)),
             };
           });
+        }),
+    }),
+    Layer.succeed(UserDataRepository, {
+      counts: (userId) =>
+        Effect.sync(() => {
+          return {
+            accounts: countOwnedBy(accounts, userId),
+            transactions: countOwnedBy(transactions, userId),
+            budgets: countOwnedBy(budgets, userId),
+            subscriptions: countOwnedBy(subscriptions, userId),
+            salaries: countOwnedBy(salaries, userId),
+            debts: countOwnedBy(debts, userId),
+            customCategories: countOwnedBy(
+              categories.filter((c) => !c.system),
+              userId,
+            ),
+          };
+        }),
+      clear: (userId) =>
+        Effect.sync(() => {
+          removeOwnedBy(debts, userId);
+          removeOwnedBy(transactions, userId);
+          removeOwnedBy(subscriptions, userId);
+          removeOwnedBy(salaries, userId);
+          removeOwnedBy(budgets, userId);
+          removeOwnedBy(accounts, userId);
+          settings.delete(userId);
+          removeOwnedBy(categories, userId);
         }),
     }),
     Layer.succeed(ExchangeRateRepository, {

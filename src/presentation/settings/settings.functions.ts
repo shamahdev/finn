@@ -5,6 +5,7 @@ import { Effect, Option, Schema } from 'effect';
 
 import { listCategories } from '../../application/category/manage-categories';
 import { latestExchangeRate } from '../../application/exchange-rate/exchange-rates';
+import { resetUserData } from '../../application/user/reset-user-data';
 import {
   getUserSettings,
   setBudgetWarningThreshold,
@@ -111,6 +112,13 @@ export const getAccountPage = createServerFn({ method: 'GET' }).handler(async ()
       };
     }),
   };
+});
+
+// Session only: a Personal key resets through MCP's reset_data, which asks for
+// confirmation first.
+export const resetData = createServerFn({ method: 'POST' }).handler(async () => {
+  const userId = await requireSessionUserId();
+  return runUseCase(resetUserData(userId));
 });
 
 export const updateDefaultCurrency = createServerFn({ method: 'POST' })

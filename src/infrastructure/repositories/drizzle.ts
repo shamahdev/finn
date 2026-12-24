@@ -1,4 +1,21 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from 'drizzle-orm';
+import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { Effect, Layer, Option, Schema } from 'effect';
 
 import { AccountRepository } from '../../application/account/account-repository';
@@ -9,6 +26,7 @@ import { ExchangeRateRepository } from '../../application/exchange-rate/exchange
 import { SalaryRepository } from '../../application/salary/salary-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
+import { UserDataRepository } from '../../application/user/user-data-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
 import {
   AccountColor,
@@ -44,6 +62,16 @@ import {
   userSettings,
 } from '../db/schema';
 
+const D1_MAX_VARIABLES = 100;
+
+// Splits rows so that each multi-row insert stays under D1's variable limit.
+const insertChunks = <T>(table: SQLiteTable, rows: ReadonlyArray<T>): Array<Array<T>> => {
+  const size = Math.floor(D1_MAX_VARIABLES / Object.keys(getTableColumns(table)).length);
+  return Array.from({ length: Math.ceil(rows.length / size) }, (_, index) =>
+    rows.slice(index * size, (index + 1) * size),
+  );
+};
+
 const toCategory = (row: typeof category.$inferSelect) => ({
   id: CategoryId.make(row.id),
   userId: UserId.make(row.userId),
@@ -58,15 +86,14 @@ export const DrizzleCategoryRepository = Layer.effect(CategoryRepository)(
   Effect.gen(function* () {
     const db = yield* Database;
     return {
-      addAll: (categories) =>
-        categories.length === 0
+      addAll: (categories) => {
+        const [first, ...rest] = insertChunks(category, categories).map((chunk) =>
+          db.insert(category).values(chunk).onConflictDoNothing(),
+        );
+        return first === undefined
           ? Effect.void
-          : Effect.promise(() =>
-              db
-                .insert(category)
-                .values([...categories])
-                .onConflictDoNothing(),
-            ).pipe(Effect.asVoid),
+          : Effect.promise(() => db.batch([first, ...rest])).pipe(Effect.asVoid);
+      },
       add: (added) =>
         Effect.promise(() => db.insert(category).values(added).returning()).pipe(
           Effect.map(([row]) => toCategory(row)),
@@ -651,13 +678,11 @@ export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
             .insert(debt)
             .values({ ...added, id })
             .returning();
-          if (installments.length === 0) {
-            const [row] = await insertDebt;
-            return row;
-          }
           const [[row]] = await db.batch([
             insertDebt,
-            db.insert(installment).values(installments.map((i) => ({ ...i, debtId: id }))),
+            ...insertChunks(installment, installments).map((chunk) =>
+              db.insert(installment).values(chunk.map((i) => ({ ...i, debtId: id }))),
+            ),
           ]);
           return row;
         }).pipe(
@@ -689,6 +714,65 @@ export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
   }),
 );
 
+const customCategoriesOf = (userId: UserId) =>
+  and(eq(category.userId, userId), eq(category.system, false));
+
+// Deletes run child first: a Subscription blocks deleting its Category, and a
+// Category blocks deleting its parent. D1 runs a batch as one transaction.
+export const DrizzleUserDataRepository = Layer.effect(UserDataRepository)(
+  Effect.gen(function* () {
+    const db = yield* Database;
+    return {
+      counts: (userId) =>
+        Effect.promise(async () => {
+          const [
+            accounts,
+            transactions,
+            budgets,
+            subscriptions,
+            salaries,
+            debts,
+            customCategories,
+          ] = await db.batch([
+            db.select({ n: count() }).from(account).where(eq(account.userId, userId)),
+            db.select({ n: count() }).from(transaction).where(eq(transaction.userId, userId)),
+            db.select({ n: count() }).from(budget).where(eq(budget.userId, userId)),
+            db.select({ n: count() }).from(subscription).where(eq(subscription.userId, userId)),
+            db.select({ n: count() }).from(salary).where(eq(salary.userId, userId)),
+            db.select({ n: count() }).from(debt).where(eq(debt.userId, userId)),
+            db.select({ n: count() }).from(category).where(customCategoriesOf(userId)),
+          ]);
+          return {
+            accounts: accounts[0].n,
+            transactions: transactions[0].n,
+            budgets: budgets[0].n,
+            subscriptions: subscriptions[0].n,
+            salaries: salaries[0].n,
+            debts: debts[0].n,
+            customCategories: customCategories[0].n,
+          };
+        }),
+      clear: (userId) => {
+        return Effect.promise(() =>
+          db.batch([
+            db.delete(debt).where(eq(debt.userId, userId)),
+            db.delete(transaction).where(eq(transaction.userId, userId)),
+            db.delete(subscription).where(eq(subscription.userId, userId)),
+            db.delete(salary).where(eq(salary.userId, userId)),
+            db.delete(budget).where(eq(budget.userId, userId)),
+            db.delete(account).where(eq(account.userId, userId)),
+            db
+              .delete(category)
+              .where(and(eq(category.userId, userId), isNotNull(category.parentId))),
+            db.delete(category).where(eq(category.userId, userId)),
+            db.delete(userSettings).where(eq(userSettings.userId, userId)),
+          ]),
+        ).pipe(Effect.asVoid);
+      },
+    };
+  }),
+);
+
 export const DrizzleRepositories = (db: typeof Database.Service) =>
   Layer.mergeAll(
     DrizzleCategoryRepository,
@@ -700,4 +784,5 @@ export const DrizzleRepositories = (db: typeof Database.Service) =>
     DrizzleSubscriptionRepository,
     DrizzleSalaryRepository,
     DrizzleDebtRepository,
+    DrizzleUserDataRepository,
   ).pipe(Layer.provide(Layer.succeed(Database, db)));

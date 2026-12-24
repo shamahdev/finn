@@ -14,6 +14,10 @@ _Avoid_: Account, member, customer
 A secret a **User** creates so an agent or script can act as them without signing in.
 _Avoid_: API key, token
 
+**Reset**:
+Deleting everything a **User** has recorded, which leaves them as they were right after signing up. Their sign-in details, passkeys and **Personal keys** stay.
+_Avoid_: Delete account, wipe
+
 ### Money
 
 **Account**:

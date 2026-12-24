@@ -33,6 +33,7 @@ describe('Agent discovery', () => {
     expect(body).toContain('x-api-key');
     expect(body).toContain('edit_transaction');
     expect(body).toContain('delete_transaction');
+    expect(body).toContain('reset_data');
   });
 
   it('ignores non-discovery paths and POST requests', () => {

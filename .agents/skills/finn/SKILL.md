@@ -114,3 +114,6 @@ Notes on Personal keys:
   - `lenderPreset`: `kta`, `spaylater`, `gopaylater`, `kredivo`, `akulaku`, `atome`, `indodana`, `person`.
   - `monthlyRatePercent` is flat interest per month. `tenor` is 1 to 120 months; `dueDay` is 1 to 31.
 - `pay_installment` (`installmentId`, `accountId`, `date?`): Marks an Installment paid by recording an Expense in `Debt Payment`.
+- `reset_data` (`confirmation?`): Permanently deletes everything the User recorded and restores default preferences. Sign-in details and Personal keys stay.
+  - Call it without `confirmation` first. It deletes nothing and returns `willDelete` counts and a `confirmation` phrase.
+  - Show the User the counts and say that a reset cannot be undone. Send the phrase back only after they explicitly agree. If the record count changed in between, Finn asks again.

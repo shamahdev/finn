@@ -30,6 +30,7 @@ import { AgentConnectionSection } from '../../presentation/settings/agent-connec
 import { CategoriesSection } from '../../presentation/settings/categories-section';
 import { PasskeysSection } from '../../presentation/settings/passkeys-section';
 import { PersonalKeysSection } from '../../presentation/settings/personal-keys-section';
+import { ResetDataSection } from '../../presentation/settings/reset-data-section';
 import { getAccountPage } from '../../presentation/settings/settings.functions';
 import { createSettingsViewModel } from '../../presentation/settings/settings.view-model';
 
@@ -209,20 +210,24 @@ function Settings() {
                       label="Budget warning threshold"
                       help="Budgets switch to Near limit once spending reaches this percentage of the limit (1 to 100)."
                     />
-                    <NumberInput
-                      name="budgetWarningThreshold"
-                      min={1}
-                      max={100}
-                      step={1}
-                      defaultValue={settings().budgetWarningThreshold}
-                    >
-                      <NumberInputGroup class="w-full">
-                        <NumberInputControl
-                          aria-label="Budget warning threshold percent"
-                          class="w-full"
-                        />
-                      </NumberInputGroup>
-                    </NumberInput>
+                    <Show when={settings().budgetWarningThreshold} keyed>
+                      {(threshold) => (
+                        <NumberInput
+                          name="budgetWarningThreshold"
+                          min={1}
+                          max={100}
+                          step={1}
+                          defaultValue={threshold}
+                        >
+                          <NumberInputGroup class="w-full">
+                            <NumberInputControl
+                              aria-label="Budget warning threshold percent"
+                              class="w-full"
+                            />
+                          </NumberInputGroup>
+                        </NumberInput>
+                      )}
+                    </Show>
                   </Field>
                   <Button
                     type="submit"
@@ -271,6 +276,8 @@ function Settings() {
                 )}
               </Show>
             </section>
+
+            <ResetDataSection />
           </div>
         </TabsPanel>
 

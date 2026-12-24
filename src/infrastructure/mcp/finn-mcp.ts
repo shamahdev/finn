@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/server';
+import type { ToolAnnotations } from '@modelcontextprotocol/server';
 import { createMcpHandler } from 'agents/mcp/server';
 import { env } from 'cloudflare:workers';
 import { Effect } from 'effect';
@@ -33,6 +34,7 @@ import type { AppServices } from '../../presentation/server/run-use-case';
 import { runUseCase } from '../../presentation/server/run-use-case';
 import { createAuth } from '../auth/auth';
 import { describeAuthError } from '../auth/auth-errors';
+import { resetMcpData } from './reset-tool';
 import { deleteMcpTransaction, editMcpTransaction } from './transaction-tools';
 
 type Access = 'read' | 'write';
@@ -89,9 +91,10 @@ const createFinnMcpServer = (caller: Caller) => {
           { readonly _tag: string; readonly message: string },
           AppServices
         >,
+    annotations?: ToolAnnotations,
   ) => {
     const inputSchema = z.object(shape);
-    server.registerTool(name, { description, inputSchema }, async (input) => {
+    server.registerTool(name, { description, inputSchema, annotations }, async (input) => {
       const who = caller.identity;
       if ('error' in who) {
         return failure(who.error);
@@ -619,6 +622,21 @@ const createFinnMcpServer = (caller: Caller) => {
   authed('net_worth', 'Account Balances minus Remaining debt, in rupiah.', 'read', {}, (userId) =>
     netWorth(userId),
   );
+
+  authed(
+    'reset_data',
+    'Permanently deletes everything the User has recorded: Accounts, Transactions, Budgets, Subscriptions, Salaries, Debts and custom Categories, and restores default preferences. Sign-in details and Personal keys stay. Call it without confirmation first: it deletes nothing and returns what would be deleted plus a confirmation phrase. Show that to the User and pass the phrase back only after they explicitly agree.',
+    'write',
+    {
+      confirmation: z
+        .string()
+        .optional()
+        .describe('The exact phrase from the preview. Send it only after the User agrees.'),
+    },
+    (userId, input) => resetMcpData(userId, input.confirmation),
+    { destructiveHint: true },
+  );
+
   return server;
 };
 
