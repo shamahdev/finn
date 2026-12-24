@@ -9,7 +9,13 @@ import { z } from 'zod';
 import { addAccount, listAccounts } from '../../application/account/manage-accounts';
 import { budgetPeriodView, removeBudget, setBudget } from '../../application/budget/manage-budgets';
 import { addCategory, listCategories } from '../../application/category/manage-categories';
-import { addDebt, debtsView, netWorth, payInstallment } from '../../application/debt/manage-debts';
+import {
+  addDebt,
+  debtsView,
+  deleteDebt,
+  netWorth,
+  payInstallment,
+} from '../../application/debt/manage-debts';
 import { addSalary, listSalaries } from '../../application/salary/manage-salaries';
 import {
   addSubscription,
@@ -24,7 +30,7 @@ import {
   isAccountPresetId,
 } from '../../domain/account/account-presets';
 import { CategoryId } from '../../domain/category/category';
-import { InstallmentId } from '../../domain/debt/debt';
+import { DebtId, InstallmentId } from '../../domain/debt/debt';
 import { lenderPresets } from '../../domain/debt/debt-terms';
 import { currencies, toMinorUnits } from '../../domain/money/amounts';
 import { todayIn } from '../../domain/period/period';
@@ -617,6 +623,15 @@ const createFinnMcpServer = (caller: Caller) => {
         accountId: AccountId.make(input.accountId),
         date: input.date ?? today(),
       }),
+  );
+
+  authed(
+    'delete_debt',
+    'Permanently deletes a Debt and its Installments, paid or not. Payments and the disbursement stay as Transactions. Confirm with the User first.',
+    'write',
+    { id: z.string().min(1).describe('Debt ID from list_debts.') },
+    (userId, input) => deleteDebt(userId, DebtId.make(input.id)).pipe(Effect.as({ deleted: true })),
+    { destructiveHint: true },
   );
 
   authed('net_worth', 'Account Balances minus Remaining debt, in rupiah.', 'read', {}, (userId) =>

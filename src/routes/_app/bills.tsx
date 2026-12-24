@@ -8,6 +8,7 @@ import type { BillItem, BillStatus, CurrencyTotal } from '../../domain/bills/bil
 import { formatMoney } from '../../domain/money/amounts';
 import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { getBillsPage } from '../../presentation/bills/bills.functions';
+import { DebtsTab } from '../../presentation/bills/debts-tab';
 import { SalariesTab } from '../../presentation/bills/salaries-tab';
 import { SubscriptionsTab } from '../../presentation/bills/subscriptions-tab';
 import { HelpTooltip } from '../../presentation/components/help-tooltip';
@@ -20,10 +21,11 @@ import {
 } from '../../presentation/components/icons';
 import { usePrivacy } from '../../presentation/components/privacy-context';
 import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
+import { createDebtsViewModel } from '../../presentation/debts/debts.view-model';
 import { createSalariesViewModel } from '../../presentation/salaries/salaries.view-model';
 import { createSubscriptionsViewModel } from '../../presentation/subscriptions/subscriptions.view-model';
 
-type BillsTab = 'calendar' | 'subscriptions' | 'salaries';
+type BillsTab = 'calendar' | 'subscriptions' | 'debts' | 'salaries';
 
 type BillsSearch = {
   tab?: BillsTab;
@@ -32,7 +34,10 @@ type BillsSearch = {
 };
 
 function parseBillsTab(value: unknown): BillsTab | undefined {
-  return value === 'calendar' || value === 'subscriptions' || value === 'salaries'
+  return value === 'calendar' ||
+    value === 'subscriptions' ||
+    value === 'debts' ||
+    value === 'salaries'
     ? value
     : undefined;
 }
@@ -73,6 +78,21 @@ const shortDate = (date: string) =>
     timeZone: 'UTC',
   });
 
+const tabHelp: Partial<Record<BillsTab, { label: string; text: string }>> = {
+  subscriptions: {
+    label: 'About subscriptions',
+    text: 'Recorded as an Expense on each due date at midnight in Jakarta.',
+  },
+  debts: {
+    label: 'About debts',
+    text: 'Installments are not posted automatically. Paying one records an Expense in Debt Payment.',
+  },
+  salaries: {
+    label: 'About salaries',
+    text: 'Recorded as an Income in Salary on each Payday at midnight in Jakarta.',
+  },
+};
+
 const statusBadge = (status: BillStatus) => {
   switch (status) {
     case 'paid':
@@ -99,7 +119,7 @@ const dotClass = (status: BillStatus) => {
   }
 };
 
-function BillRow(props: { bill: BillItem; onOpenSubscriptions: () => void }) {
+function BillRow(props: { bill: BillItem; onManage: () => void }) {
   const privacy = usePrivacy();
   const badge = () => statusBadge(props.bill.status);
 
@@ -118,16 +138,14 @@ function BillRow(props: { bill: BillItem; onOpenSubscriptions: () => void }) {
         <span class="text-sm font-semibold tabular-nums">
           {privacy.money(props.bill.amount, props.bill.currency)}
         </span>
-        <Show when={props.bill.kind === 'subscription'}>
-          <button
-            type="button"
-            aria-label={`Manage ${props.bill.title}`}
-            onClick={() => props.onOpenSubscriptions()}
-            class="inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-          >
-            <ArrowRightIcon class="size-4" />
-          </button>
-        </Show>
+        <button
+          type="button"
+          aria-label={`Manage ${props.bill.title}`}
+          onClick={() => props.onManage()}
+          class="inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+        >
+          <ArrowRightIcon class="size-4" />
+        </button>
       </div>
     </li>
   );
@@ -147,6 +165,7 @@ function BillsPage() {
   const [overdueOnly, setOverdueOnly] = createSignal(false);
 
   const subscriptionsVm = createSubscriptionsViewModel(() => data().subscriptions);
+  const debtsVm = createDebtsViewModel(() => data().debts);
   const salariesVm = createSalariesViewModel(() => data().salaries);
 
   createEffect(
@@ -165,6 +184,9 @@ function BillsPage() {
       }
       if (tab === 'subscriptions') {
         subscriptionsVm.openNew();
+        void navigate({ search: (prev) => ({ ...prev, new: undefined }), replace: true });
+      } else if (tab === 'debts') {
+        debtsVm.openAdd();
         void navigate({ search: (prev) => ({ ...prev, new: undefined }), replace: true });
       } else if (tab === 'salaries') {
         salariesVm.openNew();
@@ -185,7 +207,19 @@ function BillsPage() {
     return list;
   });
 
-  const openSubscriptionFromCalendar = (bill: BillItem) => {
+  const listHeading = () => {
+    if (overdueOnly()) {
+      return `Overdue bills in ${calendar().label}`;
+    }
+    const picked = selectedDate();
+    return picked ? `Bills on ${shortDate(picked)}` : `All bills in ${calendar().label}`;
+  };
+
+  const manageFromCalendar = (bill: BillItem) => {
+    if (bill.kind === 'installment') {
+      void navigate({ search: (prev) => ({ ...prev, tab: 'debts' }), replace: true });
+      return;
+    }
     const match = data().subscriptions.subscriptions.find((sub) => sub.name === bill.title);
     void navigate({
       search: (prev) => ({ ...prev, tab: 'subscriptions' }),
@@ -202,6 +236,8 @@ function BillsPage() {
         return `Upcoming bills and due dates for ${calendar().label}.`;
       case 'subscriptions':
         return 'Recurring expenses posted automatically on each due date.';
+      case 'debts':
+        return 'Loans, paylater plans, and the Installments left on each.';
       case 'salaries':
         return 'Scheduled take-home pay posted automatically on each Payday.';
     }
@@ -212,14 +248,8 @@ function BillsPage() {
       <PageHeader
         title="Bills & recurring"
         badge={
-          <Show when={activeTab() !== 'calendar'}>
-            <HelpTooltip
-              label={activeTab() === 'subscriptions' ? 'About subscriptions' : 'About salaries'}
-            >
-              {activeTab() === 'subscriptions'
-                ? 'Recorded as an Expense on each due date at midnight in Jakarta.'
-                : 'Recorded as an Income in Salary on each Payday at midnight in Jakarta.'}
-            </HelpTooltip>
+          <Show when={tabHelp[activeTab()]}>
+            {(help) => <HelpTooltip label={help().label}>{help().text}</HelpTooltip>}
           </Show>
         }
         subtitle={subtitle()}
@@ -288,6 +318,16 @@ function BillsPage() {
                 Add subscription
               </Button>
             </Match>
+            <Match when={activeTab() === 'debts'}>
+              <Button
+                data-variant="solid"
+                onClick={() => debtsVm.openAdd()}
+                class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
+              >
+                <PlusIcon class="size-4" />
+                Add debt
+              </Button>
+            </Match>
             <Match when={activeTab() === 'salaries'}>
               <Button
                 data-variant="solid"
@@ -323,6 +363,7 @@ function BillsPage() {
           <TabsTab value="subscriptions">
             Subscriptions ({data().subscriptions.subscriptions.length})
           </TabsTab>
+          <TabsTab value="debts">Debts ({data().debts.view.debts.length})</TabsTab>
           <TabsTab value="salaries">Salaries ({data().salaries.salaries.length})</TabsTab>
         </TabsList>
 
@@ -474,11 +515,7 @@ function BillsPage() {
             <section aria-labelledby="bills-list-heading" class="flex flex-col gap-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="bills-list-heading" class="text-base font-semibold">
-                  {overdueOnly()
-                    ? `Overdue bills in ${calendar().label}`
-                    : selectedDate()
-                      ? `Bills on ${shortDate(selectedDate() ?? '')}`
-                      : `All bills in ${calendar().label}`}
+                  {listHeading()}
                 </h2>
                 <Show when={selectedDate() !== null || overdueOnly()}>
                   <Button
@@ -534,12 +571,7 @@ function BillsPage() {
               >
                 <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
                   <For each={visibleBills()}>
-                    {(bill) => (
-                      <BillRow
-                        bill={bill}
-                        onOpenSubscriptions={() => openSubscriptionFromCalendar(bill)}
-                      />
-                    )}
+                    {(bill) => <BillRow bill={bill} onManage={() => manageFromCalendar(bill)} />}
                   </For>
                 </ul>
               </Show>
@@ -549,6 +581,10 @@ function BillsPage() {
 
         <TabsPanel value="subscriptions" class="pt-6">
           <SubscriptionsTab page={() => data().subscriptions} vm={subscriptionsVm} />
+        </TabsPanel>
+
+        <TabsPanel value="debts" class="pt-6">
+          <DebtsTab page={() => data().debts} vm={debtsVm} />
         </TabsPanel>
 
         <TabsPanel value="salaries" class="pt-6">

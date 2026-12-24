@@ -23,6 +23,7 @@ import {
   BanknoteIcon,
   CalendarIcon,
   EyeOffIcon,
+  HandCoinsIcon,
   HomeIcon,
   RepeatIcon,
   SearchIcon,
@@ -94,6 +95,13 @@ const quickActions: ReadonlyArray<CommandEntry> = [
     run: ({ actions }) => actions.openAddSalary(),
   },
   {
+    value: 'new-debt',
+    label: 'Add debt',
+    keywords: ['create', 'loan', 'paylater', 'installment', 'debt'],
+    icon: HandCoinsIcon,
+    run: ({ navigate }) => navigate({ to: '/bills', search: { tab: 'debts', new: '1' } }),
+  },
+  {
     value: 'toggle-privacy',
     label: 'Hide or show numbers',
     keywords: ['privacy', 'hide', 'mask', 'numbers', 'balances', 'show'],
@@ -142,6 +150,13 @@ const navActions: ReadonlyArray<CommandEntry> = [
     keys: ['G', 'U'],
     icon: RepeatIcon,
     run: ({ navigate }) => navigate({ to: '/bills', search: { tab: 'subscriptions' } }),
+  },
+  {
+    value: 'go-debts',
+    label: 'Debts',
+    keywords: ['loans', 'paylater', 'installments', 'owe', 'lender'],
+    icon: HandCoinsIcon,
+    run: ({ navigate }) => navigate({ to: '/bills', search: { tab: 'debts' } }),
   },
   {
     value: 'go-salaries',

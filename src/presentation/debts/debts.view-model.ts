@@ -7,13 +7,14 @@ import { isAccountColor, isAccountIcon } from '../../domain/account/account-pres
 import { installmentAmount, lenderPreset } from '../../domain/debt/debt-terms';
 import type { LenderPreset } from '../../domain/debt/debt-terms';
 import type { Currency } from '../../domain/money/amounts';
+import type { getBillsPage } from '../bills/bills.functions';
 import { createFormAction } from '../components/create-form-action';
+import { invalidateAppData } from '../components/invalidate-data';
 import { readMinorUnits } from '../components/money-input';
 import { createDebt, payDebtInstallment, removeDebt } from './debts.functions';
-import type { getDebtsPage } from './debts.functions';
 
-type Page = Awaited<ReturnType<typeof getDebtsPage>>;
-export type DebtView = Page['view']['debts'][number];
+export type DebtsPageData = Awaited<ReturnType<typeof getBillsPage>>['debts'];
+export type DebtView = DebtsPageData['view']['debts'][number];
 export type InstallmentView = DebtView['installments'][number];
 type FeeKind = 'percent' | 'fixed';
 export type DebtEntryMode = 'monthly' | 'terms';
@@ -32,7 +33,7 @@ const custom: LenderPreset = {
 const percentToBasisPoints = (value: FormDataEntryValue | null) =>
   Math.round(Number(value || 0) * 100);
 
-export function createDebtsViewModel(page: Accessor<Page>) {
+export function createDebtsViewModel(page: Accessor<DebtsPageData>) {
   const router = useRouter();
   const action = createFormAction();
   const [adding, setAdding] = createSignal(false);
@@ -94,6 +95,7 @@ export function createDebtsViewModel(page: Accessor<Page>) {
   }));
 
   const openAdd = () => {
+    action.clear();
     setEntryMode('monthly');
     setCurrency('IDR');
     setPrincipal(null);
@@ -107,7 +109,7 @@ export function createDebtsViewModel(page: Accessor<Page>) {
       setPaying(null);
       setDeleting(null);
       toast.success(message);
-      await router.invalidate();
+      await invalidateAppData(router);
     }
   };
 
@@ -212,11 +214,17 @@ export function createDebtsViewModel(page: Accessor<Page>) {
     installmentDefault,
     save,
     paying,
-    openPay: (debt: DebtView, installment: InstallmentView) => setPaying({ debt, installment }),
+    openPay: (debt: DebtView, installment: InstallmentView) => {
+      action.clear();
+      setPaying({ debt, installment });
+    },
     closePay: () => setPaying(null),
     pay,
     deleting,
-    openDelete: (debt: DebtView) => setDeleting(debt),
+    openDelete: (debt: DebtView) => {
+      action.clear();
+      setDeleting(debt);
+    },
     closeDelete: () => setDeleting(null),
     confirmDelete,
   };

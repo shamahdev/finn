@@ -59,5 +59,10 @@ export const getBillsPage = createServerFn({ method: 'GET' })
         accounts,
         today,
       },
+      debts: {
+        view: debts,
+        accounts,
+        today,
+      },
     };
   });
