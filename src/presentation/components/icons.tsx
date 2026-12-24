@@ -240,6 +240,20 @@ export const ChevronDownIcon = (props: IconProps) => (
   </SvgIcon>
 );
 
+export const ChevronsDownIcon = (props: IconProps) => (
+  <SvgIcon class={props.class}>
+    <path d="M7 7l5 5l5 -5" />
+    <path d="M7 13l5 5l5 -5" />
+  </SvgIcon>
+);
+
+export const ChevronsUpIcon = (props: IconProps) => (
+  <SvgIcon class={props.class}>
+    <path d="M7 11l5 -5l5 5" />
+    <path d="M7 17l5 -5l5 5" />
+  </SvgIcon>
+);
+
 export const CalendarIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
     <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" />

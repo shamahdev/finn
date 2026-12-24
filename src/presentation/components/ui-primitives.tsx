@@ -26,6 +26,8 @@ export function StatusPill(props: ParentProps<{ tone?: PillTone; class?: string 
   );
 }
 
+// Each slot is read once: reading it again would create its elements twice and
+// break hydration.
 export function PageHeader(props: {
   title: string;
   subtitle?: string;
@@ -36,11 +38,11 @@ export function PageHeader(props: {
   return (
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex min-w-0 items-center gap-3">
-        <Show when={props.leading}>{props.leading}</Show>
+        <Show when={props.leading}>{(leading) => <>{leading()}</>}</Show>
         <div class="flex min-w-0 flex-col gap-1">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-2xl font-semibold tracking-tight">{props.title}</h1>
-            <Show when={props.badge}>{props.badge}</Show>
+            <Show when={props.badge}>{(badge) => <>{badge()}</>}</Show>
           </div>
           <Show when={props.subtitle}>
             <p class="text-sm text-(--ui-muted-foreground)">{props.subtitle}</p>
@@ -48,9 +50,11 @@ export function PageHeader(props: {
         </div>
       </div>
       <Show when={props.actions}>
-        <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-          {props.actions}
-        </div>
+        {(actions) => (
+          <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+            {actions()}
+          </div>
+        )}
       </Show>
     </div>
   );
@@ -75,7 +79,9 @@ export function EmptyState(props: {
         <p class="text-sm text-(--ui-muted-foreground)">{props.description}</p>
       </div>
       <Show when={props.action}>
-        <div class="mt-1 flex flex-wrap items-center justify-center gap-2">{props.action}</div>
+        {(action) => (
+          <div class="mt-1 flex flex-wrap items-center justify-center gap-2">{action()}</div>
+        )}
       </Show>
     </div>
   );

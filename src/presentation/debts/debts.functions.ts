@@ -1,23 +1,13 @@
 import { createServerFn } from '@tanstack/solid-start';
 import { Effect, Schema } from 'effect';
 
-import { listAccounts } from '../../application/account/manage-accounts';
-import { ensureExchangeRate } from '../../application/exchange-rate/exchange-rates';
-import {
-  addDebt,
-  debtsView,
-  deleteDebt,
-  payInstallment,
-} from '../../application/debt/manage-debts';
+import { addDebt, deleteDebt, payInstallment } from '../../application/debt/manage-debts';
 import { AccountColor, AccountIcon, AccountId } from '../../domain/account/account';
 import { DebtId, Fee, InstallmentId } from '../../domain/debt/debt';
 import { IsoDate } from '../../domain/exchange-rate/exchange-rate';
 import { Currency, MinorUnits } from '../../domain/money/money';
-import { todayIn } from '../../domain/period/period';
 import { requireUserId } from '../server/current-user';
-import { runQuery, runUseCase } from '../server/run-use-case';
-
-const timeZone = 'Asia/Jakarta';
+import { runUseCase } from '../server/run-use-case';
 
 const DebtInput = Schema.Struct({
   lender: Schema.Union([
@@ -41,19 +31,6 @@ const PayInput = Schema.Struct({
   date: IsoDate,
 });
 const IdInput = Schema.Struct({ id: DebtId });
-
-export const getDebtsPage = createServerFn({ method: 'GET' }).handler(async () => {
-  const userId = await requireUserId('read');
-  const today = todayIn(timeZone);
-  const page = await runQuery(
-    ensureExchangeRate().pipe(
-      Effect.andThen(() =>
-        Effect.all({ view: debtsView(userId, today), accounts: listAccounts(userId) }),
-      ),
-    ),
-  );
-  return { ...page, today };
-});
 
 export const createDebt = createServerFn({ method: 'POST' })
   .validator((input: typeof DebtInput.Encoded) => Schema.decodeUnknownSync(DebtInput)(input))

@@ -37,7 +37,7 @@ export const llmsTxt = (origin: string) => `# Finn
 - **Budgets:** \`list_budgets\`, \`set_budget\`, \`remove_budget\`
 - **Subscriptions:** \`list_subscriptions\`, \`add_subscription\`
 - **Salaries:** \`list_salaries\`, \`add_salary\`
-- **Debts & net worth:** \`list_debts\`, \`add_debt\`, \`pay_installment\`, \`net_worth\`
+- **Debts & net worth:** \`list_debts\`, \`add_debt\`, \`pay_installment\`, \`delete_debt\`, \`net_worth\`
 - **Reset:** \`reset_data\` deletes everything the user recorded. The first call only previews and returns a confirmation phrase; send it back after the user agrees.
 
 ## Conventions

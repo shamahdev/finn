@@ -9,7 +9,7 @@ import { addAccount, listAccounts } from '../account/manage-accounts';
 import { addSalary } from '../salary/manage-salaries';
 import { deleteTransaction } from '../transaction/manage-transactions';
 import { setUpNewUser } from '../user/set-up-new-user';
-import { addDebt, debtsView, netWorth, payInstallment } from './manage-debts';
+import { addDebt, debtsView, deleteDebt, netWorth, payInstallment } from './manage-debts';
 import type { DebtInput } from './manage-debts';
 
 const userId = UserId.make('user-1');
@@ -129,6 +129,27 @@ describe('Debts', () => {
       expect((yield* listAccounts(userId)).find((a) => a.id === bca.id)?.balance).toBe(12_970_000);
       // BCA 12.970.000 + US$100 × 16.000 − Remaining debt 3.265.500.
       expect(yield* netWorth(userId)).toBe(12_970_000 + 1_600_000 - 3_265_500);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('deletes a Debt but keeps its payment, and only for its own User', () => {
+    const { repositories, start } = setUp();
+    return Effect.gen(function* () {
+      const { bca, debt } = yield* start;
+      const created = yield* addDebt(userId, debt({}));
+      yield* payInstallment(userId, {
+        installmentId: created.installments[0]?.id ?? InstallmentId.make(''),
+        accountId: bca.id,
+        date: '2027-02-05',
+      });
+
+      const refused = yield* Effect.flip(deleteDebt(UserId.make('user-2'), created.id));
+      expect(refused._tag).toBe('DebtNotFound');
+      expect((yield* debtsView(userId, '2027-02-06')).debts).toHaveLength(1);
+
+      yield* deleteDebt(userId, created.id);
+      expect((yield* debtsView(userId, '2027-02-06')).debts).toEqual([]);
+      expect(repositories.transactions.some((t) => t.note.startsWith('SPayLater'))).toBe(true);
     }).pipe(Effect.provide(repositories.layer));
   });
 
