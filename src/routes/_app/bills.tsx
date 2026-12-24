@@ -9,6 +9,7 @@ import type { BillItem, BillStatus, CurrencyTotal } from '../../domain/bills/bil
 import { formatMoney } from '../../domain/money/amounts';
 import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { getBillsPage } from '../../presentation/bills/bills.functions';
+import { BillsMonthGrid } from '../../presentation/bills/bills-month-grid';
 import { DebtsTab } from '../../presentation/bills/debts-tab';
 import { SalariesTab } from '../../presentation/bills/salaries-tab';
 import { SubscriptionsTab } from '../../presentation/bills/subscriptions-tab';
@@ -64,8 +65,6 @@ export const Route = createFileRoute('/_app/bills')({
   component: BillsPage,
 });
 
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-
 const formatTotals = (entries: ReadonlyArray<CurrencyTotal>) =>
   entries.length === 0
     ? formatMoney(0, 'IDR')
@@ -104,19 +103,6 @@ const statusBadge = (status: BillStatus) => {
       return { label: 'Paused', tone: 'neutral' as const };
     case 'upcoming':
       return { label: 'Upcoming', tone: 'warning' as const };
-  }
-};
-
-const dotClass = (status: BillStatus) => {
-  switch (status) {
-    case 'paid':
-      return 'bg-(--finn-positive)';
-    case 'overdue':
-      return 'bg-(--finn-danger)';
-    case 'paused':
-      return 'bg-(--ui-muted-foreground)/40';
-    case 'upcoming':
-      return 'bg-(--finn-warning-indicator)';
   }
 };
 
@@ -171,8 +157,9 @@ function BillsPage() {
 
   createEffect(
     () => calendar().monthKey,
-    () => {
-      setSelectedDate(null);
+    (monthKey) => {
+      // Keep a day picked from the edge of the previous month's grid.
+      setSelectedDate((prev) => (prev?.startsWith(monthKey) ? prev : null));
       setOverdueOnly(false);
     },
   );
@@ -196,9 +183,15 @@ function BillsPage() {
     },
   );
 
+  // Null while the picked day's month is still loading.
+  const filterDate = () => {
+    const picked = selectedDate();
+    return picked?.startsWith(calendar().monthKey) ? picked : null;
+  };
+
   const visibleBills = createMemo(() => {
     let list = calendar().bills;
-    const picked = selectedDate();
+    const picked = filterDate();
     if (picked) {
       list = list.filter((b) => b.date === picked);
     }
@@ -212,7 +205,7 @@ function BillsPage() {
     if (overdueOnly()) {
       return `Overdue bills in ${calendar().label}`;
     }
-    const picked = selectedDate();
+    const picked = filterDate();
     return picked ? `Bills on ${shortDate(picked)}` : `All bills in ${calendar().label}`;
   };
 
@@ -416,107 +409,36 @@ function BillsPage() {
               </Toggle>
             </div>
 
-            <section
-              aria-labelledby="bills-calendar-heading"
-              class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
-            >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="bills-calendar-heading" class="text-base font-semibold">
-                  {calendar().label}
-                </h2>
-                <div class="flex flex-wrap items-center gap-3 text-xs text-(--ui-muted-foreground)">
-                  <span class="inline-flex items-center gap-1.5">
-                    <span class="size-2 rounded-full bg-(--finn-positive)" />
-                    Paid
-                  </span>
-                  <span class="inline-flex items-center gap-1.5">
-                    <span class="size-2 rounded-full bg-(--finn-warning-indicator)" />
-                    Upcoming
-                  </span>
-                  <span class="inline-flex items-center gap-1.5">
-                    <span class="size-2 rounded-full bg-(--finn-danger)" />
-                    Overdue
-                  </span>
-                  <span class="inline-flex items-center gap-1.5">
-                    <span class="size-2 rounded-full bg-(--ui-muted-foreground)/40" />
-                    Paused
-                  </span>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-(--ui-muted-foreground)">
-                <For each={weekdays}>{(day) => <div class="py-1">{day}</div>}</For>
-              </div>
-
-              <div class="grid grid-cols-7 gap-1.5">
-                <For each={calendar().cells}>
-                  {(cell) => {
-                    const isSelected = () => selectedDate() === cell.date;
-                    return (
-                      <button
-                        type="button"
-                        disabled={!cell.inMonth}
-                        onClick={() => {
-                          const next = selectedDate() === cell.date ? null : cell.date;
-                          setSelectedDate(next);
-                          if (next) {
-                            setOverdueOnly(false);
-                            document
-                              .getElementById('bills-list-heading')
-                              ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                          }
-                        }}
-                        aria-label={`${shortDate(cell.date)}, ${cell.bills.length === 1 ? '1 bill' : `${cell.bills.length} bills`}`}
-                        aria-pressed={isSelected() ? 'true' : 'false'}
-                        class={`flex min-h-14 flex-col items-start justify-between rounded-xl border p-2 text-start transition-colors sm:min-h-18 ${
-                          !cell.inMonth
-                            ? 'border-transparent bg-transparent text-(--ui-muted-foreground)/35'
-                            : isSelected()
-                              ? 'border-(--ui-foreground) bg-(--ui-muted)/70'
-                              : cell.isToday
-                                ? 'border-(--ui-ring-border) bg-(--ui-background)'
-                                : 'border-(--ui-border) bg-(--ui-surface) hover:bg-(--ui-muted)/50'
-                        }`}
-                      >
-                        <span
-                          class={`text-xs tabular-nums ${
-                            cell.isToday
-                              ? 'inline-flex size-5 items-center justify-center rounded-full bg-(--ui-primary) font-semibold text-(--ui-primary-foreground)'
-                              : 'font-medium'
-                          }`}
-                        >
-                          {cell.dayOfMonth}
-                        </span>
-                        <Show when={cell.bills.length > 0}>
-                          <div class="flex flex-wrap items-center gap-1">
-                            <For each={cell.bills.slice(0, 4)}>
-                              {(bill) => (
-                                <span
-                                  title={`${bill.title}: ${privacy.money(bill.amount, bill.currency)}`}
-                                  class={`size-1.5 rounded-full sm:size-2 ${dotClass(bill.status)}`}
-                                />
-                              )}
-                            </For>
-                            <Show when={cell.bills.length > 4}>
-                              <span class="text-xs font-medium text-(--ui-muted-foreground)">
-                                +{cell.bills.length - 4}
-                              </span>
-                            </Show>
-                          </div>
-                        </Show>
-                      </button>
-                    );
-                  }}
-                </For>
-              </div>
-            </section>
+            <BillsMonthGrid
+              month={calendar().monthKey}
+              today={data().bills.today}
+              bills={calendar().bills}
+              selectedDate={selectedDate()}
+              onSelectDate={(next) => {
+                setSelectedDate(next);
+                if (next) {
+                  setOverdueOnly(false);
+                  document
+                    .getElementById('bills-list-heading')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+              }}
+              onMonthChange={(month, fromKeyboard) =>
+                void navigate({
+                  search: (prev) => ({ ...prev, month }),
+                  // Keys can cross many months, so they do not each add a history entry.
+                  replace: fromKeyboard,
+                  resetScroll: false,
+                })
+              }
+            />
 
             <section aria-labelledby="bills-list-heading" class="flex flex-col gap-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="bills-list-heading" class="text-base font-semibold">
                   {listHeading()}
                 </h2>
-                <Show when={selectedDate() !== null || overdueOnly()}>
+                <Show when={filterDate() !== null || overdueOnly()}>
                   <Button
                     class="h-8 rounded-full px-3 text-xs"
                     onClick={() => {
@@ -537,14 +459,14 @@ function BillsPage() {
                     title={
                       overdueOnly()
                         ? 'No overdue bills this month'
-                        : selectedDate()
+                        : filterDate()
                           ? 'No bills on this date'
                           : 'No bills this month'
                     }
                     description="Subscriptions and scheduled bills appear here automatically as they come due."
                     action={
                       <div class="flex flex-wrap justify-center gap-2">
-                        <Show when={selectedDate() !== null || overdueOnly()}>
+                        <Show when={filterDate() !== null || overdueOnly()}>
                           <Button
                             class="h-9 rounded-full px-4"
                             onClick={() => {

@@ -2,7 +2,7 @@
 
 import type { Currency } from '../money/amounts';
 import { isoDate } from '../period/period';
-import { addDays, occurrencesBetween } from '../schedule/recurrence';
+import { occurrencesBetween } from '../schedule/recurrence';
 import type { Frequency } from '../schedule/recurrence';
 
 export type BillKind = 'subscription' | 'installment';
@@ -19,14 +19,6 @@ export type BillItem = {
   readonly status: BillStatus;
 };
 
-export type CalendarDayCell = {
-  readonly date: string;
-  readonly dayOfMonth: number;
-  readonly inMonth: boolean;
-  readonly isToday: boolean;
-  readonly bills: ReadonlyArray<BillItem>;
-};
-
 export type CurrencyTotal = readonly [Currency, number];
 
 export type BillsMonthView = {
@@ -34,7 +26,6 @@ export type BillsMonthView = {
   readonly label: string;
   readonly prevMonthKey: string;
   readonly nextMonthKey: string;
-  readonly cells: ReadonlyArray<CalendarDayCell>;
   readonly bills: ReadonlyArray<BillItem>;
   readonly summary: {
     readonly totalByCurrency: ReadonlyArray<CurrencyTotal>;
@@ -149,31 +140,6 @@ export const buildBillsCalendar = (input: {
 
   bills.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 
-  const billsByDate = new Map<string, Array<BillItem>>();
-  for (const bill of bills) {
-    const list = billsByDate.get(bill.date) ?? [];
-    list.push(bill);
-    billsByDate.set(bill.date, list);
-  }
-
-  // Monday-first grid (0 = Mon ... 6 = Sun).
-  const firstDow = (new Date(`${monthStart}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const lastDow = (new Date(`${monthEnd}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const gridStart = addDays(monthStart, -firstDow);
-  const gridEnd = addDays(monthEnd, 6 - lastDow);
-
-  const cells: Array<CalendarDayCell> = [];
-  for (let cursor = gridStart; cursor <= gridEnd; cursor = addDays(cursor, 1)) {
-    const inMonth = cursor >= monthStart && cursor <= monthEnd;
-    cells.push({
-      date: cursor,
-      dayOfMonth: Number(cursor.slice(8, 10)),
-      inMonth,
-      isToday: cursor === input.today,
-      bills: inMonth ? (billsByDate.get(cursor) ?? []) : [],
-    });
-  }
-
   const activeBills = bills.filter((b) => b.status !== 'paused');
   const paidBills = activeBills.filter((b) => b.status === 'paid');
   const remainingBills = activeBills.filter((b) => b.status !== 'paid');
@@ -184,7 +150,6 @@ export const buildBillsCalendar = (input: {
     label,
     prevMonthKey,
     nextMonthKey,
-    cells,
     bills,
     summary: {
       totalByCurrency: sumCurrencies(activeBills),
