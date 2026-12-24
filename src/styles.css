@@ -281,22 +281,52 @@ button,
   overscroll-behavior: contain;
 }
 
+/*
+ * A sheet spans the page container (max-w-5xl inside the page gutter) and floats
+ * just above the app bar. Clearance = bar offset + bar height + gap.
+ */
 [data-slot='drawer-content'].action-sheet-content {
-  width: 100%;
-  max-width: 32rem;
-  max-height: min(88dvh, var(--available-height, 88dvh));
-  padding: 0.75rem 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px));
+  --sheet-gutter: 1rem;
+  --sheet-clearance: calc(max(0.875rem, env(safe-area-inset-bottom, 0px)) + 3.625rem + 0.625rem);
+
+  width: calc(100% - 2 * var(--sheet-gutter));
+  max-width: 64rem;
+  max-height: calc(
+    min(100dvh, var(--available-height, 100dvh)) - var(--sheet-clearance) - 1rem -
+      env(safe-area-inset-top, 0px)
+  );
+  margin-block-end: var(--sheet-clearance);
+  padding: 0.75rem 1.25rem 1.25rem;
   gap: 0.75rem;
   background: var(--ui-surface);
-  border-color: var(--ui-border);
-  border-start-start-radius: 1.25rem;
-  border-start-end-radius: 1.25rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 1.25rem;
   overscroll-behavior: contain;
+  /* The sheet travels its own height, so it fades out over the gap it leaves above the bar. */
+  opacity: clamp(0, var(--drawer-progress, 1) * 4, 1);
+}
+
+/* The sheet floats, so it has no edge gap to cover. */
+[data-slot='drawer-content'].action-sheet-content::after {
+  content: none;
+}
+
+/* The app bar is behind the on-screen keyboard, so the sheet sits on the keyboard. */
+[data-slot='drawer-viewport'][data-keyboard] > .action-sheet-content {
+  --sheet-clearance: 0.5rem;
 }
 
 @media (min-width: 640px) {
   [data-slot='drawer-content'].action-sheet-content {
+    --sheet-gutter: 1.5rem;
+
     padding: 0.75rem 1.5rem 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-slot='drawer-content'].action-sheet-content {
+    --sheet-gutter: 2rem;
   }
 }
 
