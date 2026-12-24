@@ -63,15 +63,11 @@ const fill = Effect.fn(function* (userId: UserId) {
   yield* addDebt(userId, {
     lender: { preset: 'spaylater' },
     currency: 'IDR',
-    principal: 3_000_000,
-    monthlyRateBasisPoints: 295,
-    adminFee: { kind: 'percent', basisPoints: 100 },
-    monthlyFee: 0,
-    tenor: 3,
-    dueDay: 5,
+    label: null,
+    amount: 1_088_500,
     start: today,
-    installment: null,
-    disbursedTo: null,
+    repayment: { kind: 'monthly', tenor: 3, dueDay: 5 },
+    disbursement: null,
   });
 });
 

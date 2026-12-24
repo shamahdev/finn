@@ -16,16 +16,12 @@ const userId = UserId.make('user-1');
 
 const debt = (overrides: Partial<DebtInput>): DebtInput => ({
   lender: { preset: 'spaylater' },
+  label: null,
   currency: 'IDR',
-  principal: 3_000_000,
-  monthlyRateBasisPoints: 295,
-  adminFee: { kind: 'percent', basisPoints: 100 },
-  monthlyFee: 0,
-  tenor: 3,
-  dueDay: 5,
+  amount: 1_088_500,
   start: '2027-01-20',
-  installment: null,
-  disbursedTo: null,
+  repayment: { kind: 'monthly', tenor: 3, dueDay: 5 },
+  disbursement: null,
   ...overrides,
 });
 
@@ -95,7 +91,6 @@ describe('Debts', () => {
       const created = yield* addDebt(userId, debt({}));
       const remaining = () =>
         Effect.map(debtsView(userId, '2027-02-01'), (v) => v.debts[0]?.remaining);
-      // (3.000.000 + 3.000.000 × 2.95% × 3) ÷ 3 = 1.088.500 per Installment.
       expect(yield* remaining()).toBe(3_265_500);
 
       yield* payInstallment(userId, {
@@ -123,9 +118,8 @@ describe('Debts', () => {
         startingBalance: 10_000,
       });
 
-      yield* addDebt(userId, debt({ disbursedTo: bca.id }));
+      yield* addDebt(userId, debt({ disbursement: { accountId: bca.id, amount: 2_970_000 } }));
 
-      // Rp3.000.000 minus the 1% admin fee reaches BCA.
       expect((yield* listAccounts(userId)).find((a) => a.id === bca.id)?.balance).toBe(12_970_000);
       // BCA 12.970.000 + US$100 × 16.000 − Remaining debt 3.265.500.
       expect(yield* netWorth(userId)).toBe(12_970_000 + 1_600_000 - 3_265_500);
@@ -153,21 +147,45 @@ describe('Debts', () => {
     }).pipe(Effect.provide(repositories.layer));
   });
 
-  it.effect('uses an installment the User sets instead of the computed one', () => {
+  it.effect('repays a one-time Debt on its due date, and names it by its label', () => {
+    const { repositories, start } = setUp();
+    return Effect.gen(function* () {
+      const { bca, debt } = yield* start;
+      const oneTime = (dueDate: string) =>
+        debt({
+          lender: { preset: 'other' },
+          label: ' Bike from Mum ',
+          amount: 750_000,
+          repayment: { kind: 'one-time', dueDate },
+        });
+      const refused = yield* Effect.flip(addDebt(userId, oneTime('2027-01-19')));
+      expect(refused._tag).toBe('InvalidDebt');
+
+      const created = yield* addDebt(userId, oneTime('2027-03-31'));
+      expect(created).toMatchObject({ name: 'Others', label: 'Bike from Mum', tenor: 1 });
+      expect(created.installments.map((i) => [i.dueDate, i.amount])).toEqual([
+        ['2027-03-31', 750_000],
+      ]);
+
+      yield* payInstallment(userId, {
+        installmentId: created.installments[0]?.id ?? InstallmentId.make(''),
+        accountId: bca.id,
+        date: '2027-03-30',
+      });
+      expect(repositories.transactions.map((t) => t.note)).toEqual([
+        'Bike from Mum (Others) repayment',
+      ]);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('refuses a Lender that Finn does not list', () => {
     const { repositories, start } = setUp();
     return Effect.gen(function* () {
       const { debt } = yield* start;
-      const created = yield* addDebt(
-        userId,
-        debt({
-          lender: { name: 'Mum', icon: 'gift', color: '#db2777' },
-          installment: 500_000,
-          tenor: 6,
-          monthlyRateBasisPoints: 0,
-        }),
-      );
-      expect(created.name).toBe('Mum');
-      expect(created.installments.map((i) => i.amount)).toEqual(Array(6).fill(500_000));
+      for (const preset of ['akulaku', 'cash', 'custom']) {
+        const refused = yield* Effect.flip(addDebt(userId, debt({ lender: { preset } })));
+        expect(refused.message).toBe('Choose a Lender.');
+      }
     }).pipe(Effect.provide(repositories.layer));
   });
 });

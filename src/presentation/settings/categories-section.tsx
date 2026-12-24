@@ -10,13 +10,6 @@ import {
 import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ui-sdk/solid/select';
 import { For, Show, createEffect, createSignal } from 'solid-js';
 
 import type { CategoryKind } from '../../domain/category/category';
@@ -26,6 +19,7 @@ import type { CategoryView } from '../categories/categories.view-model';
 import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
 import { CategorySelect } from '../components/category-select';
 import { FormMessage } from '../components/form-message';
+import { TemplateCombobox } from '../components/template-combobox';
 import { ChevronsDownIcon, ChevronsUpIcon, PlusIcon } from '../components/icons';
 import { CategoryCard } from './category-card';
 
@@ -210,17 +204,25 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
           <ActionSheetTitle>Move {vm.moving()?.name}</ActionSheetTitle>
           <Field>
             <FieldLabel>Parent Category</FieldLabel>
-            <Select value={moveTarget()} onValueChange={(next) => next && setMoveTarget(next)}>
-              <SelectTrigger class="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={topLevelSentinel}>None (top-level Category)</SelectItem>
-                <For each={vm.parentChoicesForMoving()}>
-                  {(parent) => <SelectItem value={parent.id}>{parent.name}</SelectItem>}
-                </For>
-              </SelectContent>
-            </Select>
+            <TemplateCombobox
+              ariaLabel="Parent Category"
+              triggerLabel="Show parent categories"
+              placeholder="Search categories..."
+              emptyTitle="No matching category."
+              value={moveTarget()}
+              onValueChange={(next) => next && setMoveTarget(next)}
+              groups={[
+                {
+                  label: 'Parent',
+                  items: [
+                    { value: topLevelSentinel, label: 'None (top-level Category)' },
+                    ...vm
+                      .parentChoicesForMoving()
+                      .map((parent) => ({ value: parent.id, label: parent.name })),
+                  ],
+                },
+              ]}
+            />
           </Field>
           <FormMessage error={vm.error()} />
           <div class="flex justify-end gap-2 pt-1">
@@ -316,9 +318,8 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                       categories={props.categories}
                       kind={deleting().kind}
                       name="replacement"
-                      excludeId={deleting().id}
+                      excludeIds={[deleting().id]}
                       required
-                      placeholder="Choose a Category"
                     />
                   </Field>
                 )}

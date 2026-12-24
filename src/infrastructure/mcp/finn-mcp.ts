@@ -16,7 +16,7 @@ import {
   netWorth,
   payInstallment,
 } from '../../application/debt/manage-debts';
-import { addSalary, listSalaries } from '../../application/salary/manage-salaries';
+import { addSalary, listSalaries, paySalaryEarly } from '../../application/salary/manage-salaries';
 import {
   addSubscription,
   listSubscriptions,
@@ -30,8 +30,9 @@ import {
   isAccountPresetId,
 } from '../../domain/account/account-presets';
 import { CategoryId } from '../../domain/category/category';
-import { DebtId, InstallmentId } from '../../domain/debt/debt';
+import { DebtId, InstallmentId, InvalidDebt } from '../../domain/debt/debt';
 import { lenderPresets } from '../../domain/debt/debt-terms';
+import { SalaryNotFound } from '../../domain/salary/salary';
 import { currencies, toMinorUnits } from '../../domain/money/amounts';
 import { todayIn } from '../../domain/period/period';
 import { frequencyUnits } from '../../domain/schedule/recurrence';
@@ -431,10 +432,11 @@ const createFinnMcpServer = (caller: Caller) => {
 
   authed(
     'set_budget',
-    `Sets a spending Budget on an expense Category or Subcategory from effectiveFrom (YYYY-MM, defaults to current Period) onward. ${amountNote}`,
+    `Sets a named spending Budget from effectiveFrom (YYYY-MM, defaults to current Period) onward. Pass categoryId to limit an expense Category or Subcategory; omit it to limit all spending. Setting it again replaces the Budget there. ${amountNote}`,
     'write',
     {
-      categoryId: z.string(),
+      name: z.string().min(1).max(50).optional().describe("Defaults to the Category's name."),
+      categoryId: z.string().optional(),
       amount: z.number().positive(),
       currency: z.enum(currencies).default('IDR'),
       effectiveFrom: z
@@ -449,7 +451,8 @@ const createFinnMcpServer = (caller: Caller) => {
       setBudget(
         userId,
         {
-          categoryId: CategoryId.make(input.categoryId),
+          name: input.name,
+          categoryId: input.categoryId === undefined ? null : CategoryId.make(input.categoryId),
           amount: toMinorUnits(input.amount, input.currency),
           currency: input.currency,
           effectiveFrom: input.effectiveFrom,
@@ -460,10 +463,10 @@ const createFinnMcpServer = (caller: Caller) => {
 
   authed(
     'remove_budget',
-    'Removes a Budget on an expense Category or Subcategory from effectiveFrom (YYYY-MM, defaults to current Period) onward.',
+    'Removes a Budget from effectiveFrom (YYYY-MM, defaults to current Period) onward. Pass the categoryId it limits, or null for the Budget on all spending.',
     'write',
     {
-      categoryId: z.string(),
+      categoryId: z.string().nullable(),
       effectiveFrom: z
         .string()
         .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
@@ -476,7 +479,7 @@ const createFinnMcpServer = (caller: Caller) => {
       removeBudget(
         userId,
         {
-          categoryId: CategoryId.make(input.categoryId),
+          categoryId: input.categoryId === null ? null : CategoryId.make(input.categoryId),
           effectiveFrom: input.effectiveFrom,
         },
         today(),
@@ -564,6 +567,29 @@ const createFinnMcpServer = (caller: Caller) => {
   );
 
   authed(
+    'pay_salary_early',
+    `Records today's Income for a Salary ahead of its Payday, for any amount. It replaces that Payday, and works once per Salary each month. ${amountNote}`,
+    'write',
+    {
+      salaryId: z.string(),
+      amount: z.number().positive().describe("In the Salary's currency."),
+    },
+    (userId, input) =>
+      Effect.gen(function* () {
+        const salary = (yield* listSalaries(userId)).find((s) => s.id === input.salaryId);
+        if (!salary) {
+          return yield* Effect.fail(new SalaryNotFound());
+        }
+        return yield* paySalaryEarly(
+          userId,
+          salary.id,
+          toMinorUnits(input.amount, salary.currency),
+          today(),
+        );
+      }),
+  );
+
+  authed(
     'list_debts',
     'Lists Debts with Installments, Remaining debt, Overdue counts, Installments grouped by Payday, and Net worth.',
     'read',
@@ -573,42 +599,59 @@ const createFinnMcpServer = (caller: Caller) => {
 
   authed(
     'add_debt',
-    `Adds a Debt. Lender presets: ${lenderPresets.map((p) => p.id).join(', ')}; or pass lenderName. Rates are percent per month, flat. ${amountNote} ${timeZoneNote}`,
+    `Adds a Debt. Lender presets: ${lenderPresets.map((p) => p.id).join(', ')}. Use other for anyone else and say who in label. For monthly Installments pass tenor and dueDay; for a Debt repaid once pass dueDate instead. ${amountNote} ${timeZoneNote}`,
     'write',
     {
-      lenderPreset: z.string().optional(),
-      lenderName: z.string().optional(),
+      lenderPreset: z.string(),
+      label: z.string().max(80).optional().describe('What the Debt is for, such as "New phone".'),
       currency: z.enum(currencies).default('IDR'),
-      principal: z.number().positive(),
-      monthlyRatePercent: z.number().min(0).default(0),
-      adminFeePercent: z.number().min(0).default(0),
-      monthlyFee: z.number().min(0).default(0),
-      tenor: z.number().int().min(1).max(120),
-      dueDay: z.number().int().min(1).max(31),
+      amount: z
+        .number()
+        .positive()
+        .describe('Amount of each Installment, with interest and fees included.'),
+      tenor: z.number().int().min(1).max(120).optional().describe('Number of months.'),
+      dueDay: z.number().int().min(1).max(31).optional(),
+      dueDate: z.string().optional().describe('Due date of a Debt repaid once.'),
       start: z.string().optional().describe('Date taken on; defaults to today.'),
-      installment: z.number().positive().optional().describe('Overrides the computed amount.'),
-      disbursedToAccountId: z.string().optional(),
+      disbursedToAccountId: z.string().optional().describe('Account that received a cash loan.'),
+      disbursedAmount: z
+        .number()
+        .positive()
+        .optional()
+        .describe('Amount that reached the Account; defaults to the total to repay.'),
     },
     (userId, input) =>
-      addDebt(userId, {
-        lender:
-          input.lenderPreset !== undefined
-            ? { preset: input.lenderPreset }
-            : { name: input.lenderName ?? '', icon: 'wallet', color: '#475569' },
-        currency: input.currency,
-        principal: toMinorUnits(input.principal, input.currency),
-        monthlyRateBasisPoints: Math.round(input.monthlyRatePercent * 100),
-        adminFee: { kind: 'percent', basisPoints: Math.round(input.adminFeePercent * 100) },
-        monthlyFee: toMinorUnits(input.monthlyFee, input.currency),
-        tenor: input.tenor,
-        dueDay: input.dueDay,
-        start: input.start ?? today(),
-        installment:
-          input.installment === undefined ? null : toMinorUnits(input.installment, input.currency),
-        disbursedTo:
-          input.disbursedToAccountId === undefined
-            ? null
-            : AccountId.make(input.disbursedToAccountId),
+      Effect.gen(function* () {
+        const { tenor, dueDay, dueDate } = input;
+        const repayment =
+          dueDate !== undefined && tenor === undefined && dueDay === undefined
+            ? ({ kind: 'one-time', dueDate } as const)
+            : dueDate === undefined && tenor !== undefined && dueDay !== undefined
+              ? ({ kind: 'monthly', tenor, dueDay } as const)
+              : null;
+        if (repayment === null) {
+          return yield* Effect.fail(
+            new InvalidDebt({ reason: 'Pass either tenor and dueDay, or dueDate alone.' }),
+          );
+        }
+        return yield* addDebt(userId, {
+          lender: { preset: input.lenderPreset },
+          label: input.label ?? null,
+          currency: input.currency,
+          amount: toMinorUnits(input.amount, input.currency),
+          start: input.start ?? today(),
+          repayment,
+          disbursement:
+            input.disbursedToAccountId === undefined
+              ? null
+              : {
+                  accountId: AccountId.make(input.disbursedToAccountId),
+                  amount: toMinorUnits(
+                    input.disbursedAmount ?? input.amount * (tenor ?? 1),
+                    input.currency,
+                  ),
+                },
+        });
       }),
   );
 

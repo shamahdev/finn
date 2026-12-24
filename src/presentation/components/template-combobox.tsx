@@ -13,7 +13,7 @@ import {
   ComboboxList,
   ComboboxTrigger,
 } from '@ui-sdk/solid/combobox';
-import { For, Show, createMemo, createSignal } from 'solid-js';
+import { For, Show, createMemo, createSignal, untrack } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
 import { CheckIcon, PlusIcon, SearchIcon } from './icons';
@@ -24,7 +24,9 @@ export type TemplateOption<T extends string = string> = {
   readonly value: T;
   readonly label: string;
   readonly keywords?: ReadonlyArray<string>;
-  readonly renderIcon: () => UiSlot;
+  // A second line in the grid, such as an Account's label.
+  readonly detail?: string;
+  readonly renderIcon?: () => UiSlot;
   readonly renderSmallIcon?: () => UiSlot;
 };
 
@@ -52,7 +54,9 @@ export function TemplateCombobox<T extends string>(props: {
   const [anchor, setAnchor] = createSignal<HTMLDivElement | null>(null);
   const [open, setOpen] = createSignal(false);
   const [query, setQuery] = createSignal('');
-  const [internalValue, setInternalValue] = createSignal<string | null>(props.defaultValue ?? null);
+  const [internalValue, setInternalValue] = createSignal<string | null>(
+    untrack(() => props.defaultValue ?? null),
+  );
 
   const isControlled = () => props.value !== undefined;
   const optionByValue = createMemo(() => {
@@ -105,10 +109,11 @@ export function TemplateCombobox<T extends string>(props: {
           class="pointer-events-none absolute start-2.5 z-10 flex size-5 items-center justify-center"
         >
           <Show
-            when={selectedOption()}
+            when={selectedOption()?.renderSmallIcon ?? selectedOption()?.renderIcon}
+            keyed
             fallback={<SearchIcon class="size-4 text-(--ui-muted-foreground)" />}
           >
-            {(option) => (option().renderSmallIcon ?? option().renderIcon)()}
+            {(render) => render()}
           </Show>
         </span>
         <ComboboxInput
@@ -128,7 +133,7 @@ export function TemplateCombobox<T extends string>(props: {
         sideOffset={6}
         class="max-h-[min(22rem,var(--available-height))] w-(--anchor-width) overflow-y-auto p-2"
       >
-        <ComboboxEmpty class="flex flex-col items-center gap-2.5 px-3 py-5 text-center text-sm text-(--ui-muted-foreground)">
+        <ComboboxEmpty class="empty:p-0 flex flex-col items-center gap-2.5 px-3 py-5 text-center text-sm text-(--ui-muted-foreground)">
           <span>{props.emptyTitle ?? 'No matching templates.'}</span>
           <Show when={props.onEmptyAction && trimmedQuery().length > 0}>
             <Button
@@ -151,7 +156,7 @@ export function TemplateCombobox<T extends string>(props: {
           <For each={props.groups}>
             {(group) => (
               <ComboboxGroup
-                class={`grid gap-1.5 ${props.columnsClass ?? 'grid-cols-2 sm:grid-cols-3'}`}
+                class={`grid gap-1.5 ${props.columnsClass ?? 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-6'}`}
               >
                 <ComboboxGroupLabel class="col-span-full px-1 pt-1 text-xs font-medium text-(--ui-muted-foreground)">
                   {group.label}
@@ -162,12 +167,21 @@ export function TemplateCombobox<T extends string>(props: {
                       value={item.value}
                       label={item.label}
                       keywords={item.keywords ? [...item.keywords] : undefined}
-                      class="relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-transparent bg-(--ui-background)/60 px-2 py-2.5 text-center transition-colors data-highlighted:border-(--ui-ring-border) data-highlighted:bg-(--ui-muted) data-selected:border-(--ui-foreground) data-selected:bg-(--ui-muted)"
+                      class="relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-(--ui-border) bg-(--ui-surface) px-2 py-2.5 text-center transition-colors data-highlighted:border-(--ui-ring-border) data-highlighted:bg-(--ui-muted) data-selected:border-(--ui-foreground) data-selected:bg-(--ui-muted)"
                     >
-                      <ComboboxItemIcon class="flex items-center justify-center">
-                        {item.renderIcon()}
-                      </ComboboxItemIcon>
-                      <ComboboxItemText class="w-full truncate text-xs font-medium text-(--ui-foreground)" />
+                      <Show when={item.renderIcon} keyed>
+                        {(render) => (
+                          <ComboboxItemIcon class="flex items-center justify-center">
+                            {render()}
+                          </ComboboxItemIcon>
+                        )}
+                      </Show>
+                      <ComboboxItemText class="line-clamp-2 w-full text-xs font-medium break-words text-(--ui-foreground)" />
+                      <Show when={item.detail}>
+                        <span class="w-full truncate text-[11px] text-(--ui-muted-foreground)">
+                          {item.detail}
+                        </span>
+                      </Show>
                       <ComboboxItemIndicator class="absolute top-1.5 end-1.5 hidden size-4 items-center justify-center rounded-full bg-(--ui-primary) text-(--ui-primary-foreground) data-selected:flex">
                         <CheckIcon class="size-2.5" />
                       </ComboboxItemIndicator>

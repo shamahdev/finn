@@ -28,18 +28,14 @@ import { SubscriptionRepository } from '../../application/subscription/subscript
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserDataRepository } from '../../application/user/user-data-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
-import {
-  AccountColor,
-  AccountIcon,
-  AccountId,
-  AccountPresetId,
-} from '../../domain/account/account';
+import { AccountIcon, AccountId, AccountPresetId } from '../../domain/account/account';
 import type { Account } from '../../domain/account/account';
 import { BudgetEntryId } from '../../domain/budget/budget';
 import type { BudgetEntry } from '../../domain/budget/budget';
 import { CategoryId } from '../../domain/category/category';
 import { DebtId, InstallmentId } from '../../domain/debt/debt';
 import type { DebtWithInstallments, Installment, Lender } from '../../domain/debt/debt';
+import { lenderPreset, otherLenderId } from '../../domain/debt/debt-terms';
 import { SalaryId } from '../../domain/salary/salary';
 import type { NewSalary, Salary } from '../../domain/salary/salary';
 import { SubscriptionId } from '../../domain/subscription/subscription';
@@ -170,7 +166,8 @@ export const DrizzleUserSettingsRepository = Layer.effect(UserSettingsRepository
 const toBudgetEntry = (row: typeof budget.$inferSelect): BudgetEntry => ({
   id: BudgetEntryId.make(row.id),
   userId: UserId.make(row.userId),
-  categoryId: CategoryId.make(row.categoryId),
+  name: row.name,
+  categoryId: row.categoryId === null ? null : CategoryId.make(row.categoryId),
   effectiveFrom: row.effectiveFrom,
   currency: row.currency,
   amount: row.amount,
@@ -194,8 +191,13 @@ export const DrizzleBudgetRepository = Layer.effect(BudgetRepository)(
             .insert(budget)
             .values(entry)
             .onConflictDoUpdate({
-              target: [budget.categoryId, budget.effectiveFrom],
-              set: { amount: entry.amount, currency: entry.currency },
+              ...(entry.categoryId === null
+                ? {
+                    target: [budget.userId, budget.effectiveFrom],
+                    targetWhere: isNull(budget.categoryId),
+                  }
+                : { target: [budget.categoryId, budget.effectiveFrom] }),
+              set: { name: entry.name, amount: entry.amount, currency: entry.currency },
             })
             .returning(),
         ).pipe(Effect.map(([row]) => toBudgetEntry(row))),
@@ -626,14 +628,10 @@ const toInstallment = (row: typeof installment.$inferSelect): Installment => ({
   paidBy: row.paidBy === null ? null : TransactionId.make(row.paidBy),
 });
 
-const toLender = (value: (typeof debt.$inferSelect)['lender']): Lender =>
-  'preset' in value
-    ? { preset: value.preset }
-    : {
-        name: value.name,
-        icon: Schema.is(AccountIcon)(value.icon) ? value.icon : 'wallet',
-        color: Schema.is(AccountColor)(value.color) ? value.color : '#475569',
-      };
+// Debts from a custom Lender or a dropped preset keep their stored name.
+const toLender = (value: (typeof debt.$inferSelect)['lender']): Lender => ({
+  preset: 'preset' in value && lenderPreset(value.preset) ? value.preset : otherLenderId,
+});
 
 export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
   Effect.gen(function* () {
@@ -654,11 +652,8 @@ export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
           userId: UserId.make(row.userId),
           lender: toLender(row.lender),
           name: row.name,
+          label: row.label,
           currency: row.currency,
-          principal: row.principal,
-          monthlyRateBasisPoints: row.monthlyRateBasisPoints,
-          adminFee: row.adminFee,
-          monthlyFee: row.monthlyFee,
           tenor: row.tenor,
           dueDay: row.dueDay,
           start: row.start,
@@ -676,7 +671,14 @@ export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
           const id = crypto.randomUUID();
           const insertDebt = db
             .insert(debt)
-            .values({ ...added, id })
+            .values({
+              ...added,
+              id,
+              principal: installments.reduce((sum, i) => sum + i.amount, 0),
+              monthlyRateBasisPoints: 0,
+              adminFee: { kind: 'fixed', amount: 0 },
+              monthlyFee: 0,
+            })
             .returning();
           const [[row]] = await db.batch([
             insertDebt,

@@ -11,22 +11,15 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/solid
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@ui-sdk/solid/menu';
 import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack } from '@ui-sdk/solid/progress';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIcon,
-  SelectTrigger,
-  SelectValue,
-  SelectValueIcon,
-} from '@ui-sdk/solid/select';
 import { For, Show, createMemo } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
 import { defaultAccountForKind } from '../../domain/account/account';
+import { debtTitle } from '../../domain/debt/debt-terms';
 import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
-import { AccountBadge, LenderBadge } from '../components/account-badge';
+import { LenderBadge } from '../components/account-badge';
+import { AccountPicker } from '../components/account-picker';
 import {
   ActionSheet,
   ActionSheetClose,
@@ -148,7 +141,7 @@ export function DebtsTab(props: {
                   <LenderBadge lender={debt().lender} />
                   <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                     <div class="flex flex-wrap items-center gap-2">
-                      <h3 class="truncate text-sm font-semibold">{debt().name}</h3>
+                      <h3 class="truncate text-sm font-semibold">{debt().label ?? debt().name}</h3>
                       <Show when={debt().overdue > 0}>
                         <StatusPill tone="danger">{debt().overdue} overdue</StatusPill>
                       </Show>
@@ -157,13 +150,14 @@ export function DebtsTab(props: {
                       </Show>
                     </div>
                     <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
+                      {debt().label === null ? '' : `${debt().name} · `}
                       {privacy.money(debt().remaining, debt().currency)} left of{' '}
                       {privacy.money(debt().total, debt().currency)}
                     </span>
                   </div>
                   <Menu>
                     <MenuTrigger
-                      aria-label={`Actions for ${debt().name}`}
+                      aria-label={`Actions for ${debtTitle(debt())}`}
                       disabled={props.vm.pending()}
                       class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                     >
@@ -184,7 +178,9 @@ export function DebtsTab(props: {
                 </div>
 
                 <Progress value={paidCount(debt())} min={0} max={debt().installments.length || 1}>
-                  <ProgressLabel class="sr-only">Installments paid on {debt().name}</ProgressLabel>
+                  <ProgressLabel class="sr-only">
+                    Installments paid on {debtTitle(debt())}
+                  </ProgressLabel>
                   <ProgressTrack>
                     <ProgressIndicator />
                   </ProgressTrack>
@@ -216,7 +212,7 @@ export function DebtsTab(props: {
                               }
                             >
                               <Button
-                                aria-label={`Pay ${debt().name} installment ${installment().number}`}
+                                aria-label={`Pay ${debtTitle(debt())} installment ${installment().number}`}
                                 class="h-8 w-16 shrink-0 rounded-full px-0 text-xs"
                                 disabled={props.vm.pending()}
                                 onClick={() => props.vm.openPay(debt(), installment())}
@@ -298,7 +294,8 @@ export function DebtsTab(props: {
               }}
             >
               <ActionSheetTitle>
-                Pay {current.debt.name} installment {current.installment.number}
+                Pay {debtTitle(current.debt)}
+                {current.debt.tenor > 1 ? ` installment ${current.installment.number}` : ''}
               </ActionSheetTitle>
               <ActionSheetDescription>
                 Records {privacy.money(current.installment.amount, current.debt.currency)} as an
@@ -306,36 +303,12 @@ export function DebtsTab(props: {
               </ActionSheetDescription>
               <Field>
                 <FieldLabel>Pay from</FieldLabel>
-                <Select
+                <AccountPicker
                   name="accountId"
                   required
-                  placeholder="Choose an Account"
-                  defaultValue={
-                    defaultAccountForKind(props.vm.usableAccounts(), 'expense') ?? undefined
-                  }
-                >
-                  <SelectTrigger class="w-full">
-                    <SelectValueIcon />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <For each={props.vm.usableAccounts()}>
-                      {(account) => (
-                        <SelectItem value={account.id}>
-                          <SelectItemIcon>
-                            <AccountBadge
-                              size="sm"
-                              preset={account.preset}
-                              icon={account.icon}
-                              color={account.color}
-                            />
-                          </SelectItemIcon>
-                          {account.name} ({account.currency})
-                        </SelectItem>
-                      )}
-                    </For>
-                  </SelectContent>
-                </Select>
+                  accounts={props.vm.usableAccounts()}
+                  defaultValue={defaultAccountForKind(props.vm.usableAccounts(), 'expense')}
+                />
                 <FieldError match="valueMissing">Choose an Account.</FieldError>
               </Field>
               <DateField name="date" label="Paid on" required defaultValue={props.page().today} />
@@ -367,7 +340,9 @@ export function DebtsTab(props: {
         <AlertDialogBackdrop />
         <AlertDialogContent>
           <div class="flex flex-col gap-4">
-            <AlertDialogTitle>Delete {props.vm.deleting()?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Delete <Show when={props.vm.deleting()}>{(debt) => debtTitle(debt())}</Show>?
+            </AlertDialogTitle>
             <AlertDialogDescription>
               Its Installments are deleted too. Payments and the disbursement stay as Transactions.
             </AlertDialogDescription>

@@ -52,15 +52,11 @@ describe('Home', () => {
       yield* addDebt(userId, {
         lender: { preset: 'kredivo' },
         currency: 'IDR',
-        principal: 1_200_000,
-        monthlyRateBasisPoints: 0,
-        adminFee: { kind: 'fixed', amount: 0 },
-        monthlyFee: 0,
-        tenor: 3,
-        dueDay: 5,
+        label: null,
+        amount: 400_000,
         start: today,
-        installment: null,
-        disbursedTo: null,
+        repayment: { kind: 'monthly', tenor: 3, dueDay: 5 },
+        disbursement: null,
       });
 
       repositories.resetReads();

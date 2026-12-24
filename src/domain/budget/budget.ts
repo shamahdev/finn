@@ -11,9 +11,16 @@ export const PeriodKey = Schema.String.check(
   Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'Use YYYY-MM.' }),
 );
 
+export const BudgetName = Schema.Trim.check(
+  Schema.isMinLength(1, { message: 'Enter a name.' }),
+  Schema.isMaxLength(50, { message: 'Use at most 50 characters.' }),
+);
+
 export const NewBudgetEntry = Schema.Struct({
   userId: UserId,
-  categoryId: CategoryId,
+  name: Schema.String,
+  // Null for the Budget that covers all spending.
+  categoryId: Schema.NullOr(CategoryId),
   effectiveFrom: PeriodKey,
   currency: Schema.NullOr(Currency),
   amount: Schema.NullOr(Schema.Int),
@@ -23,7 +30,9 @@ export type NewBudgetEntry = typeof NewBudgetEntry.Type;
 export const BudgetEntry = Schema.Struct({
   id: BudgetEntryId,
   userId: UserId,
-  categoryId: CategoryId,
+  name: Schema.String,
+  // Null for the Budget that covers all spending.
+  categoryId: Schema.NullOr(CategoryId),
   effectiveFrom: PeriodKey,
   currency: Schema.NullOr(Currency),
   amount: Schema.NullOr(Schema.Int),

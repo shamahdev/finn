@@ -7,6 +7,7 @@ import {
   AlertDialogTitle,
 } from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
+import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import {
   Menu,
   MenuContent,
@@ -22,6 +23,12 @@ import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { describeFrequency } from '../../domain/schedule/recurrence';
 import { AccountBadge } from '../components/account-badge';
+import {
+  ActionSheet,
+  ActionSheetClose,
+  ActionSheetDescription,
+  ActionSheetTitle,
+} from '../components/action-sheet';
 import { FormMessage } from '../components/form-message';
 import {
   BanknoteIcon,
@@ -30,6 +37,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from '../components/icons';
+import { MoneyInput } from '../components/money-input';
 import { usePrivacy } from '../components/privacy-context';
 import { EmptyState } from '../components/ui-primitives';
 import type { getSalariesPage } from '../salaries/salaries.functions';
@@ -83,7 +91,13 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
 
   return (
     <div class="flex flex-col gap-6">
-      <FormMessage error={props.vm.editing() || props.vm.deleting() ? '' : props.vm.error()} />
+      <FormMessage
+        error={
+          props.vm.editing() || props.vm.deleting() || props.vm.payingEarly()
+            ? ''
+            : props.vm.error()
+        }
+      />
 
       <Show when={props.page().salaries.length > 0}>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -157,6 +171,14 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
                       <MoreHorizontalIcon class="size-4" />
                     </MenuTrigger>
                     <MenuContent align="end">
+                      <Show when={salary.nextPayday}>
+                        <MenuItem onSelect={() => props.vm.openPayEarly(salary)}>
+                          <MenuItemIcon>
+                            <BanknoteIcon />
+                          </MenuItemIcon>
+                          Pay early
+                        </MenuItem>
+                      </Show>
                       <MenuItem onSelect={() => props.vm.openEdit(salary)}>
                         <MenuItemIcon>
                           <PencilIcon />
@@ -183,6 +205,56 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
       </Show>
 
       <SalarySheet vm={props.vm} today={props.page().today} />
+
+      <ActionSheet
+        open={props.vm.payingEarly() !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            props.vm.closePayEarly();
+          }
+        }}
+      >
+        <Show when={props.vm.payingEarly()} keyed>
+          {(salary) => (
+            <form
+              class="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void props.vm.payEarly(event.currentTarget);
+              }}
+            >
+              <ActionSheetTitle>Pay {salary.name} early</ActionSheetTitle>
+              <ActionSheetDescription>
+                Records an Income today in place of the Payday of this month, or of the next Payday
+                if this month has none. A Salary can be paid once a month.
+              </ActionSheetDescription>
+              <Field>
+                <FieldLabel>Amount received</FieldLabel>
+                <MoneyInput
+                  name="amount"
+                  required
+                  min={0}
+                  currency={salary.currency}
+                  defaultMinorUnits={salary.amount}
+                />
+                <FieldError match="valueMissing">Enter an amount.</FieldError>
+              </Field>
+              <FormMessage error={props.vm.error()} />
+              <div class="flex justify-end gap-2 pt-1">
+                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
+                <Button
+                  type="submit"
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
+                  disabled={props.vm.pending()}
+                >
+                  Record
+                </Button>
+              </div>
+            </form>
+          )}
+        </Show>
+      </ActionSheet>
 
       <AlertDialog
         open={props.vm.deleting() !== null}

@@ -8,5 +8,5 @@ A Debt is not an Account, and taking one on is not a Transaction. Transactions r
 
 ## Consequences
 
-- The amount still owed on a Debt is derived from its terms and its paid installments, not from Transactions.
+- The amount still owed on a Debt is the sum of its unpaid Installments, not a sum of Transactions.
 - Net worth is Account Balances minus the amount still owed on Debts.

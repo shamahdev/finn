@@ -7,6 +7,7 @@ import {
   deleteSalary,
   editSalary,
   listSalaries,
+  paySalaryEarly,
 } from '../../application/salary/manage-salaries';
 import { AccountId } from '../../domain/account/account';
 import { IsoDate } from '../../domain/exchange-rate/exchange-rate';
@@ -30,6 +31,7 @@ const SalaryInput = Schema.Struct({
   moveWeekendToFriday: Schema.Boolean,
 });
 const EditInput = Schema.Struct({ id: SalaryId, input: SalaryInput });
+const PayEarlyInput = Schema.Struct({ id: SalaryId, amount: MinorUnits });
 const IdInput = Schema.Struct({ id: SalaryId });
 
 export const getSalariesPage = createServerFn({ method: 'GET' }).handler(async () => {
@@ -55,6 +57,17 @@ export const updateSalary = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     return runUseCase(editSalary(userId, data.id, data.input, todayIn(timeZone)));
+  });
+
+export const paySalaryNow = createServerFn({ method: 'POST' })
+  .validator((input: typeof PayEarlyInput.Encoded) =>
+    Schema.decodeUnknownSync(PayEarlyInput)(input),
+  )
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return runUseCase(
+      paySalaryEarly(userId, data.id, data.amount, todayIn(timeZone)).pipe(Effect.as(undefined)),
+    );
   });
 
 export const removeSalary = createServerFn({ method: 'POST' })

@@ -1,15 +1,18 @@
 import { describe, expect, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { TransactionId } from '../../domain/transaction/transaction';
 import { UserId } from '../../domain/user/user';
 import { makeInMemoryRepositories } from '../../infrastructure/repositories/in-memory';
 import { addAccount } from '../account/manage-accounts';
+import { deleteTransaction } from '../transaction/manage-transactions';
 import { setUpNewUser } from '../user/set-up-new-user';
 import {
   addSalary,
   deleteSalary,
   editSalary,
   listSalaries,
+  paySalaryEarly,
   postDueSalaries,
 } from './manage-salaries';
 import type { SalaryInput } from './manage-salaries';
@@ -106,7 +109,7 @@ describe('Salaries', () => {
 
       expect(incomes()).toEqual([
         { date: '2026-11-25', amount: 12_500_000, scheduledFor: '2026-11-25' },
-        { date: '2026-11-30', amount: 13_000_000, scheduledFor: '2026-11-30' },
+        // 30 November is skipped: the Salary already paid that month.
         { date: '2026-12-30', amount: 13_000_000, scheduledFor: '2026-12-30' },
         { date: '2027-01-29', amount: 13_000_000, scheduledFor: '2027-01-30' },
       ]);
@@ -116,7 +119,62 @@ describe('Salaries', () => {
       });
 
       yield* deleteSalary(userId, payroll.id);
-      expect(incomes()).toHaveLength(4);
+      expect(incomes()).toHaveLength(3);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('pays a Salary early with another amount, in place of its Payday', () => {
+    const { repositories, incomes, start } = setUp();
+    return Effect.gen(function* () {
+      const { salary } = yield* start;
+      const payroll = yield* addSalary(userId, salary({}), '2026-11-20');
+      yield* postDueSalaries('2026-11-25');
+
+      const paidAlready = yield* Effect.flip(
+        paySalaryEarly(userId, payroll.id, 9_000_000, '2026-11-28'),
+      );
+      expect(paidAlready.message).toContain('already paid on 25 November 2026');
+
+      yield* paySalaryEarly(userId, payroll.id, 9_000_000, '2026-12-20');
+      const twice = yield* Effect.flip(paySalaryEarly(userId, payroll.id, 1_000_000, '2026-12-21'));
+      expect(twice._tag).toBe('InvalidSalary');
+      yield* postDueSalaries('2027-01-25');
+
+      expect(incomes()).toEqual([
+        { date: '2026-11-25', amount: 12_500_000, scheduledFor: '2026-11-25' },
+        { date: '2026-12-20', amount: 9_000_000, scheduledFor: '2026-12-25' },
+        { date: '2027-01-25', amount: 12_500_000, scheduledFor: '2027-01-25' },
+      ]);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('does not post a month again when the Payday moves after an early payment', () => {
+    const { repositories, incomes, start } = setUp();
+    return Effect.gen(function* () {
+      const { salary } = yield* start;
+      const payroll = yield* addSalary(userId, salary({ start: '2026-12-25' }), '2026-12-01');
+      yield* paySalaryEarly(userId, payroll.id, 9_000_000, '2026-12-20');
+
+      yield* editSalary(userId, payroll.id, salary({ start: '2026-12-28' }), '2026-12-21');
+      yield* postDueSalaries('2026-12-31');
+
+      expect(incomes()).toHaveLength(1);
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('can pay the same month again after its Income is deleted', () => {
+    const { repositories, incomes, start } = setUp();
+    return Effect.gen(function* () {
+      const { salary } = yield* start;
+      const payroll = yield* addSalary(userId, salary({ start: '2026-12-25' }), '2026-12-01');
+      yield* paySalaryEarly(userId, payroll.id, 90_000, '2026-12-20');
+      yield* deleteTransaction(userId, repositories.transactions[0]?.id ?? TransactionId.make(''));
+      yield* paySalaryEarly(userId, payroll.id, 9_000_000, '2026-12-21');
+
+      expect(incomes()).toEqual([
+        { date: '2026-12-21', amount: 9_000_000, scheduledFor: '2026-12-25' },
+      ]);
+      expect((yield* listSalaries(userId))[0]?.nextPayday?.date).toBe('2027-01-25');
     }).pipe(Effect.provide(repositories.layer));
   });
 });

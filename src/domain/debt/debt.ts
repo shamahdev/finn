@@ -1,6 +1,6 @@
 import { Data, Schema } from 'effect';
 
-import { AccountColor, AccountIcon, AccountId } from '../account/account';
+import { AccountId } from '../account/account';
 import { IsoDate } from '../exchange-rate/exchange-rate';
 import { Currency, MinorUnits } from '../money/money';
 import { TransactionId } from '../transaction/transaction';
@@ -11,30 +11,18 @@ export type DebtId = typeof DebtId.Type;
 export const InstallmentId = Schema.String.pipe(Schema.brand('InstallmentId'));
 export type InstallmentId = typeof InstallmentId.Type;
 
-export const Fee = Schema.Union([
-  Schema.Struct({
-    kind: Schema.Literal('percent'),
-    basisPoints: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100_000 })),
-  }),
-  Schema.Struct({ kind: Schema.Literal('fixed'), amount: MinorUnits }),
-]);
-
-export const Lender = Schema.Union([
-  Schema.Struct({ preset: Schema.String }),
-  Schema.Struct({ name: Schema.String, icon: AccountIcon, color: AccountColor }),
-]);
+export const Lender = Schema.Struct({ preset: Schema.String });
 export type Lender = typeof Lender.Type;
 
 export const Debt = Schema.Struct({
   id: DebtId,
   userId: UserId,
   lender: Lender,
+  // The Lender's name when the Debt was added.
   name: Schema.String,
+  // What the Debt is for.
+  label: Schema.NullOr(Schema.String),
   currency: Currency,
-  principal: MinorUnits,
-  monthlyRateBasisPoints: Schema.Int,
-  adminFee: Fee,
-  monthlyFee: MinorUnits,
   tenor: Schema.Int,
   dueDay: Schema.Int,
   start: IsoDate,

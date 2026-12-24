@@ -22,14 +22,6 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from '@ui-sdk/solid/segmented-control';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIcon,
-  SelectTrigger,
-  SelectValue,
-} from '@ui-sdk/solid/select';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/solid/tabs';
 import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
@@ -41,6 +33,7 @@ import { addDays } from '../../domain/schedule/recurrence';
 import { buildSpendingHeatmap } from '../../domain/transaction/spending-heatmap';
 import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { AccountBadge } from '../../presentation/components/account-badge';
+import { AccountPicker } from '../../presentation/components/account-picker';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
 import { FormMessage } from '../../presentation/components/form-message';
 import {
@@ -428,29 +421,13 @@ function Transactions() {
               </InputClear>
             </InputGroup>
             <div class="w-full sm:w-52">
-              <Select value={selectedAccountId()} onValueChange={setSelectedAccount}>
-                <SelectTrigger aria-label="Filter by account" class="h-9 w-full rounded-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={allAccountsSentinel}>All accounts</SelectItem>
-                  <For each={page().accounts}>
-                    {(account) => (
-                      <SelectItem value={account.id}>
-                        <SelectItemIcon>
-                          <AccountBadge
-                            size="sm"
-                            preset={account.preset}
-                            icon={account.icon}
-                            color={account.color}
-                          />
-                        </SelectItemIcon>
-                        {account.name}
-                      </SelectItem>
-                    )}
-                  </For>
-                </SelectContent>
-              </Select>
+              <AccountPicker
+                ariaLabel="Filter by account"
+                accounts={page().accounts}
+                allOption={{ value: allAccountsSentinel, label: 'All accounts' }}
+                value={selectedAccountId()}
+                onValueChange={setSelectedAccount}
+              />
             </div>
           </div>
 

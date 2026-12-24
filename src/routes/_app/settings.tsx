@@ -24,6 +24,7 @@ import { currencies, formatMoney } from '../../domain/money/amounts';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
 import { ArrowRightIcon, LogOutIcon, TargetIcon } from '../../presentation/components/icons';
+import { TemplateCombobox } from '../../presentation/components/template-combobox';
 import { PageHeader } from '../../presentation/components/ui-primitives';
 import { createHomeViewModel } from '../../presentation/home/home.view-model';
 import { AgentConnectionSection } from '../../presentation/settings/agent-connection-section';
@@ -49,7 +50,15 @@ export const Route = createFileRoute('/_app/settings')({
   component: Settings,
 });
 
-const startDays = Array.from({ length: 31 }, (_, index) => String(index + 1));
+const startDayGroups = [
+  {
+    label: 'Day of the month',
+    items: Array.from({ length: 31 }, (_, index) => {
+      const day = String(index + 1);
+      return { value: day, label: day };
+    }),
+  },
+];
 
 function Settings() {
   const data = Route.useLoaderData();
@@ -167,7 +176,12 @@ function Settings() {
                     label="Period start day"
                     help="A Period runs from this day to the day before it next month, named after the month it ends in. A day past a short month's end falls on its last day."
                   />
-                  <Select
+                  <TemplateCombobox
+                    triggerLabel="Show days"
+                    placeholder="Search days..."
+                    emptyTitle="No matching day."
+                    columnsClass="grid-cols-5 sm:grid-cols-7"
+                    groups={startDayGroups}
                     value={String(settings().periodStartDay)}
                     disabled={vm.pending()}
                     onValueChange={(day) => {
@@ -175,16 +189,7 @@ function Settings() {
                         void vm.changeStartDay(Number(day));
                       }
                     }}
-                  >
-                    <SelectTrigger class="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <For each={startDays}>
-                        {(day) => <SelectItem value={day}>{day}</SelectItem>}
-                      </For>
-                    </SelectContent>
-                  </Select>
+                  />
                 </Field>
               </div>
 

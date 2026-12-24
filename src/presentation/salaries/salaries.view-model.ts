@@ -9,7 +9,7 @@ import { createFormAction } from '../components/create-form-action';
 import { invalidateAppData } from '../components/invalidate-data';
 import { readFrequency } from '../components/frequency-field';
 import { readMinorUnits } from '../components/money-input';
-import { createSalary, removeSalary, updateSalary } from './salaries.functions';
+import { createSalary, paySalaryNow, removeSalary, updateSalary } from './salaries.functions';
 import type { getSalariesPage } from './salaries.functions';
 
 type Page = Awaited<ReturnType<typeof getSalariesPage>>;
@@ -24,6 +24,7 @@ export function createSalariesViewModel(
   const action = createFormAction();
   const [editing, setEditing] = createSignal<SalaryView | 'new' | null>(null);
   const [deleting, setDeleting] = createSignal<SalaryView | null>(null);
+  const [payingEarly, setPayingEarly] = createSignal<SalaryView | null>(null);
   const [currency, setCurrency] = createSignal<Currency>('IDR');
   const [moveWeekend, setMoveWeekend] = createSignal(true);
 
@@ -56,6 +57,7 @@ export function createSalariesViewModel(
     if (result.ok) {
       setEditing(null);
       setDeleting(null);
+      setPayingEarly(null);
       toast.success(message);
       options?.onSaved?.();
       void invalidateAppData(router);
@@ -91,6 +93,18 @@ export function createSalariesViewModel(
     return action.run(() => removeSalary({ data: { id: salary.id } }), refresh('Salary deleted'));
   };
 
+  const payEarly = (form: HTMLFormElement) => {
+    const salary = payingEarly();
+    if (!salary) {
+      return;
+    }
+    const amount = readMinorUnits(new FormData(form), 'amount', salary.currency);
+    return action.run(
+      () => paySalaryNow({ data: { id: salary.id, amount } }),
+      refresh('Salary recorded'),
+    );
+  };
+
   return {
     pending: action.pending,
     error: action.error,
@@ -109,6 +123,16 @@ export function createSalariesViewModel(
       setEditing(null);
     },
     save,
+    payingEarly,
+    openPayEarly: (salary: SalaryView) => {
+      action.clear();
+      setPayingEarly(salary);
+    },
+    closePayEarly: () => {
+      action.clear();
+      setPayingEarly(null);
+    },
+    payEarly,
     deleting,
     openDelete: (salary: SalaryView) => {
       action.clear();

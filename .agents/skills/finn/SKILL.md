@@ -63,7 +63,7 @@ Notes on Personal keys:
 - **Amounts in vs out**: MCP tool inputs take **major units** (`45000` for Rp45.000, `12.5` for US$12.50). Read outputs like `list_accounts` return Balances in **minor units** (rupiah for `IDR`, cents for `USD`).
 - **Dates and time zone**: Format dates as `YYYY-MM-DD` in `Asia/Jakarta`. Daily schedules (Subscriptions and Salaries) post at midnight `Asia/Jakarta` and do not backfill dates before today.
 - **Derived Balances**: Never look for a tool to edit an Account Balance directly. Balances derive from `startingBalance` plus Transactions.
-- **Debts vs Accounts**: A Debt is separate from an Account. Creating a Debt is not a Transaction unless `disbursedToAccountId` is provided, which records `principal - adminFee` as an Income in `Loan Disbursement`.
+- **Debts vs Accounts**: A Debt is separate from an Account. Creating a Debt is not a Transaction unless `disbursedToAccountId` is provided, which records `disbursedAmount` as an Income in `Loan Disbursement`.
 
 ## Recommended workflow
 
@@ -99,8 +99,8 @@ Notes on Personal keys:
   - Custom `icon`: `bank`, `wallet`, `cash`, `card`, `phone`, `piggy-bank`, `briefcase`, `gift`.
   - Custom `color`: `#2563eb`, `#0891b2`, `#059669`, `#65a30d`, `#d97706`, `#dc2626`, `#db2777`, `#7c3aed`, `#475569`.
 - `add_category` (`name`, `kind`, `parentId?`): Adds a custom `expense` or `income` Category, or a Subcategory when `parentId` points to a top-level Category of the same kind.
-- `set_budget` (`categoryId`, `amount`, `currency?`, `effectiveFrom?`): Sets a spending Budget on an expense Category or Subcategory from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. Past Periods are read-only.
-- `remove_budget` (`categoryId`, `effectiveFrom?`): Removes a Budget on an expense Category or Subcategory from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. Past Periods are read-only.
+- `set_budget` (`amount`, `name?`, `categoryId?`, `currency?`, `effectiveFrom?`): Sets a named Budget from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. With `categoryId` it limits that expense Category or Subcategory; without it, it limits all spending. `name` defaults to the Category's name. Past Periods are read-only.
+- `remove_budget` (`categoryId`, `effectiveFrom?`): Removes a Budget from `effectiveFrom` (`YYYY-MM`, defaults to the current Period) onward. Pass `null` as `categoryId` for the Budget on all spending. Past Periods are read-only.
 - `record_transaction` (`kind`, `accountId`, `amount`, `categoryId?`, `toAccountId?`, `toAmount?`, `fee?`, `date?`, `note?`):
   - `kind`: `expense`, `income`, or `transfer`.
   - Pass `categoryId` for `expense` or `income`.
@@ -110,9 +110,11 @@ Notes on Personal keys:
   - Pass either `taxPercent` or `taxAmount` (defaults to `0` if omitted).
 - `add_salary` (`name`, `accountId`, `amount`, `frequency`, `start`, `currency?`, `end?`, `moveWeekendToFriday?`):
   - `amount` is take-home pay. `moveWeekendToFriday` defaults to `true`.
-- `add_debt` (`principal`, `tenor`, `dueDay`, plus `lenderPreset` or `lenderName`, `currency?`, `monthlyRatePercent?`, `adminFeePercent?`, `monthlyFee?`, `start?`, `installment?`, `disbursedToAccountId?`):
-  - `lenderPreset`: `kta`, `spaylater`, `gopaylater`, `kredivo`, `akulaku`, `atome`, `indodana`, `person`.
-  - `monthlyRatePercent` is flat interest per month. `tenor` is 1 to 120 months; `dueDay` is 1 to 31.
+- `pay_salary_early` (`salaryId`, `amount`): Records an Income dated today in place of this month's Payday, or of the next Payday when this month has none. `amount` can differ from the usual pay. A Salary can be paid once a month.
+- `add_debt` (`lenderPreset`, `amount`, plus `tenor` and `dueDay`, or `dueDate`, `label?`, `currency?`, `start?`, `disbursedToAccountId?`, `disbursedAmount?`):
+  - `lenderPreset`: `bca`, `mandiri`, `bri`, `bni`, `bsi`, `jago`, `seabank`, `blu`, `jenius`, `gopay`, `ovo`, `dana`, `shopeepay`, `linkaja`, `spaylater`, `gopaylater`, `kredivo`, `other`.
+  - `label` says what the Debt is for. With `other`, say who it is owed to as well.
+  - `amount` is one Installment, with interest and fees included. `tenor` is 1 to 120 months; `dueDay` is 1 to 31. For a Debt repaid once, pass `dueDate` alone.
 - `pay_installment` (`installmentId`, `accountId`, `date?`): Marks an Installment paid by recording an Expense in `Debt Payment`.
 - `delete_debt` (`id`): Permanently deletes a Debt and its Installments. Payments and the disbursement stay as Transactions. Confirm with the User first.
 - `reset_data` (`confirmation?`): Permanently deletes everything the User recorded and restores default preferences. Sign-in details and Personal keys stay.

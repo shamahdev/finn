@@ -36,6 +36,13 @@
       "when": 1798071108782,
       "tag": "0004_category_tree",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798113684273,
+      "tag": "0005_named_budgets_and_debt_labels",
+      "breakpoints": true
     }
   ]
 }

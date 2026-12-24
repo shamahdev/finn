@@ -2,20 +2,11 @@ import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { Label } from '@ui-sdk/solid/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIcon,
-  SelectTrigger,
-  SelectValue,
-  SelectValueIcon,
-} from '@ui-sdk/solid/select';
 import { Switch, SwitchThumb } from '@ui-sdk/solid/switch';
-import { For, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
 import { defaultAccountForKind } from '../../domain/account/account';
-import { AccountBadge } from '../components/account-badge';
+import { AccountPicker } from '../components/account-picker';
 import {
   ActionSheet,
   ActionSheetClose,
@@ -67,38 +58,16 @@ export function SalarySheet(props: {
         </Field>
         <Field>
           <FieldLabel>Paid into</FieldLabel>
-          <Select
+          <AccountPicker
             name="accountId"
             required
-            placeholder="Choose an Account"
+            accounts={props.vm.accountChoices()}
             defaultValue={
               props.vm.edited()?.accountId ??
-              defaultAccountForKind(props.vm.accountChoices(), 'income') ??
-              undefined
+              defaultAccountForKind(props.vm.accountChoices(), 'income')
             }
-          >
-            <SelectTrigger class="w-full">
-              <SelectValueIcon />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <For each={props.vm.accountChoices()}>
-                {(account) => (
-                  <SelectItem value={account.id}>
-                    <SelectItemIcon>
-                      <AccountBadge
-                        size="sm"
-                        preset={account.preset}
-                        icon={account.icon}
-                        color={account.color}
-                      />
-                    </SelectItemIcon>
-                    {account.name} ({account.currency})
-                  </SelectItem>
-                )}
-              </For>
-            </SelectContent>
-          </Select>
+          />
+          <FieldError match="valueMissing">Choose an Account.</FieldError>
         </Field>
         <CurrencyMoneyInput
           name="amount"

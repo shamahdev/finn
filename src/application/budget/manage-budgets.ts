@@ -35,6 +35,13 @@ const findOwnedExpenseCategory = Effect.fn('findOwnedExpenseCategory')(function*
   return category;
 });
 
+// The Category a Budget covers, or null for all spending.
+const budgetedCategory = (userId: UserId, categoryId: CategoryId | null) =>
+  categoryId === null ? Effect.succeed(null) : findOwnedExpenseCategory(userId, categoryId);
+
+const defaultName = (category: { readonly name: string } | null) =>
+  category?.name ?? 'All spending';
+
 export const budgetPeriodView = Effect.fn('budgetPeriodView')(function* (
   userId: UserId,
   periodKey: string | undefined,
@@ -122,10 +129,14 @@ export const budgetPeriodView = Effect.fn('budgetPeriodView')(function* (
   });
 });
 
+// A Category holds one Budget at a time, and so does all spending, so setting
+// one again changes it from `effectiveFrom` on.
 export const setBudget = Effect.fn('setBudget')(function* (
   userId: UserId,
   input: {
-    readonly categoryId: CategoryId;
+    // Defaults to the Category's name.
+    readonly name?: string;
+    readonly categoryId: CategoryId | null;
     readonly amount: number;
     readonly currency: Currency;
     readonly effectiveFrom?: string;
@@ -135,7 +146,7 @@ export const setBudget = Effect.fn('setBudget')(function* (
   if (!Number.isInteger(input.amount) || input.amount <= 0) {
     return yield* Effect.fail(new InvalidBudgetAmount());
   }
-  const category = yield* findOwnedExpenseCategory(userId, input.categoryId);
+  const category = yield* budgetedCategory(userId, input.categoryId);
   const settings = yield* (yield* UserSettingsRepository).get(userId);
   const currentPeriodKey = periodOf(today, settings.periodStartDay).key;
   const effectiveFrom = input.effectiveFrom ?? currentPeriodKey;
@@ -145,7 +156,8 @@ export const setBudget = Effect.fn('setBudget')(function* (
   const budgets = yield* BudgetRepository;
   return yield* budgets.upsert({
     userId,
-    categoryId: category.id,
+    name: input.name?.trim() || defaultName(category),
+    categoryId: category?.id ?? null,
     effectiveFrom,
     amount: input.amount,
     currency: input.currency,
@@ -155,12 +167,12 @@ export const setBudget = Effect.fn('setBudget')(function* (
 export const removeBudget = Effect.fn('removeBudget')(function* (
   userId: UserId,
   input: {
-    readonly categoryId: CategoryId;
+    readonly categoryId: CategoryId | null;
     readonly effectiveFrom?: string;
   },
   today: string,
 ) {
-  const category = yield* findOwnedExpenseCategory(userId, input.categoryId);
+  const category = yield* budgetedCategory(userId, input.categoryId);
   const settings = yield* (yield* UserSettingsRepository).get(userId);
   const currentPeriodKey = periodOf(today, settings.periodStartDay).key;
   const effectiveFrom = input.effectiveFrom ?? currentPeriodKey;
@@ -170,7 +182,8 @@ export const removeBudget = Effect.fn('removeBudget')(function* (
   const budgets = yield* BudgetRepository;
   return yield* budgets.upsert({
     userId,
-    categoryId: category.id,
+    name: defaultName(category),
+    categoryId: category?.id ?? null,
     effectiveFrom,
     amount: null,
     currency: null,

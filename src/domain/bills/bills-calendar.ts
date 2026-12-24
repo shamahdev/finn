@@ -1,5 +1,6 @@
 // Plain calendar helper with no Effect import, so client and server share types (ADR 0004).
 
+import { debtTitle } from '../debt/debt-terms';
 import type { Currency } from '../money/amounts';
 import { isoDate } from '../period/period';
 import { occurrencesBetween } from '../schedule/recurrence';
@@ -50,6 +51,7 @@ export type SubscriptionForCalendar = {
 export type DebtForCalendar = {
   readonly id: string;
   readonly name: string;
+  readonly label: string | null;
   readonly currency: Currency;
   readonly tenor: number;
   readonly installments: ReadonlyArray<{
@@ -128,7 +130,7 @@ export const buildBillsCalendar = (input: {
       bills.push({
         id: `inst:${inst.id}`,
         kind: 'installment',
-        title: debt.name,
+        title: debtTitle(debt),
         subtitle: debt.tenor > 1 ? `Installment ${inst.number} of ${debt.tenor}` : 'Debt repayment',
         date: inst.dueDate,
         amount: inst.amount,

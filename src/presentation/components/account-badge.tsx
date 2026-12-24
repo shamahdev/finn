@@ -1,7 +1,5 @@
 import { Match, Show, Switch } from 'solid-js';
 
-import akulakuLogo from '../../assets/brands/akulaku.webp';
-import atomeLogo from '../../assets/brands/atome.webp';
 import bcaLogo from '../../assets/brands/bca.webp';
 import bluLogo from '../../assets/brands/blu.webp';
 import bniLogo from '../../assets/brands/bni.webp';
@@ -9,7 +7,6 @@ import briLogo from '../../assets/brands/bri.webp';
 import bsiLogo from '../../assets/brands/bsi.webp';
 import danaLogo from '../../assets/brands/dana.webp';
 import gopayLogo from '../../assets/brands/gopay.webp';
-import indodanaLogo from '../../assets/brands/indodana.webp';
 import jagoLogo from '../../assets/brands/jago.webp';
 import jeniusLogo from '../../assets/brands/jenius.webp';
 import kredivoLogo from '../../assets/brands/kredivo.webp';
@@ -22,6 +19,7 @@ import spaylaterLogo from '../../assets/brands/spaylater.webp';
 import type { AccountIcon } from '../../domain/account/account-presets';
 import type { Lender } from '../../domain/debt/debt';
 import { lenderPreset } from '../../domain/debt/debt-terms';
+import type { LenderKind } from '../../domain/debt/debt-terms';
 
 type BadgeSize = 'sm' | 'md' | 'lg';
 
@@ -52,9 +50,6 @@ const presetLogos = new Map<string, string>([
   ['spaylater', spaylaterLogo],
   ['gopaylater', gopayLogo],
   ['kredivo', kredivoLogo],
-  ['akulaku', akulakuLogo],
-  ['atome', atomeLogo],
-  ['indodana', indodanaLogo],
 ]);
 
 // Tabler icons, like ./icons.tsx.
@@ -189,28 +184,21 @@ export function AccountBadge(props: {
   );
 }
 
+const lenderIcons: Record<LenderKind, AccountIcon> = {
+  bank: 'bank',
+  'e-wallet': 'phone',
+  paylater: 'card',
+  other: 'wallet',
+};
+
 export function LenderBadge(props: { lender: Lender; size?: BadgeSize }) {
-  const resolved = () => {
-    if ('preset' in props.lender) {
-      const preset = lenderPreset(props.lender.preset);
-      return {
-        preset: props.lender.preset,
-        icon: (preset?.kind === 'bank'
-          ? 'bank'
-          : preset?.kind === 'person'
-            ? 'wallet'
-            : 'card') as AccountIcon,
-        color: preset?.color ?? '#475569',
-      };
-    }
-    return { preset: null, icon: props.lender.icon, color: props.lender.color };
-  };
+  const preset = () => lenderPreset(props.lender.preset);
 
   return (
     <BrandBadge
-      preset={resolved().preset}
-      icon={resolved().icon}
-      color={resolved().color}
+      preset={props.lender.preset}
+      icon={lenderIcons[preset()?.kind ?? 'other']}
+      color={preset()?.color ?? '#475569'}
       size={props.size}
     />
   );

@@ -1,21 +1,12 @@
 import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIcon,
-  SelectTrigger,
-  SelectValue,
-  SelectValueIcon,
-} from '@ui-sdk/solid/select';
 import { Tabs, TabsList, TabsPanel, TabsTab, TabsTabIcon } from '@ui-sdk/solid/tabs';
-import { For, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
 import type { Category } from '../../domain/category/category';
 import { formatMoney } from '../../domain/money/amounts';
-import { AccountBadge } from '../components/account-badge';
+import { AccountPicker } from '../components/account-picker';
 import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
 import { CategorySelect } from '../components/category-select';
 import { DateField } from '../components/date-field';
@@ -52,29 +43,13 @@ export function TransactionSheet(props: {
   ) => (
     <Field>
       <FieldLabel>{label}</FieldLabel>
-      <Select required value={value()} onValueChange={onChange}>
-        <SelectTrigger class="w-full">
-          <SelectValueIcon />
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <For each={vm().accountChoices()}>
-            {(account) => (
-              <SelectItem value={account.id}>
-                <SelectItemIcon>
-                  <AccountBadge
-                    size="sm"
-                    preset={account.preset}
-                    icon={account.icon}
-                    color={account.color}
-                  />
-                </SelectItemIcon>
-                {account.name} ({account.currency})
-              </SelectItem>
-            )}
-          </For>
-        </SelectContent>
-      </Select>
+      <AccountPicker
+        required
+        accounts={vm().accountChoices()}
+        value={value()}
+        onValueChange={onChange}
+      />
+      <FieldError match="valueMissing">Choose an Account.</FieldError>
     </Field>
   );
 
@@ -105,7 +80,6 @@ export function TransactionSheet(props: {
         kind={kind}
         name="categoryId"
         required
-        placeholder="Choose one"
         defaultValue={(() => {
           const edited = vm().editedTransaction();
           return edited && 'categoryId' in edited && edited.kind === kind

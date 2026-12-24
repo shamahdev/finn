@@ -7,20 +7,11 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from '@ui-sdk/solid/segmented-control';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIcon,
-  SelectTrigger,
-  SelectValue,
-  SelectValueIcon,
-} from '@ui-sdk/solid/select';
-import { For, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
 import { defaultAccountForKind } from '../../domain/account/account';
 import type { Category } from '../../domain/category/category';
-import { AccountBadge } from '../components/account-badge';
+import { AccountPicker } from '../components/account-picker';
 import {
   ActionSheet,
   ActionSheetClose,
@@ -76,38 +67,15 @@ export function SubscriptionSheet(props: {
         </Field>
         <Field>
           <FieldLabel>Pay from</FieldLabel>
-          <Select
+          <AccountPicker
             name="accountId"
             required
-            placeholder="Choose an Account"
+            accounts={props.vm.accountChoices()}
             defaultValue={
               props.vm.edited()?.accountId ??
-              defaultAccountForKind(props.vm.accountChoices(), 'expense') ??
-              undefined
+              defaultAccountForKind(props.vm.accountChoices(), 'expense')
             }
-          >
-            <SelectTrigger class="w-full">
-              <SelectValueIcon />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <For each={props.vm.accountChoices()}>
-                {(account) => (
-                  <SelectItem value={account.id}>
-                    <SelectItemIcon>
-                      <AccountBadge
-                        size="sm"
-                        preset={account.preset}
-                        icon={account.icon}
-                        color={account.color}
-                      />
-                    </SelectItemIcon>
-                    {account.name} ({account.currency})
-                  </SelectItem>
-                )}
-              </For>
-            </SelectContent>
-          </Select>
+          />
           <FieldError match="valueMissing">Choose an Account.</FieldError>
         </Field>
         <Field>
@@ -117,7 +85,6 @@ export function SubscriptionSheet(props: {
             kind="expense"
             name="categoryId"
             required
-            placeholder="Choose one"
             defaultValue={props.vm.edited()?.categoryId}
           />
           <FieldError match="valueMissing">Choose a Category.</FieldError>

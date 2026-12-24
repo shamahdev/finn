@@ -9,7 +9,9 @@ import { invalidateAppData } from '../components/invalidate-data';
 import { deleteBudget, saveBudget } from './budgets.functions';
 
 export type BudgetEditorState = {
-  readonly categoryId: string;
+  readonly name: string;
+  // Null for all spending.
+  readonly categoryId: string | null;
   readonly currency: Currency;
   readonly amount?: number;
   readonly lockedCategory: boolean;
@@ -21,16 +23,21 @@ export function createBudgetsViewModel() {
   const [editor, setEditor] = createSignal<BudgetEditorState | null>(null);
   const [removing, setRemoving] = createSignal<BudgetItemView | null>(null);
 
-  const openNew = (defaultCurrency: Currency, categoryId = '') => {
+  const openNew = (
+    defaultCurrency: Currency,
+    category?: { readonly categoryId: string; readonly name: string },
+  ) => {
     setEditor({
-      categoryId,
+      name: category?.name ?? '',
+      categoryId: category?.categoryId ?? null,
       currency: defaultCurrency,
-      lockedCategory: categoryId !== '',
+      lockedCategory: category !== undefined,
     });
   };
 
   const openEdit = (item: BudgetItemView) => {
     setEditor({
+      name: item.name,
       categoryId: item.categoryId,
       currency: item.currency,
       amount: item.limit,
@@ -41,7 +48,8 @@ export function createBudgetsViewModel() {
   const closeEditor = () => setEditor(null);
 
   const submitBudget = (input: {
-    categoryId: string;
+    name: string;
+    categoryId: string | null;
     amount: number;
     currency: Currency;
     effectiveFrom: string;

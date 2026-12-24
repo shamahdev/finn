@@ -4,7 +4,7 @@ import { Effect, Schema } from 'effect';
 import { budgetPeriodView, removeBudget, setBudget } from '../../application/budget/manage-budgets';
 import { listCategories } from '../../application/category/manage-categories';
 import { getUserSettings } from '../../application/user-settings/manage-user-settings';
-import { PeriodKey } from '../../domain/budget/budget';
+import { BudgetName, PeriodKey } from '../../domain/budget/budget';
 import { CategoryId } from '../../domain/category/category';
 import { Currency, MinorUnits } from '../../domain/money/money';
 import { todayIn } from '../../domain/period/period';
@@ -18,14 +18,15 @@ const PeriodInput = Schema.Struct({
 });
 
 const SaveBudgetInput = Schema.Struct({
-  categoryId: CategoryId,
+  name: BudgetName,
+  categoryId: Schema.NullOr(CategoryId),
   amount: MinorUnits,
   currency: Currency,
   effectiveFrom: Schema.optional(PeriodKey),
 });
 
 const RemoveBudgetInput = Schema.Struct({
-  categoryId: CategoryId,
+  categoryId: Schema.NullOr(CategoryId),
   effectiveFrom: Schema.optional(PeriodKey),
 });
 

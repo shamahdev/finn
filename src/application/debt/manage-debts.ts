@@ -1,15 +1,9 @@
 import { Effect, Option } from 'effect';
 
-import type { AccountColor, AccountIcon, AccountId } from '../../domain/account/account';
+import type { AccountId } from '../../domain/account/account';
 import { DebtNotFound, InvalidDebt, isOverdue, remainingDebt } from '../../domain/debt/debt';
-import type { DebtId, DebtWithInstallments, InstallmentId, NewDebt } from '../../domain/debt/debt';
-import {
-  feeAmount,
-  installmentAmount,
-  installmentDueDates,
-  lenderPreset,
-} from '../../domain/debt/debt-terms';
-import type { Fee } from '../../domain/debt/debt-terms';
+import type { DebtId, DebtWithInstallments, InstallmentId } from '../../domain/debt/debt';
+import { debtTitle, installmentDueDates, lenderPreset } from '../../domain/debt/debt-terms';
 import { groupByPayday } from '../../domain/debt/payday-groups';
 import { convertAmount } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
@@ -25,20 +19,18 @@ import { UserSettingsRepository } from '../user-settings/user-settings-repositor
 import { DebtRepository } from './debt-repository';
 
 export type DebtInput = {
-  readonly lender:
-    | { readonly preset: string }
-    | { readonly name: string; readonly icon: AccountIcon; readonly color: AccountColor };
+  readonly lender: { readonly preset: string };
+  // What the Debt is for, such as "New phone".
+  readonly label: string | null;
   readonly currency: Currency;
-  readonly principal: number;
-  readonly monthlyRateBasisPoints: number;
-  readonly adminFee: Fee;
-  readonly monthlyFee: number;
-  readonly tenor: number;
-  readonly dueDay: number;
+  // What each Installment costs, with interest and fees included.
+  readonly amount: number;
   readonly start: string;
-  // Overrides the computed installment amount.
-  readonly installment: number | null;
-  readonly disbursedTo: AccountId | null;
+  readonly repayment:
+    | { readonly kind: 'monthly'; readonly tenor: number; readonly dueDay: number }
+    | { readonly kind: 'one-time'; readonly dueDate: string };
+  // A cash loan: the Account it reached, and how much arrived there.
+  readonly disbursement: { readonly accountId: AccountId; readonly amount: number } | null;
 };
 
 const invalid = (reason: string) => Effect.fail(new InvalidDebt({ reason }));
@@ -66,70 +58,88 @@ const convertOn = Effect.fn('convertOn')(function* (
   return convertAmount(amount, from, to, rate.value);
 });
 
+const scheduleOf = Effect.fn('scheduleOf')(function* (input: DebtInput) {
+  const { repayment, start } = input;
+  if (repayment.kind === 'one-time') {
+    if (repayment.dueDate < start) {
+      return yield* invalid('The due date cannot be before the date the Debt was taken on.');
+    }
+    return {
+      tenor: 1,
+      dueDay: Number(repayment.dueDate.slice(8)),
+      dueDates: [repayment.dueDate],
+    };
+  }
+  const { tenor, dueDay } = repayment;
+  if (tenor < 1 || tenor > 120) {
+    return yield* invalid('Use a tenor from 1 to 120 months.');
+  }
+  if (dueDay < 1 || dueDay > 31) {
+    return yield* invalid('Use a due day from 1 to 31.');
+  }
+  return { tenor, dueDay, dueDates: installmentDueDates(start, dueDay, tenor) };
+});
+
 // Creating a Debt is not a Transaction (ADR 0001). Only the optional
-// disbursement records an Income: the principal minus the admin fee.
+// disbursement records an Income.
 export const addDebt = Effect.fn('addDebt')(function* (userId: UserId, input: DebtInput) {
   const debts = yield* DebtRepository;
   const transactions = yield* TransactionRepository;
 
-  const preset = 'preset' in input.lender ? lenderPreset(input.lender.preset) : undefined;
-  if ('preset' in input.lender && !preset) {
+  const lender = lenderPreset(input.lender.preset);
+  if (!lender) {
     return yield* invalid('Choose a Lender.');
   }
-  const name = preset?.name ?? ('name' in input.lender ? input.lender.name.trim() : '');
-  if (name === '') {
-    return yield* invalid('Enter the Lender name.');
+  if (input.amount <= 0) {
+    return yield* invalid('Enter an amount above zero.');
   }
-  if (input.principal <= 0) {
-    return yield* invalid('Enter a principal above zero.');
+  const { tenor, dueDay, dueDates } = yield* scheduleOf(input);
+  const { disbursement } = input;
+  if (disbursement !== null && disbursement.amount <= 0) {
+    return yield* invalid('Enter the amount you received.');
   }
-  if (input.tenor < 1 || input.tenor > 120) {
-    return yield* invalid('Use a tenor from 1 to 120 months.');
+  const account =
+    disbursement === null ? null : yield* findOwnedAccount(userId, disbursement.accountId);
+  if (account !== null) {
+    yield* usable(account);
   }
-  if (input.dueDay < 1 || input.dueDay > 31) {
-    return yield* invalid('Use a due day from 1 to 31.');
-  }
-  const amount = input.installment ?? installmentAmount(input);
-  if (amount <= 0) {
-    return yield* invalid('Enter an installment above zero.');
-  }
+  const received =
+    account === null || disbursement === null
+      ? 0
+      : yield* convertOn(disbursement.amount, input.currency, account.currency, input.start);
 
-  const debt: NewDebt = {
-    userId,
-    lender: input.lender,
-    name,
-    currency: input.currency,
-    principal: input.principal,
-    monthlyRateBasisPoints: input.monthlyRateBasisPoints,
-    adminFee: input.adminFee,
-    monthlyFee: input.monthlyFee,
-    tenor: input.tenor,
-    dueDay: input.dueDay,
-    start: input.start,
-    disbursedTo: input.disbursedTo,
-  };
   const created = yield* debts.add(
-    debt,
-    installmentDueDates(input.start, input.dueDay, input.tenor).map((dueDate, index) => ({
+    {
+      userId,
+      lender: { preset: lender.id },
+      name: lender.name,
+      label: input.label?.trim() || null,
+      currency: input.currency,
+      tenor,
+      dueDay,
+      start: input.start,
+      disbursedTo: account?.id ?? null,
+    },
+    dueDates.map((dueDate, index) => ({
       number: index + 1,
       dueDate,
-      amount,
+      amount: input.amount,
       paidBy: null,
     })),
   );
 
-  if (input.disbursedTo !== null) {
-    const account = yield* findOwnedAccount(userId, input.disbursedTo);
-    yield* usable(account);
-    const received = input.principal - feeAmount(input.adminFee, input.principal);
+  if (account !== null) {
     const category = yield* findSystemCategory(userId, 'Loan Disbursement', 'income');
     yield* transactions.add({
       kind: 'income',
       userId,
       date: input.start,
-      note: `Loan from ${name}`,
+      note:
+        created.label === null
+          ? `Loan from ${created.name}`
+          : `Loan from ${created.name} for ${created.label}`,
       accountId: account.id,
-      amount: yield* convertOn(received, input.currency, account.currency, input.start),
+      amount: received,
       categoryId: category.id,
       transferId: null,
     });
@@ -166,7 +176,10 @@ export const payInstallment = Effect.fn('payInstallment')(function* (
     kind: 'expense',
     userId,
     date: input.date,
-    note: `${debt.value.name} installment ${installment.number} of ${debt.value.tenor}`,
+    note:
+      debt.value.tenor === 1
+        ? `${debtTitle(debt.value)} repayment`
+        : `${debtTitle(debt.value)} installment ${installment.number} of ${debt.value.tenor}`,
     accountId: account.id,
     amount: yield* convertOn(installment.amount, debt.value.currency, account.currency, input.date),
     categoryId: category.id,
@@ -241,7 +254,7 @@ export const debtsView = Effect.fn('debtsView')(function* (userId: UserId, today
       .filter((i) => i.paidBy === null)
       .map((i) => ({
         ...i,
-        debtName: debt.name,
+        debtName: debtTitle(debt),
         currency: debt.currency,
         overdue: isOverdue(i, today),
       })),

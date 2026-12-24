@@ -305,4 +305,59 @@ describe('Budgets', () => {
       expect(view.branches[0]?.parentBudget?.paceStatus).toBe('fast_pace');
     }).pipe(Effect.provide(repositories.layer));
   });
+
+  it.effect('counts every Expense in a Budget without a Category', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      yield* setUpNewUser(userId);
+      const cash = yield* addAccount(userId, {
+        look: { preset: 'cash' },
+        currency: 'IDR',
+        startingBalance: 5_000_000,
+      });
+      const food = named(repositories.categories, 'Food & Drinks');
+      const shopping = named(repositories.categories, 'Shopping');
+      const today = '2026-12-10';
+      yield* setBudget(
+        userId,
+        { name: 'Monthly cap', categoryId: null, amount: 2_000_000, currency: 'IDR' },
+        today,
+      );
+      yield* setBudget(
+        userId,
+        { name: 'Eating', categoryId: food.id, amount: 500_000, currency: 'IDR' },
+        today,
+      );
+      for (const [category, amount] of [
+        [food, 300_000],
+        [shopping, 700_000],
+      ] as const) {
+        yield* recordTransaction(userId, {
+          kind: 'expense',
+          accountId: cash.id,
+          categoryId: category.id,
+          amount,
+          date: '2026-12-05',
+          note: '',
+        });
+      }
+
+      const view = yield* budgetPeriodView(userId, '2026-12', today);
+      expect(view.allSpending).toMatchObject({
+        name: 'Monthly cap',
+        categoryName: null,
+        spent: 1_000_000,
+        remaining: 1_000_000,
+      });
+      expect(view.branches[0]?.parentBudget).toMatchObject({
+        name: 'Eating',
+        categoryName: 'Food & Drinks',
+        spent: 300_000,
+      });
+      // The all-spending Budget already includes the Category Budgets.
+      expect(view.totalBudgeted).toBe(2_000_000);
+      expect(view.totalSpent).toBe(1_000_000);
+      expect(view.unbudgeted).toEqual([]);
+    }).pipe(Effect.provide(repositories.layer));
+  });
 });

@@ -8,7 +8,8 @@ import {
   AlertDialogTitle,
 } from '@ui-sdk/solid/alert-dialog';
 import { Button } from '@ui-sdk/solid/button';
-import { Field, FieldLabel } from '@ui-sdk/solid/field';
+import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
+import { Input } from '@ui-sdk/solid/input';
 import {
   Menu,
   MenuContent,
@@ -154,6 +155,11 @@ function BudgetRow(props: {
           >
             {props.item.name}
           </span>
+          <Show when={props.item.categoryName !== props.item.name}>
+            <span class="truncate text-xs text-(--ui-muted-foreground)">
+              {props.item.categoryName ?? 'All spending'}
+            </span>
+          </Show>
           <Show when={props.item.hidden}>
             <StatusPill>Hidden</StatusPill>
           </Show>
@@ -181,7 +187,7 @@ function BudgetRow(props: {
                   <MenuItemIcon>
                     <PencilIcon />
                   </MenuItemIcon>
-                  Edit limit
+                  Edit budget
                 </MenuItem>
                 <MenuSeparator />
                 <MenuItem class="text-(--finn-danger)" onSelect={() => props.onRemove(props.item)}>
@@ -229,32 +235,45 @@ function BudgetsPage() {
   const prev = createMemo(() => shiftPeriod(view().period, -1, data().periodStartDay).key);
   const next = createMemo(() => shiftPeriod(view().period, 1, data().periodStartDay).key);
 
-  const [selectedCategoryId, setSelectedCategoryId] = createSignal('');
+  const [name, setName] = createSignal('');
+  const [selectedCategoryId, setSelectedCategoryId] = createSignal<string | null>(null);
   const [selectedCurrency, setSelectedCurrency] = createSignal<Currency>('IDR');
-  const [categoryError, setCategoryError] = createSignal('');
+
+  // One Budget at a time covers a Category, and one covers all spending.
+  const budgetedCategoryIds = createMemo(() =>
+    view().branches.flatMap((branch) =>
+      [branch.parentBudget, ...branch.children].flatMap((item) => item?.categoryId ?? []),
+    ),
+  );
+  const categoryRequired = () => !vm.editor()?.lockedCategory && view().allSpending !== null;
+
+  const nameOf = (id: string | null) => data().categories.find((c) => c.id === id)?.name ?? '';
+
+  // The name follows the Category until the User types their own.
+  const chooseCategory = (nextId: string | null) => {
+    if (name().trim() === '' || name() === nameOf(selectedCategoryId())) {
+      setName(nameOf(nextId));
+    }
+    setSelectedCategoryId(nextId);
+  };
 
   createEffect(
     () => vm.editor(),
     (ed) => {
       if (ed) {
+        setName(ed.name);
         setSelectedCategoryId(ed.categoryId);
         setSelectedCurrency(ed.currency);
-        setCategoryError('');
       }
     },
   );
 
   const handleSave = (form: HTMLFormElement) => {
-    const categoryId = selectedCategoryId();
-    if (!categoryId) {
-      setCategoryError('Choose an expense category.');
-      return;
-    }
-    setCategoryError('');
     const currency = selectedCurrency();
     const amount = readMinorUnits(new FormData(form), 'amount', currency);
     void vm.submitBudget({
-      categoryId,
+      name: name().trim(),
+      categoryId: selectedCategoryId(),
       amount,
       currency,
       effectiveFrom: view().period.key,
@@ -325,7 +344,7 @@ function BudgetsPage() {
 
       <FormMessage error={vm.editor() || vm.removing() ? '' : vm.error()} />
 
-      <Show when={view().branches.length > 0}>
+      <Show when={view().hasBudgets}>
         <section
           aria-labelledby="budget-summary-heading"
           class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
@@ -423,17 +442,17 @@ function BudgetsPage() {
         </section>
       </Show>
 
-      <section aria-labelledby="category-budgets-heading" class="flex flex-col gap-3">
-        <h2 id="category-budgets-heading" class="text-base font-semibold">
-          Category budgets
+      <section aria-labelledby="budgets-heading" class="flex flex-col gap-3">
+        <h2 id="budgets-heading" class="text-base font-semibold">
+          Your budgets
         </h2>
         <Show
-          when={view().branches.length > 0}
+          when={view().hasBudgets}
           fallback={
             <EmptyState
               icon={<TargetIcon class="size-5" />}
               title={`No budgets set for ${periodLabel(view().period)}`}
-              description="Set spending limits on categories to track your pace and daily safe-to-spend amount."
+              description="Set a limit on a category or on all spending to track your pace and daily safe-to-spend amount."
               action={
                 <Show when={!view().isPastPeriod}>
                   <Button
@@ -450,6 +469,21 @@ function BudgetsPage() {
           }
         >
           <div class="flex flex-col gap-3">
+            <Show when={view().allSpending}>
+              {(item) => (
+                <div class="rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs">
+                  <BudgetRow
+                    item={item()}
+                    readOnly={view().isPastPeriod}
+                    isCurrentPeriod={view().isCurrentPeriod}
+                    timeProgressPercent={view().timeProgressPercent}
+                    pending={vm.pending()}
+                    onEdit={vm.openEdit}
+                    onRemove={vm.startRemove}
+                  />
+                </div>
+              )}
+            </Show>
             <For each={view().branches}>
               {(branch) => (
                 <div class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs">
@@ -463,7 +497,7 @@ function BudgetsPage() {
                         <Show when={!view().isPastPeriod}>
                           <Button
                             class="h-8 rounded-full px-3 text-xs"
-                            onClick={() => vm.openNew(view().defaultCurrency, branch.categoryId)}
+                            onClick={() => vm.openNew(view().defaultCurrency, branch)}
                           >
                             <PlusIcon class="size-3.5" />
                             Set parent budget
@@ -540,7 +574,7 @@ function BudgetsPage() {
                     <Show when={!view().isPastPeriod}>
                       <Button
                         class="h-8 rounded-full px-3 text-xs"
-                        onClick={() => vm.openNew(item.currency, item.categoryId)}
+                        onClick={() => vm.openNew(item.currency, item)}
                       >
                         <PlusIcon class="size-3.5" />
                         Set budget
@@ -577,9 +611,20 @@ function BudgetsPage() {
               <p class="text-sm text-(--ui-muted-foreground)">
                 Applies from {periodLabel(view().period)} onward without changing past periods.
               </p>
+              <Field name="name">
+                <FieldLabel>Name</FieldLabel>
+                <Input
+                  required
+                  maxlength={50}
+                  placeholder="e.g. Eating out"
+                  value={name()}
+                  onValueChange={setName}
+                />
+                <FieldError match="valueMissing">Enter a name.</FieldError>
+              </Field>
               <Field>
                 <div class="flex items-center justify-between gap-2">
-                  <FieldLabel>Category</FieldLabel>
+                  <FieldLabel>{categoryRequired() ? 'Category' : 'Category (optional)'}</FieldLabel>
                   <Show when={!ed().lockedCategory}>
                     <Link
                       to="/settings"
@@ -595,20 +640,18 @@ function BudgetsPage() {
                   categories={data().categories}
                   kind="expense"
                   value={selectedCategoryId()}
-                  onValueChange={(nextId) => {
-                    setSelectedCategoryId(nextId ?? '');
-                    if (nextId) {
-                      setCategoryError('');
-                    }
-                  }}
+                  onValueChange={chooseCategory}
+                  excludeIds={ed().lockedCategory ? [] : budgetedCategoryIds()}
                   disabled={ed().lockedCategory}
-                  required
+                  required={categoryRequired()}
+                  placeholder={categoryRequired() ? undefined : 'All spending'}
                 />
-                <Show when={categoryError()}>
-                  <p role="alert" class="text-xs text-(--finn-danger)">
-                    {categoryError()}
-                  </p>
-                </Show>
+                <p class="text-xs text-(--ui-muted-foreground)">
+                  {categoryRequired()
+                    ? `${view().allSpending?.name ?? ''} already covers all spending, so this Budget needs a Category.`
+                    : 'Without a Category, the Budget counts every Expense.'}
+                </p>
+                <FieldError match="valueMissing">Choose a Category.</FieldError>
               </Field>
               <CurrencyMoneyInput
                 name="amount"

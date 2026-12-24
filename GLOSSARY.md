@@ -70,7 +70,7 @@ A top-level **Category** that Finn provides to every **User**. It cannot be rena
 A **Subcategory** name that Finn offers under a **System category**, such as Fuel under Transport. It does not exist until the **User** adds it, and from then on it is an ordinary **Subcategory**.
 
 **Budget**:
-A spending limit on an expense **Category** or **Subcategory** for a **Period**, set in one currency and carrying forward to future **Periods** until changed or removed. It does not roll over unspent or overspent amounts between **Periods**.
+A named spending limit for a **Period**, set in one currency and carrying forward to future **Periods** until changed or removed. It covers one expense **Category** or **Subcategory**, or all spending when it has no **Category**. It does not roll over unspent or overspent amounts between **Periods**.
 _Avoid_: Spending limit, allowance, envelope
 
 ### Schedules
@@ -79,7 +79,7 @@ _Avoid_: Spending limit, allowance, envelope
 A schedule that creates an **Expense** automatically on each due date. Its price is a base price plus tax.
 
 **Salary**:
-A schedule that creates an **Income** automatically on each payday. Its amount is take-home pay, so it has no tax.
+A schedule that creates an **Income** automatically on each payday. Its amount is take-home pay, so it has no tax. A **User** can record it early once a month, for any amount, in place of that month's **Payday**.
 
 **Payday**:
 A date on which a **Salary** pays out. **Debt** installments are grouped by the **Payday** that funds them.
@@ -87,7 +87,7 @@ A date on which a **Salary** pays out. **Debt** installments are grouped by the 
 ### Obligations
 
 **Debt**:
-Money a **User** owes to a **Lender**, repaid either once or over a tenor of installments. A **Debt** is not an **Account**, and taking one on is not a **Transaction**.
+Money a **User** owes to a **Lender**, repaid either once or monthly over a tenor of installments. An optional label says what it is for. A **Debt** is not an **Account**, and taking one on is not a **Transaction**.
 _Avoid_: Loan (as the general term), liability
 
 **Installment**:
@@ -97,17 +97,17 @@ One scheduled repayment of a **Debt**, with a due date and an amount. A **Debt**
 The state of an unpaid **Installment** whose due date has passed.
 
 **Remaining debt**:
-What a **User** still owes on a **Debt**: the total owed (principal, interest and fees) minus the **Installments** already paid.
+What a **User** still owes on a **Debt**: the sum of its unpaid **Installments**, which include any interest and fees.
 _Avoid_: Outstanding, balance (for a **Debt**)
 
 **Net worth**:
 The total **Balance** of a **User**'s **Accounts** minus the total **Remaining debt** of their **Debts**.
 
 **Lender**:
-The party a **Debt** is owed to: a preset such as Kredivo or a bank, or a custom one.
+The party a **Debt** is owed to: a **Lender preset**, or "Others" for anyone else.
 
 **Lender preset**:
-A known Indonesian **Lender** with default rate, fee and tenor values. A **User** can change those values when creating a **Debt**.
+A **Lender** that Finn lists: every bank and e-wallet **Account preset**, SPayLater, GoPayLater and Kredivo.
 _Avoid_: Institution
 
 ### Time

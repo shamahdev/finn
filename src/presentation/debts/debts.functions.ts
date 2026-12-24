@@ -2,28 +2,24 @@ import { createServerFn } from '@tanstack/solid-start';
 import { Effect, Schema } from 'effect';
 
 import { addDebt, deleteDebt, payInstallment } from '../../application/debt/manage-debts';
-import { AccountColor, AccountIcon, AccountId } from '../../domain/account/account';
-import { DebtId, Fee, InstallmentId } from '../../domain/debt/debt';
+import { AccountId } from '../../domain/account/account';
+import { DebtId, InstallmentId, Lender } from '../../domain/debt/debt';
 import { IsoDate } from '../../domain/exchange-rate/exchange-rate';
 import { Currency, MinorUnits } from '../../domain/money/money';
 import { requireUserId } from '../server/current-user';
 import { runUseCase } from '../server/run-use-case';
 
 const DebtInput = Schema.Struct({
-  lender: Schema.Union([
-    Schema.Struct({ preset: Schema.String }),
-    Schema.Struct({ name: Schema.String, icon: AccountIcon, color: AccountColor }),
-  ]),
+  lender: Lender,
+  label: Schema.NullOr(Schema.String.check(Schema.isMaxLength(80))),
   currency: Currency,
-  principal: MinorUnits,
-  monthlyRateBasisPoints: Schema.Int,
-  adminFee: Fee,
-  monthlyFee: MinorUnits,
-  tenor: Schema.Int,
-  dueDay: Schema.Int,
+  amount: MinorUnits,
   start: IsoDate,
-  installment: Schema.NullOr(MinorUnits),
-  disbursedTo: Schema.NullOr(AccountId),
+  repayment: Schema.Union([
+    Schema.Struct({ kind: Schema.Literal('monthly'), tenor: Schema.Int, dueDay: Schema.Int }),
+    Schema.Struct({ kind: Schema.Literal('one-time'), dueDate: IsoDate }),
+  ]),
+  disbursement: Schema.NullOr(Schema.Struct({ accountId: AccountId, amount: MinorUnits })),
 });
 const PayInput = Schema.Struct({
   installmentId: InstallmentId,

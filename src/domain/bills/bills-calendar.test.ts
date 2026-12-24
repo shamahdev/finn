@@ -35,6 +35,7 @@ describe('buildBillsCalendar', () => {
         {
           id: 'debt-1',
           name: 'Laptop',
+          label: null,
           currency: 'IDR',
           tenor: 3,
           installments: [

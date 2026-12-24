@@ -36,7 +36,7 @@ export const llmsTxt = (origin: string) => `# Finn
 - **Transactions:** \`period_summary\`, \`record_transaction\`, \`edit_transaction\`, \`delete_transaction\`
 - **Budgets:** \`list_budgets\`, \`set_budget\`, \`remove_budget\`
 - **Subscriptions:** \`list_subscriptions\`, \`add_subscription\`
-- **Salaries:** \`list_salaries\`, \`add_salary\`
+- **Salaries:** \`list_salaries\`, \`add_salary\`, \`pay_salary_early\`
 - **Debts & net worth:** \`list_debts\`, \`add_debt\`, \`pay_installment\`, \`delete_debt\`, \`net_worth\`
 - **Reset:** \`reset_data\` deletes everything the user recorded. The first call only previews and returns a confirmation phrase; send it back after the user agrees.
 

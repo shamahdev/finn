@@ -194,9 +194,9 @@ export const budget = sqliteTable(
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    categoryId: text()
-      .notNull()
-      .references(() => category.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    // Null for the Budget that covers all spending.
+    categoryId: text().references(() => category.id, { onDelete: 'cascade' }),
     effectiveFrom: text().notNull(),
     currency: text({ enum: currencies }),
     amount: integer(),
@@ -204,6 +204,9 @@ export const budget = sqliteTable(
   },
   (table) => [
     uniqueIndex('budget_category_effective_from').on(table.categoryId, table.effectiveFrom),
+    uniqueIndex('budget_all_spending_effective_from')
+      .on(table.userId, table.effectiveFrom)
+      .where(sql`${table.categoryId} is null`),
     index('budget_user_id_idx').on(table.userId),
     check(
       'budget_amount_and_currency',
@@ -367,11 +370,15 @@ export const debt = sqliteTable(
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    // Older rows can hold a custom Lender or a preset that Finn no longer offers.
     lender: text({ mode: 'json' })
       .$type<{ preset: string } | { name: string; icon: string; color: string }>()
       .notNull(),
     name: text().notNull(),
+    label: text(),
     currency: text({ enum: currencies }).notNull(),
+    // The next four hold the terms of Debts added before Finn stopped
+    // calculating Installments. Nothing reads them.
     principal: integer().notNull(),
     monthlyRateBasisPoints: integer().notNull(),
     adminFee: text({ mode: 'json' })
