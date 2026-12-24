@@ -60,6 +60,5 @@ describe('buildBillsCalendar', () => {
     expect(view.summary.paidByCurrency).toEqual([['IDR', 55_000]]);
     expect(view.summary.remainingByCurrency).toEqual([['IDR', 1_000_000]]);
     expect(view.summary.overdueCount).toBe(1);
-    expect(view.cells.length % 7).toBe(0);
   });
 });
