@@ -80,9 +80,7 @@ function Stats() {
       <div class="grid gap-3 sm:grid-cols-3">
         <Link to="/transactions" search={{ kind: 'expense' }} class={tileClass}>
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Spent</span>
-          <span class="truncate text-lg font-semibold tabular-nums">
-            {privacy.mask(formatTotals(expenses()))}
-          </span>
+          <span class="money truncate text-lg">{privacy.mask(formatTotals(expenses()))}</span>
           <Show when={data().spendingComparison.deltaPercent !== null}>
             <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
               <span
@@ -103,7 +101,7 @@ function Stats() {
         </Link>
         <Link to="/transactions" search={{ kind: 'income' }} class={tileClass}>
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
-          <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
+          <span class="money truncate text-lg text-(--finn-positive)">
             {privacy.mask(formatTotals(incomes()))}
           </span>
         </Link>
@@ -111,7 +109,7 @@ function Stats() {
           <span class="text-xs font-medium text-(--ui-muted-foreground)">
             {budgets().totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgets'}
           </span>
-          <span class="truncate text-lg font-semibold tabular-nums">{budgetValue()}</span>
+          <span class="money truncate text-lg">{budgetValue()}</span>
           <Show when={budgets().totalDailySafeToSpend !== null}>
             <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
               {privacy.mask(`${budgets().totalPercent ?? 0}%`, '••%')} used ·{' '}

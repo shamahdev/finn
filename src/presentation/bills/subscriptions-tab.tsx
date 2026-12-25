@@ -104,19 +104,15 @@ export function SubscriptionsTab(props: {
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Estimated monthly total
             </span>
-            <span class="truncate text-lg font-semibold tabular-nums">
-              {privacy.mask(summary().monthlyText)}
-            </span>
+            <span class="money truncate text-lg">{privacy.mask(summary().monthlyText)}</span>
           </div>
           <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Active</span>
-            <span class="text-lg font-semibold text-(--finn-positive) tabular-nums">
-              {summary().activeCount}
-            </span>
+            <span class="money text-lg text-(--finn-positive)">{summary().activeCount}</span>
           </div>
           <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Paused</span>
-            <span class="text-lg font-semibold tabular-nums">{summary().pausedCount}</span>
+            <span class="money text-lg">{summary().pausedCount}</span>
           </div>
         </div>
       </Show>
@@ -178,7 +174,7 @@ export function SubscriptionsTab(props: {
                           : 'ended'}
                     </span>
                   </div>
-                  <span class="shrink-0 text-sm font-semibold tabular-nums">
+                  <span class="money shrink-0 text-sm">
                     {privacy.money(subscription.charge, subscription.currency)}
                   </span>
                   <Menu>

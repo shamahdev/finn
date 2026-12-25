@@ -40,9 +40,7 @@ export function BillRow(props: { bill: BillItem; onManage: () => void }) {
         </span>
       </div>
       <div class="flex items-center gap-3">
-        <span class="text-sm font-semibold tabular-nums">
-          {privacy.money(props.bill.amount, props.bill.currency)}
-        </span>
+        <span class="money text-sm">{privacy.money(props.bill.amount, props.bill.currency)}</span>
         <button
           type="button"
           aria-label={`Manage ${props.bill.title}`}

@@ -206,7 +206,7 @@ export function AccountDetailSheet(props: {
                 </div>
 
                 <div class="flex flex-col gap-2">
-                  <span class="truncate text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
+                  <span class="money truncate text-2xl tracking-tight sm:text-3xl">
                     {privacy.money(account().balance, account().currency)}
                   </span>
                   <Show when={account().isDefaultExpense || account().isDefaultIncome}>
@@ -422,7 +422,7 @@ export function AccountDetailSheet(props: {
                                 </span>
                               </div>
                               <span
-                                class={`shrink-0 text-sm font-semibold tabular-nums ${
+                                class={`money shrink-0 text-sm ${
                                   isPositive() ? 'text-(--finn-positive)' : 'text-(--ui-foreground)'
                                 }`}
                               >

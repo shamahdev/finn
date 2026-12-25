@@ -105,7 +105,7 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Estimated monthly take-home
             </span>
-            <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
+            <span class="money truncate text-lg text-(--finn-positive)">
               {privacy.mask(summary().totalText)}
             </span>
           </div>
@@ -159,7 +159,7 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
                         : 'ended'}
                     </span>
                   </div>
-                  <span class="shrink-0 text-sm font-semibold text-(--finn-positive) tabular-nums">
+                  <span class="money shrink-0 text-sm text-(--finn-positive)">
                     {privacy.mask(`+${formatMoney(salary.amount, salary.currency)}`)}
                   </span>
                   <Menu>

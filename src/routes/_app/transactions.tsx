@@ -376,7 +376,7 @@ function Transactions() {
           <span class="text-xs font-medium text-(--ui-muted-foreground)">
             {hasFilters() ? 'Income (filtered)' : 'Income'}
           </span>
-          <span class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
+          <span class="money truncate text-lg text-(--finn-positive)">
             {privacy.mask(incomeSummary())}
           </span>
         </div>
@@ -384,13 +384,11 @@ function Transactions() {
           <span class="text-xs font-medium text-(--ui-muted-foreground)">
             {hasFilters() ? 'Spending (filtered)' : 'Spending'}
           </span>
-          <span class="truncate text-lg font-semibold tabular-nums">
-            {privacy.mask(expenseSummary())}
-          </span>
+          <span class="money truncate text-lg">{privacy.mask(expenseSummary())}</span>
         </div>
         <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Transactions</span>
-          <span class="text-lg font-semibold tabular-nums">
+          <span class="money text-lg">
             {filteredTransactions().length}
             <Show when={hasFilters()}>
               <span class="ms-1.5 text-sm font-normal text-(--ui-muted-foreground)">
@@ -574,9 +572,9 @@ function Transactions() {
                               </span>
                             </div>
 
-                            <div class="flex shrink-0 flex-col items-end tabular-nums">
+                            <div class="money flex shrink-0 flex-col items-end">
                               <span
-                                class={`text-sm font-semibold ${
+                                class={`text-sm ${
                                   isPositive() ? 'text-(--finn-positive)' : 'text-(--ui-foreground)'
                                 }`}
                               >

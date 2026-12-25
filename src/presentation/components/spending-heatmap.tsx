@@ -70,11 +70,21 @@ export function SpendingHeatmap(props: {
           <p class="text-xs text-(--ui-muted-foreground)">
             {props.heatmap.activeDays === 0
               ? 'No expenses recorded in this Period.'
-              : `${props.heatmap.activeDays} active days${
-                  props.heatmap.peakDay
-                    ? ` · Peak ${privacy.money(props.heatmap.peakDay.amount, props.heatmap.currency)} on ${shortDate(props.heatmap.peakDay.date)}`
-                    : ''
-                }. Click a day to filter.`}
+              : `${props.heatmap.activeDays} active days`}
+            <Show when={props.heatmap.activeDays > 0}>
+              <Show when={props.heatmap.peakDay}>
+                {(peak) => (
+                  <>
+                    {' · Peak '}
+                    <span class="money">
+                      {privacy.money(peak().amount, props.heatmap.currency)}
+                    </span>{' '}
+                    on {shortDate(peak().date)}
+                  </>
+                )}
+              </Show>
+              . Click a day to filter.
+            </Show>
           </p>
         </div>
         <div class="flex items-center gap-1 text-xs text-(--ui-muted-foreground)">
@@ -113,8 +123,8 @@ export function SpendingHeatmap(props: {
           <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-(--ui-background) px-3.5 py-2 text-xs">
             <span class="font-semibold">{shortDate(day().date)}</span>
             <span class="tabular-nums">
-              {privacy.money(day().amount, props.heatmap.currency)} ({day().count}{' '}
-              {day().count === 1 ? 'expense' : 'expenses'})
+              <span class="money">{privacy.money(day().amount, props.heatmap.currency)}</span> (
+              {day().count} {day().count === 1 ? 'expense' : 'expenses'})
             </span>
           </div>
         )}

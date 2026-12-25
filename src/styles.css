@@ -59,6 +59,8 @@ body {
 }
 
 html {
+  /* Keeps scroll targets clear of the sticky top bar. */
+  scroll-padding-top: calc(4rem + env(safe-area-inset-top, 0px));
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
@@ -83,6 +85,12 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Every displayed amount: digits line up in columns and stand out from labels. */
+@utility money {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 @layer base {

@@ -6,16 +6,23 @@ import {
   ActionSheetsProvider,
   useActionSheets,
 } from '../presentation/actions/action-sheets-context';
+import { FinnWordmark } from '../presentation/components/brand-mark';
 import { CommandPalette } from '../presentation/components/command-palette';
 import { getCachedSessionUser } from '../presentation/components/invalidate-data';
 import {
   ArrowLeftRightIcon,
+  ArrowLeftRightBoldIcon,
   CalendarIcon,
+  CalendarFilledIcon,
   ChartBarIcon,
+  ChartBarFilledIcon,
   HomeIcon,
+  HomeFilledIcon,
   PlusIcon,
   SettingsIcon,
+  SettingsFilledIcon,
   TargetIcon,
+  TargetFilledIcon,
 } from '../presentation/components/icons';
 import { PrivacyProvider } from '../presentation/components/privacy-context';
 import { AppToastRegion } from '../presentation/components/ui-primitives';
@@ -34,6 +41,59 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
+type NavIconComponent = typeof HomeIcon;
+
+// Both icons render and CSS picks one from the link's active state, so the server
+// and client markup match. The parent link needs the `group/nav` class.
+function NavIcon(props: { icon: NavIconComponent; activeIcon: NavIconComponent; class: string }) {
+  return (
+    <>
+      <props.icon class={`${props.class} shrink-0 group-data-[status=active]/nav:hidden`} />
+      <props.activeIcon
+        class={`${props.class} hidden shrink-0 group-data-[status=active]/nav:block`}
+      />
+    </>
+  );
+}
+
+function TopBar() {
+  const iconClass =
+    'group/nav inline-flex size-10 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)';
+
+  return (
+    <header class="sticky top-0 z-30 bg-(--ui-background)/95 px-4 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md sm:px-6 lg:px-8">
+      <div class="mx-auto flex h-14 max-w-5xl items-center justify-between">
+        <Link
+          to="/"
+          aria-label="Finn home"
+          class="inline-flex shrink-0 items-center rounded-sm text-(--ui-foreground) transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ui-ring-border)"
+        >
+          <FinnWordmark class="h-3.5 w-auto shrink-0" />
+        </Link>
+        <div class="-me-2.5 flex items-center gap-1">
+          <Link
+            to="/stats"
+            aria-label="Stats"
+            title="Stats"
+            class={`${iconClass} data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)`}
+          >
+            <NavIcon icon={ChartBarIcon} activeIcon={ChartBarFilledIcon} class="size-5" />
+          </Link>
+          <Link
+            to="/settings"
+            search={{ tab: undefined }}
+            aria-label="Settings"
+            title="Settings"
+            class={`${iconClass} data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)`}
+          >
+            <NavIcon icon={SettingsIcon} activeIcon={SettingsFilledIcon} class="size-5" />
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 function FloatingBottomBar() {
   const actions = useActionSheets();
 
@@ -42,10 +102,10 @@ function FloatingBottomBar() {
   };
 
   const desktopItemClass =
-    'inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted)/70 hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)';
+    'group/nav inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted)/70 hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)';
 
   const mobileItemClass =
-    'flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[10px] font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)';
+    'group/nav flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[10px] font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)';
 
   return (
     <nav
@@ -54,16 +114,12 @@ function FloatingBottomBar() {
     >
       <div class="pointer-events-auto mx-auto hidden w-fit max-w-full items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface)/95 p-1.5 shadow-lg backdrop-blur-md md:flex">
         <Link to="/" activeOptions={{ exact: true }} class={desktopItemClass}>
-          <HomeIcon class="size-4 shrink-0" />
+          <NavIcon icon={HomeIcon} activeIcon={HomeFilledIcon} class="size-4" />
           <span>Home</span>
         </Link>
         <Link to="/transactions" search={{}} class={desktopItemClass}>
-          <ArrowLeftRightIcon class="size-4 shrink-0" />
+          <NavIcon icon={ArrowLeftRightIcon} activeIcon={ArrowLeftRightBoldIcon} class="size-4" />
           <span>Transactions</span>
-        </Link>
-        <Link to="/stats" class={desktopItemClass}>
-          <ChartBarIcon class="size-4 shrink-0" />
-          <span>Stats</span>
         </Link>
 
         <Button
@@ -77,26 +133,22 @@ function FloatingBottomBar() {
         </Button>
 
         <Link to="/budgets" search={{}} class={desktopItemClass}>
-          <TargetIcon class="size-4 shrink-0" />
+          <NavIcon icon={TargetIcon} activeIcon={TargetFilledIcon} class="size-4" />
           <span>Budgets</span>
         </Link>
         <Link to="/bills" search={{}} class={desktopItemClass}>
-          <CalendarIcon class="size-4 shrink-0" />
+          <NavIcon icon={CalendarIcon} activeIcon={CalendarFilledIcon} class="size-4" />
           <span>Bills</span>
-        </Link>
-        <Link to="/settings" search={{ tab: undefined }} class={desktopItemClass}>
-          <SettingsIcon class="size-4 shrink-0" />
-          <span>Settings</span>
         </Link>
       </div>
 
       <div class="pointer-events-auto mx-auto grid w-full max-w-md grid-cols-[1fr_1fr_auto_1fr_1fr] items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface)/95 p-1.5 shadow-lg backdrop-blur-md md:hidden">
         <Link to="/" activeOptions={{ exact: true }} class={mobileItemClass}>
-          <HomeIcon class="size-4 shrink-0" />
+          <NavIcon icon={HomeIcon} activeIcon={HomeFilledIcon} class="size-4" />
           <span class="truncate">Home</span>
         </Link>
         <Link to="/transactions" search={{}} class={mobileItemClass}>
-          <ArrowLeftRightIcon class="size-4 shrink-0" />
+          <NavIcon icon={ArrowLeftRightIcon} activeIcon={ArrowLeftRightBoldIcon} class="size-4" />
           <span class="truncate">Transactions</span>
         </Link>
 
@@ -109,13 +161,13 @@ function FloatingBottomBar() {
           <PlusIcon class="size-5" />
         </Button>
 
-        <Link to="/bills" search={{}} class={mobileItemClass}>
-          <CalendarIcon class="size-4 shrink-0" />
-          <span class="truncate">Bills</span>
+        <Link to="/budgets" search={{}} class={mobileItemClass}>
+          <NavIcon icon={TargetIcon} activeIcon={TargetFilledIcon} class="size-4" />
+          <span class="truncate">Budgets</span>
         </Link>
-        <Link to="/settings" search={{ tab: undefined }} class={mobileItemClass}>
-          <SettingsIcon class="size-4 shrink-0" />
-          <span class="truncate">Settings</span>
+        <Link to="/bills" search={{}} class={mobileItemClass}>
+          <NavIcon icon={CalendarIcon} activeIcon={CalendarFilledIcon} class="size-4" />
+          <span class="truncate">Bills</span>
         </Link>
       </div>
     </nav>
@@ -145,10 +197,12 @@ function AppLayout() {
           <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
           <AppToastRegion />
 
+          <TopBar />
+
           <main
             id="main-content"
             tabindex={-1}
-            class="min-w-0 flex-1 px-4 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-[calc(2rem+env(safe-area-inset-top,0px))] lg:px-8"
+            class="min-w-0 flex-1 px-4 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-5 lg:px-8"
           >
             <div class="mx-auto flex max-w-5xl flex-col gap-4">
               <Outlet />

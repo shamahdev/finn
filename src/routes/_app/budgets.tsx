@@ -124,19 +124,7 @@ function BudgetRow(props: {
       ? 'Unavailable'
       : `${privacy.money(props.item.spent, props.item.currency)} / ${privacy.money(props.item.limit, props.item.currency)}`;
 
-  const remainingText = () => {
-    if (props.item.remaining === null) {
-      return 'Exchange rate unavailable';
-    }
-    if (props.item.remaining < 0) {
-      return `${privacy.money(Math.abs(props.item.remaining), props.item.currency)} over`;
-    }
-    const base = `${privacy.money(props.item.remaining, props.item.currency)} left`;
-    if (props.isCurrentPeriod && props.item.dailySafeToSpend !== null) {
-      return `${base} · ${privacy.money(props.item.dailySafeToSpend, props.item.currency)}/day`;
-    }
-    return base;
-  };
+  const remaining = () => props.item.remaining ?? 0;
 
   const status = () => statusMeta(props.item.status);
   const pace = () => paceMeta(props.item.paceStatus);
@@ -208,8 +196,24 @@ function BudgetRow(props: {
         max={props.item.limit}
         format={() => spentText()}
       >
-        <MeterLabel class="text-xs text-(--ui-muted-foreground)">{remainingText()}</MeterLabel>
-        <MeterValue class="text-xs font-medium tabular-nums" />
+        <MeterLabel class="text-xs text-(--ui-muted-foreground)">
+          <Show when={props.item.remaining !== null} fallback="Exchange rate unavailable">
+            <span class="money">{privacy.money(Math.abs(remaining()), props.item.currency)}</span>{' '}
+            {remaining() < 0 ? 'over' : 'left'}
+            <Show
+              when={
+                remaining() >= 0 && props.isCurrentPeriod && props.item.dailySafeToSpend !== null
+              }
+            >
+              {' · '}
+              <span class="money">
+                {privacy.money(props.item.dailySafeToSpend ?? 0, props.item.currency)}
+              </span>
+              /day
+            </Show>
+          </Show>
+        </MeterLabel>
+        <MeterValue class="money text-xs" />
         <MeterTrack class="relative">
           <MeterIndicator class={meterIndicatorClass(props.item.status)} />
           <Show when={props.isCurrentPeriod}>
@@ -365,7 +369,7 @@ function BudgetsPage() {
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
               <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
-              <span class="text-lg font-semibold tabular-nums">
+              <span class="money text-lg">
                 {view().totalBudgeted === null
                   ? 'Unavailable'
                   : privacy.money(view().totalBudgeted ?? 0, view().defaultCurrency)}
@@ -373,7 +377,7 @@ function BudgetsPage() {
             </div>
             <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
               <span class="text-xs text-(--ui-muted-foreground)">Spent in budgeted</span>
-              <span class="text-lg font-semibold tabular-nums">
+              <span class="money text-lg">
                 {view().totalSpent === null
                   ? 'Unavailable'
                   : privacy.money(view().totalSpent ?? 0, view().defaultCurrency)}
@@ -382,7 +386,7 @@ function BudgetsPage() {
             <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
               <span class="text-xs text-(--ui-muted-foreground)">Remaining</span>
               <span
-                class={`text-lg font-semibold tabular-nums ${
+                class={`money text-lg ${
                   (view().totalRemaining ?? 0) < 0
                     ? 'text-(--finn-danger)'
                     : 'text-(--finn-positive)'
@@ -399,7 +403,7 @@ function BudgetsPage() {
                   ? `Safe to spend (${view().daysRemaining}d left)`
                   : 'Daily allowance'}
               </span>
-              <span class="text-lg font-semibold text-(--ui-foreground) tabular-nums">
+              <span class="money text-lg text-(--ui-foreground)">
                 {view().totalDailySafeToSpend === null
                   ? 'Not active'
                   : `${privacy.money(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
@@ -424,7 +428,7 @@ function BudgetsPage() {
                   {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
                 </Show>
               </MeterLabel>
-              <MeterValue class="text-xs font-semibold tabular-nums" />
+              <MeterValue class="money text-xs" />
               <MeterTrack class="relative">
                 <MeterIndicator class={meterIndicatorClass(view().totalStatus)} />
                 <Show when={view().isCurrentPeriod}>
@@ -507,8 +511,10 @@ function BudgetsPage() {
                     {(parentBudget) => (
                       <p class="rounded-xl bg-(--finn-warning-bg) px-3.5 py-2 text-xs font-medium text-(--finn-warning)">
                         Subcategory budgets total{' '}
-                        {privacy.money(branch.childrenBudgetTotal ?? 0, parentBudget().currency)},
-                        which exceeds the {branch.name} limit.
+                        <span class="money">
+                          {privacy.money(branch.childrenBudgetTotal ?? 0, parentBudget().currency)}
+                        </span>
+                        , which exceeds the {branch.name} limit.
                       </p>
                     )}
                   </Show>
@@ -552,9 +558,7 @@ function BudgetsPage() {
                     {item.parentName ? `${item.parentName} / ${item.name}` : item.name}
                   </span>
                   <div class="flex items-center gap-3">
-                    <span class="font-semibold tabular-nums">
-                      {privacy.money(item.spent, item.currency)}
-                    </span>
+                    <span class="money">{privacy.money(item.spent, item.currency)}</span>
                     <Show when={!view().isPastPeriod}>
                       <Button
                         class="h-8 rounded-full px-3 text-xs"

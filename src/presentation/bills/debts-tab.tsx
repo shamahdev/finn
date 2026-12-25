@@ -108,22 +108,18 @@ export function DebtsTab(props: {
         <div class="grid gap-3 sm:grid-cols-3">
           <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Remaining debt</span>
-            <span class="truncate text-lg font-semibold tabular-nums">
-              {privacy.mask(summary().remainingText)}
-            </span>
+            <span class="money truncate text-lg">{privacy.mask(summary().remainingText)}</span>
           </div>
           <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Active debts</span>
-            <span class="text-lg font-semibold tabular-nums">{summary().activeCount}</span>
+            <span class="money text-lg">{summary().activeCount}</span>
           </div>
           <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Overdue installments
             </span>
             <span
-              class={`text-lg font-semibold tabular-nums ${
-                summary().overdueCount > 0 ? 'text-(--finn-danger)' : ''
-              }`}
+              class={`money text-lg ${summary().overdueCount > 0 ? 'text-(--finn-danger)' : ''}`}
             >
               {summary().overdueCount}
             </span>
@@ -151,8 +147,11 @@ export function DebtsTab(props: {
                     </div>
                     <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
                       {debt().label === null ? '' : `${debt().name} · `}
-                      {privacy.money(debt().remaining, debt().currency)} left of{' '}
-                      {privacy.money(debt().total, debt().currency)}
+                      <span class="money">
+                        {privacy.money(debt().remaining, debt().currency)}
+                      </span>{' '}
+                      left of{' '}
+                      <span class="money">{privacy.money(debt().total, debt().currency)}</span>
                     </span>
                   </div>
                   <Menu>
@@ -200,7 +199,7 @@ export function DebtsTab(props: {
                               #{installment().number}
                             </span>
                             <span class="min-w-0 flex-1">{shortDate(installment().dueDate)}</span>
-                            <span class="shrink-0 font-semibold tabular-nums">
+                            <span class="money shrink-0">
                               {privacy.money(installment().amount, debt().currency)}
                             </span>
                             <Show
@@ -242,9 +241,7 @@ export function DebtsTab(props: {
                   <div class="flex flex-col gap-2 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
                     <div class="flex items-baseline justify-between gap-2">
                       <h3 class="text-sm font-semibold">{group.label}</h3>
-                      <span class="text-sm font-semibold tabular-nums">
-                        {privacy.mask(totalText(group.items))}
-                      </span>
+                      <span class="money text-sm">{privacy.mask(totalText(group.items))}</span>
                     </div>
                     <ul class="flex flex-col gap-1.5 text-sm">
                       <For each={group.items}>
@@ -259,7 +256,7 @@ export function DebtsTab(props: {
                                 <StatusPill tone="danger">Overdue</StatusPill>
                               </Show>
                             </span>
-                            <span class="shrink-0 tabular-nums">
+                            <span class="money shrink-0">
                               {privacy.money(item.amount, item.currency)}
                             </span>
                           </li>
@@ -298,8 +295,11 @@ export function DebtsTab(props: {
                 {current.debt.tenor > 1 ? ` installment ${current.installment.number}` : ''}
               </ActionSheetTitle>
               <ActionSheetDescription>
-                Records {privacy.money(current.installment.amount, current.debt.currency)} as an
-                Expense in Debt Payment. Deleting that Expense marks the Installment unpaid.
+                Records{' '}
+                <span class="money">
+                  {privacy.money(current.installment.amount, current.debt.currency)}
+                </span>{' '}
+                as an Expense in Debt Payment. Deleting that Expense marks the Installment unpaid.
               </ActionSheetDescription>
               <Field>
                 <FieldLabel>Pay from</FieldLabel>

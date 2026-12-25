@@ -44,8 +44,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CopyIcon,
-  EyeIcon,
-  EyeOffIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
@@ -53,6 +51,8 @@ import {
   SlidersHorizontalIcon,
   TrashIcon,
   XIcon,
+  EyeIcon,
+  EyeOffIcon,
 } from '../../presentation/components/icons';
 import { usePrivacy } from '../../presentation/components/privacy-context';
 import { SectionCard } from '../../presentation/components/section-card';
@@ -254,7 +254,7 @@ function Home() {
             </div>
           </div>
           <div class="pointer-events-none relative z-10 flex flex-col gap-2">
-            <span class="truncate text-2xl font-semibold tracking-tight tabular-nums">
+            <span class="money truncate text-2xl tracking-tight">
               {privacy.money(account.balance, account.currency)}
             </span>
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -380,32 +380,45 @@ function Home() {
             </Link>
           </div>
 
-          <p class="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
-            <Show
-              when={home().netWorth !== null}
-              fallback={<span class="text-(--ui-muted-foreground)">Unavailable</span>}
-            >
+          <div class="flex items-center gap-2">
+            <p class="money text-3xl tracking-tight sm:text-4xl">
               <Show
-                when={!privacy.hideNumbers()}
-                fallback={<span>{privacy.money(home().netWorth ?? 0, 'IDR')}</span>}
+                when={home().netWorth !== null}
+                fallback={<span class="text-(--ui-muted-foreground)">Unavailable</span>}
               >
-                {(() => {
-                  const parts = splitMoneyParts(home().netWorth ?? 0, 'IDR');
-                  return (
-                    <>
-                      <Show when={parts.prefix}>
-                        <span class="font-medium text-(--ui-muted-foreground)">{parts.prefix}</span>
-                      </Show>
-                      <span>{parts.main}</span>
-                      <Show when={parts.suffix}>
-                        <span class="font-medium text-(--ui-muted-foreground)">{parts.suffix}</span>
-                      </Show>
-                    </>
-                  );
-                })()}
+                <Show
+                  when={!privacy.hideNumbers()}
+                  fallback={<span>{privacy.money(home().netWorth ?? 0, 'IDR')}</span>}
+                >
+                  {(() => {
+                    const parts = splitMoneyParts(home().netWorth ?? 0, 'IDR');
+                    return (
+                      <>
+                        <Show when={parts.prefix}>
+                          <span class="text-(--ui-muted-foreground)">{parts.prefix}</span>
+                        </Show>
+                        <span>{parts.main}</span>
+                        <Show when={parts.suffix}>
+                          <span class="text-(--ui-muted-foreground)">{parts.suffix}</span>
+                        </Show>
+                      </>
+                    );
+                  })()}
+                </Show>
               </Show>
-            </Show>
-          </p>
+            </p>
+            <Toggle
+              aria-label="Hide numbers"
+              title="Hide numbers"
+              pressed={privacy.hideNumbers()}
+              onPressedChange={privacy.setHideNumbers}
+              class="inline-flex size-10 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) data-pressed:bg-(--ui-muted) data-pressed:text-(--ui-foreground)"
+            >
+              <Show when={privacy.hideNumbers()} fallback={<EyeIcon class="size-5" />}>
+                <EyeOffIcon class="size-5" />
+              </Show>
+            </Toggle>
+          </div>
 
           <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-(--ui-muted-foreground)">
             <Show when={home().netWorthHistory.delta !== null}>
@@ -415,9 +428,7 @@ function Home() {
                 const positive = delta >= 0;
                 return (
                   <span
-                    class={`font-medium tabular-nums ${
-                      positive ? 'text-(--finn-positive)' : 'text-(--finn-danger)'
-                    }`}
+                    class={`money ${positive ? 'text-(--finn-positive)' : 'text-(--finn-danger)'}`}
                   >
                     {privacy.mask(
                       `${positive ? '+' : ''}${formatMoney(delta, 'IDR')}${pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''}`,
@@ -433,7 +444,7 @@ function Home() {
         <div
           role="group"
           aria-label="Quick actions"
-          class="grid grid-cols-5 gap-1 sm:max-w-md sm:gap-3"
+          class="grid grid-cols-4 gap-1 sm:max-w-md sm:gap-3"
         >
           <button
             type="button"
@@ -476,20 +487,6 @@ function Home() {
             </span>
             <span class="text-xs font-medium text-(--ui-foreground)">Adjust</span>
           </button>
-          <Toggle
-            aria-label="Hide numbers"
-            title="Hide numbers"
-            pressed={privacy.hideNumbers()}
-            onPressedChange={privacy.setHideNumbers}
-            class="group flex h-auto min-w-0 flex-col items-center gap-1.5 rounded-xl border-0 bg-transparent px-0 py-1 text-center hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) data-pressed:bg-transparent"
-          >
-            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted) group-data-pressed:border-(--ui-foreground) group-data-pressed:bg-(--ui-muted)">
-              <Show when={privacy.hideNumbers()} fallback={<EyeIcon class="size-5" />}>
-                <EyeOffIcon class="size-5" />
-              </Show>
-            </span>
-            <span class="text-xs font-medium text-(--ui-foreground)">Hide</span>
-          </Toggle>
         </div>
       </section>
 
@@ -542,7 +539,7 @@ function Home() {
                               {account.label ? `${account.name} · ${account.label}` : account.name}
                             </span>
                           </span>
-                          <span class="flex h-9 shrink-0 items-center text-sm font-semibold tabular-nums">
+                          <span class="money flex h-9 shrink-0 items-center text-sm">
                             {privacy.money(account.balance, account.currency)}
                           </span>
                         </button>
@@ -578,7 +575,7 @@ function Home() {
                         <span class="truncate text-sm font-medium">{account.name}</span>
                         <span class="text-xs text-(--ui-muted-foreground)">{account.currency}</span>
                       </div>
-                      <span class="shrink-0 text-sm font-semibold tabular-nums">
+                      <span class="money shrink-0 text-sm">
                         {privacy.money(account.balance, account.currency)}
                       </span>
                       <Button
@@ -676,9 +673,9 @@ function Home() {
                           {tx.note ? ` · ${tx.note}` : ''}
                         </span>
                       </div>
-                      <div class="flex shrink-0 flex-col items-end tabular-nums">
+                      <div class="money flex shrink-0 flex-col items-end">
                         <span
-                          class={`text-sm font-semibold ${
+                          class={`text-sm ${
                             isPositive() ? 'text-(--finn-positive)' : 'text-(--ui-foreground)'
                           }`}
                         >
@@ -842,7 +839,7 @@ function Home() {
                       <span class="truncate text-sm font-semibold">{account.name}</span>
                       <span class="text-xs text-(--ui-muted-foreground)">{account.currency}</span>
                     </div>
-                    <span class="shrink-0 text-sm font-semibold tabular-nums">
+                    <span class="money shrink-0 text-sm">
                       {privacy.money(account.balance, account.currency)}
                     </span>
                     <ChevronRightIcon class="size-4 shrink-0 text-(--ui-muted-foreground)" />

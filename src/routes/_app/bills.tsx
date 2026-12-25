@@ -323,19 +323,19 @@ function BillsPage() {
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">
                   Total this month
                 </span>
-                <p class="truncate text-lg font-semibold tabular-nums">
+                <p class="money truncate text-lg">
                   {privacy.mask(formatTotals(calendar().summary.totalByCurrency))}
                 </p>
               </div>
               <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">Paid</span>
-                <p class="truncate text-lg font-semibold text-(--finn-positive) tabular-nums">
+                <p class="money truncate text-lg text-(--finn-positive)">
                   {privacy.mask(formatTotals(calendar().summary.paidByCurrency))}
                 </p>
               </div>
               <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">Left to pay</span>
-                <p class="truncate text-lg font-semibold tabular-nums">
+                <p class="money truncate text-lg">
                   {privacy.mask(formatTotals(calendar().summary.remainingByCurrency))}
                 </p>
               </div>
@@ -355,7 +355,7 @@ function BillsPage() {
                   </Show>
                 </span>
                 <p
-                  class={`truncate text-lg font-semibold tabular-nums ${
+                  class={`money truncate text-lg ${
                     calendar().summary.overdueCount > 0 ? 'text-(--finn-danger)' : ''
                   }`}
                 >

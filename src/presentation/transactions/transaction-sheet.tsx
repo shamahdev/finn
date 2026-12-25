@@ -223,7 +223,7 @@ export function TransactionSheet(props: {
                           <span class="font-medium text-(--ui-muted-foreground)">
                             Live Exchange rate
                           </span>
-                          <span class="font-semibold text-(--ui-foreground) tabular-nums">
+                          <span class="money text-(--ui-foreground)">
                             US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}
                           </span>
                         </div>

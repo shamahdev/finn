@@ -116,7 +116,7 @@ export function CategoryBreakdown(props: {
                   props.compact ? (
                     <div class="flex justify-between gap-4">
                       <span>{group.name}</span>
-                      <span class="tabular-nums">{privacy.money(group.total, group.currency)}</span>
+                      <span class="money">{privacy.money(group.total, group.currency)}</span>
                     </div>
                   ) : (
                     <Meter
@@ -126,7 +126,7 @@ export function CategoryBreakdown(props: {
                       format={() => privacy.money(group.total, group.currency)}
                     >
                       <MeterLabel>{group.name}</MeterLabel>
-                      <MeterValue class="tabular-nums" />
+                      <MeterValue class="money" />
                       <MeterTrack>
                         <MeterIndicator />
                       </MeterTrack>
@@ -151,7 +151,7 @@ export function CategoryBreakdown(props: {
                               <ChevronDownIcon class="size-3.5 text-(--ui-muted-foreground) transition-transform data-open:rotate-180" />
                             </CollapsibleTrigger>
                           </MeterLabel>
-                          <MeterValue class="tabular-nums" />
+                          <MeterValue class="money" />
                           <MeterTrack>
                             <MeterIndicator />
                           </MeterTrack>
@@ -163,9 +163,7 @@ export function CategoryBreakdown(props: {
                           <span>{group.name}</span>
                           <ChevronDownIcon class="size-3.5 text-(--ui-muted-foreground) transition-transform data-open:rotate-180" />
                         </CollapsibleTrigger>
-                        <span class="tabular-nums">
-                          {privacy.money(group.total, group.currency)}
-                        </span>
+                        <span class="money">{privacy.money(group.total, group.currency)}</span>
                       </div>
                     </Show>
                     <CollapsiblePanel>
@@ -176,7 +174,7 @@ export function CategoryBreakdown(props: {
                               <CornerDownRightIcon class="size-3 shrink-0" />
                               Direct ({group.name})
                             </span>
-                            <span class="tabular-nums">
+                            <span class="money">
                               {privacy.money(group.directTotal, group.currency)}
                             </span>
                           </li>
@@ -188,7 +186,7 @@ export function CategoryBreakdown(props: {
                                 <CornerDownRightIcon class="size-3 shrink-0" />
                                 {child.name}
                               </span>
-                              <span class="tabular-nums">
+                              <span class="money">
                                 {privacy.money(child.total, group.currency)}
                               </span>
                             </li>

@@ -348,7 +348,7 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
               <ActionSheetTitle>Adjust {account.name}</ActionSheetTitle>
               <p class="-mt-2 text-xs text-(--ui-muted-foreground)">
                 Current balance:{' '}
-                <strong class="font-medium text-(--ui-foreground) tabular-nums">
+                <strong class="money text-(--ui-foreground)">
                   {formatMoney(account.balance, account.currency)}
                 </strong>
               </p>

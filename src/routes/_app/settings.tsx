@@ -268,7 +268,7 @@ function Settings() {
                 fallback={<p class="text-sm text-(--ui-muted-foreground)">No IDR/USD rate yet.</p>}
               >
                 {(rate) => (
-                  <p class="text-lg font-semibold tabular-nums">
+                  <p class="money text-lg">
                     US$1 = {formatMoney(Math.round(rate().idrPerUsd), 'IDR')}
                     <span class="ms-2 font-sans text-xs font-normal text-(--ui-muted-foreground)">
                       Updated{' '}

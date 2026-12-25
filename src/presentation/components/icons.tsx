@@ -21,6 +21,14 @@ function SvgIcon(props: ParentProps<IconProps>) {
   );
 }
 
+function FilledSvgIcon(props: ParentProps<IconProps>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class={props.class ?? 'size-4'}>
+      {props.children}
+    </svg>
+  );
+}
+
 export const HomeIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
     <path d="M5 12l-2 0l9 -9l9 9l-2 0" />
@@ -29,12 +37,30 @@ export const HomeIcon = (props: IconProps) => (
   </SvgIcon>
 );
 
+export const HomeFilledIcon = (props: IconProps) => (
+  <FilledSvgIcon class={props.class}>
+    <path d="M12.707 2.293l9 9c.63 .63 .184 1.707 -.707 1.707h-1v6a3 3 0 0 1 -3 3h-1v-7a3 3 0 0 0 -2.824 -2.995l-.176 -.005h-2a3 3 0 0 0 -3 3v7h-1a3 3 0 0 1 -3 -3v-6h-1c-.89 0 -1.337 -1.077 -.707 -1.707l9 -9a1 1 0 0 1 1.414 0m.293 11.707a1 1 0 0 1 1 1v7h-4v-7a1 1 0 0 1 .883 -.993l.117 -.007z" />
+  </FilledSvgIcon>
+);
+
 export const ArrowLeftRightIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
     <path d="M21 17l-18 0" />
     <path d="M6 10l-3 -3l3 -3" />
     <path d="M3 7l18 0" />
     <path d="M18 20l3 -3l-3 -3" />
+  </SvgIcon>
+);
+
+// The arrows have no area to fill, so the selected version is a heavier stroke.
+export const ArrowLeftRightBoldIcon = (props: IconProps) => (
+  <SvgIcon class={props.class}>
+    <g stroke-width="3">
+      <path d="M21 17l-18 0" />
+      <path d="M6 10l-3 -3l3 -3" />
+      <path d="M3 7l18 0" />
+      <path d="M18 20l3 -3l-3 -3" />
+    </g>
   </SvgIcon>
 );
 
@@ -80,6 +106,12 @@ export const SettingsIcon = (props: IconProps) => (
     <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" />
     <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
   </SvgIcon>
+);
+
+export const SettingsFilledIcon = (props: IconProps) => (
+  <FilledSvgIcon class={props.class}>
+    <path d="M14.647 4.081a.724 .724 0 0 0 1.08 .448c2.439 -1.485 5.23 1.305 3.745 3.744a.724 .724 0 0 0 .447 1.08c2.775 .673 2.775 4.62 0 5.294a.724 .724 0 0 0 -.448 1.08c1.485 2.439 -1.305 5.23 -3.744 3.745a.724 .724 0 0 0 -1.08 .447c-.673 2.775 -4.62 2.775 -5.294 0a.724 .724 0 0 0 -1.08 -.448c-2.439 1.485 -5.23 -1.305 -3.745 -3.744a.724 .724 0 0 0 -.447 -1.08c-2.775 -.673 -2.775 -4.62 0 -5.294a.724 .724 0 0 0 .448 -1.08c-1.485 -2.439 1.305 -5.23 3.744 -3.745a.722 .722 0 0 0 1.08 -.447c.673 -2.775 4.62 -2.775 5.294 0zm-2.647 4.919a3 3 0 1 0 0 6a3 3 0 0 0 0 -6" />
+  </FilledSvgIcon>
 );
 
 export const PlusIcon = (props: IconProps) => (
@@ -263,6 +295,12 @@ export const CalendarIcon = (props: IconProps) => (
   </SvgIcon>
 );
 
+export const CalendarFilledIcon = (props: IconProps) => (
+  <FilledSvgIcon class={props.class}>
+    <path d="M16 2a1 1 0 0 1 .993 .883l.007 .117v1h1a3 3 0 0 1 2.995 2.824l.005 .176v12a3 3 0 0 1 -2.824 2.995l-.176 .005h-12a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-12a3 3 0 0 1 2.824 -2.995l.176 -.005h1v-1a1 1 0 0 1 1.993 -.117l.007 .117v1h6v-1a1 1 0 0 1 1 -1zm3 7h-14v9.625c0 .705 .386 1.286 .883 1.366l.117 .009h12c.513 0 .936 -.53 .993 -1.215l.007 -.16v-9.625z" />
+  </FilledSvgIcon>
+);
+
 export const ChartBarIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
     <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" />
@@ -271,12 +309,27 @@ export const ChartBarIcon = (props: IconProps) => (
   </SvgIcon>
 );
 
+// Tabler has no filled chart-bar, so this fills the outline bars.
+export const ChartBarFilledIcon = (props: IconProps) => (
+  <FilledSvgIcon class={props.class}>
+    <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" />
+    <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" />
+    <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" />
+  </FilledSvgIcon>
+);
+
 export const TargetIcon = (props: IconProps) => (
   <SvgIcon class={props.class}>
     <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
     <path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" />
     <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
   </SvgIcon>
+);
+
+export const TargetFilledIcon = (props: IconProps) => (
+  <FilledSvgIcon class={props.class}>
+    <path d="M2 12c0 -2.65 1.05 -5.2 2.93 -7.07c1.87 -1.88 4.42 -2.93 7.07 -2.93c2.65 0 5.2 1.05 7.07 2.93c1.88 1.87 2.93 4.42 2.93 7.07c0 2.65 -1.05 5.2 -2.93 7.07c-1.87 1.88 -4.42 2.93 -7.07 2.93c-2.65 0 -5.2 -1.05 -7.07 -2.93c-1.88 -1.87 -2.93 -4.42 -2.93 -7.07zm4 0c0 1.59 .63 3.12 1.76 4.24c1.12 1.13 2.65 1.76 4.24 1.76c1.59 0 3.12 -.63 4.24 -1.76c1.13 -1.12 1.76 -2.65 1.76 -4.24c0 -1.59 -.63 -3.12 -1.76 -4.24c-1.12 -1.13 -2.65 -1.76 -4.24 -1.76c-1.59 0 -3.12 .63 -4.24 1.76c-1.13 1.12 -1.76 2.65 -1.76 4.24zm3 0c0 -.8 .32 -1.56 .88 -2.12c.56 -.56 1.32 -.88 2.12 -.88c.8 0 1.56 .32 2.12 .88c.56 .56 .88 1.32 .88 2.12c0 .8 -.32 1.56 -.88 2.12c-.56 .56 -1.32 .88 -2.12 .88c-.8 0 -1.56 -.32 -2.12 -.88c-.56 -.56 -.88 -1.32 -.88 -2.12z" />
+  </FilledSvgIcon>
 );
 
 export const CornerDownRightIcon = (props: IconProps) => (

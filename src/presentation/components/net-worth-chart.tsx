@@ -104,7 +104,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
             {(point) => (
               <p class="text-xs text-(--ui-muted-foreground) tabular-nums">
                 {point().label}:{' '}
-                <strong class="font-semibold text-(--ui-foreground)">
+                <strong class="money text-(--ui-foreground)">
                   {privacy.money(point().netWorth, 'IDR')}
                 </strong>
               </p>
@@ -113,7 +113,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
         </div>
         <Show when={deltaInfo()}>
           {(info) => (
-            <StatusPill tone={info().positive ? 'positive' : 'danger'} class="tabular-nums">
+            <StatusPill tone={info().positive ? 'positive' : 'danger'} class="money">
               {privacy.mask(
                 `${info().positive ? '+' : ''}${compactIdr(info().delta)}${info().pct !== null ? ` (${info().positive ? '+' : ''}${info().pct}%)` : ''}`,
                 '•••',
