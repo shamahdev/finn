@@ -17,6 +17,9 @@ export function DateField(props: {
   help?: string;
   required?: boolean;
   defaultValue?: string;
+  // Controls the field together with `onValueChange`.
+  value?: string | null;
+  onValueChange?: (value: string | null) => void;
   class?: string;
 }) {
   return (
@@ -30,6 +33,8 @@ export function DateField(props: {
         locale="en-GB"
         required={props.required}
         defaultValue={props.defaultValue || undefined}
+        value={props.value}
+        onValueChange={(next) => props.onValueChange?.(typeof next === 'string' ? next : null)}
       >
         <DatePickerInput />
         <Show when={!props.required}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatMoney, splitMoneyParts } from './amounts';
+import { formatMoney, formatMoneyTyping, splitMoneyParts } from './amounts';
 
 describe('splitMoneyParts', () => {
   it('separates currency prefix and integer digits for IDR', () => {
@@ -25,5 +25,37 @@ describe('splitMoneyParts', () => {
     expect(parts.prefix).toBe('-$');
     expect(parts.main).toBe('42');
     expect(parts.suffix).toBe('.50');
+  });
+});
+
+// `|` marks the caret.
+const type = (marked: string, currency: 'IDR' | 'USD', deletingBack = false) => {
+  const caret = marked.indexOf('|');
+  const next = formatMoneyTyping(marked.replace('|', ''), caret, currency, deletingBack);
+  return `${next.text.slice(0, next.caret)}|${next.text.slice(next.caret)}`.replaceAll(/\s/g, ' ');
+};
+
+describe('formatMoneyTyping', () => {
+  it('groups thousands and keeps the caret beside the digit it followed', () => {
+    expect(type('4|', 'IDR')).toBe('Rp 4|');
+    expect(type('Rp 470.0201|', 'IDR')).toBe('Rp 4.700.201|');
+    expect(type('Rp 4|70.020', 'IDR')).toBe('Rp 4|70.020');
+    expect(type('Rp 49|70.020', 'IDR')).toBe('Rp 4.9|70.020');
+  });
+
+  it('lets Backspace pass a separator and clear the field', () => {
+    expect(type('Rp 470|020', 'IDR', true)).toBe('Rp 470|.020');
+    expect(type('Rp |', 'IDR', true)).toBe('|');
+  });
+
+  it('keeps typed cents in USD and drops pasted cents in IDR', () => {
+    expect(type('$1234.|', 'USD')).toBe('$1,234.|');
+    expect(type('$1,234.567|', 'USD')).toBe('$1,234.56|');
+    expect(type('470.020,00|', 'IDR')).toBe('Rp 470.020|');
+  });
+
+  it('keeps a minus sign', () => {
+    expect(type('-|', 'IDR')).toBe('-|');
+    expect(type('-5000|', 'IDR')).toBe('-Rp 5.000|');
   });
 });

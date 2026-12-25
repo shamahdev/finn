@@ -151,6 +151,14 @@ button:not(:disabled) {
 }
 
 @layer components {
+  /*
+   * ui-sdk delays every transition on these by 0.3s, for its pending style. A
+   * Tailwind transition utility inherits that delay, so hovers would lag.
+   */
+  :where(button[data-slot], [data-slot][role='menuitem'], [data-slot][role='option']) {
+    transition-delay: 0s;
+  }
+
   [data-slot='input'],
   [data-slot='combobox-input'],
   [data-slot='select-trigger'],

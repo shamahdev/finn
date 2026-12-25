@@ -167,7 +167,7 @@ export function TemplateCombobox<T extends string>(props: {
                       value={item.value}
                       label={item.label}
                       keywords={item.keywords ? [...item.keywords] : undefined}
-                      class="relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-(--ui-border) bg-(--ui-surface) px-2 py-2.5 text-center transition-colors data-highlighted:border-(--ui-ring-border) data-highlighted:bg-(--ui-muted) data-selected:border-(--ui-foreground) data-selected:bg-(--ui-muted)"
+                      class="relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-(--ui-border) bg-(--ui-surface) px-2 py-2.5 text-center data-highlighted:border-(--ui-ring-border) data-highlighted:bg-(--ui-muted) data-selected:border-(--ui-foreground) data-selected:bg-(--ui-muted)"
                     >
                       <Show when={item.renderIcon} keyed>
                         {(render) => (

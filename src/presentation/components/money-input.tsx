@@ -11,6 +11,7 @@ import { For, Show } from 'solid-js';
 
 import {
   currencies,
+  formatMoneyTyping,
   minorUnitStep,
   moneyFormat,
   moneyLocaleFor,
@@ -49,7 +50,24 @@ export function MoneyInput(props: {
       }
     >
       <NumberInputGroup class="w-full">
-        <NumberInputControl aria-label={props.ariaLabel} class={props.controlClass ?? 'w-full'} />
+        <NumberInputControl
+          aria-label={props.ariaLabel}
+          class={props.controlClass ?? 'w-full'}
+          onInput={(event) => {
+            if (event.isComposing) {
+              return;
+            }
+            const input = event.currentTarget;
+            const next = formatMoneyTyping(
+              input.value,
+              input.selectionStart ?? input.value.length,
+              props.currency,
+              event.inputType === 'deleteContentBackward',
+            );
+            input.value = next.text;
+            input.setSelectionRange(next.caret, next.caret);
+          }}
+        />
       </NumberInputGroup>
     </NumberInput>
   );

@@ -9,7 +9,7 @@ import {
 } from '@ui-sdk/solid/segmented-control';
 import { Show } from 'solid-js';
 
-import { lenderPresets, otherLenderId } from '../../domain/debt/debt-terms';
+import { lenderPresets, lenderProducts, otherLenderId } from '../../domain/debt/debt-terms';
 import type { LenderKind } from '../../domain/debt/debt-terms';
 import { LenderBadge } from '../components/account-badge';
 import { AccountPicker } from '../components/account-picker';
@@ -29,7 +29,7 @@ const lenderGroup = (label: string, kind: LenderKind): TemplateGroup => ({
     .map((preset) => ({
       value: preset.id,
       label: preset.name,
-      keywords: [label],
+      keywords: [label, ...(lenderProducts.get(preset.id) ?? [])],
       renderIcon: () => <LenderBadge lender={{ preset: preset.id }} />,
       renderSmallIcon: () => <LenderBadge size="sm" lender={{ preset: preset.id }} />,
     })),
@@ -42,7 +42,7 @@ const lenderGroups = [
   lenderGroup('Not listed', 'other'),
 ];
 
-export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel>; today: string }) {
+export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }) {
   const isMonthly = () => props.vm.repaymentKind() === 'monthly';
 
   return (
@@ -66,7 +66,7 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel>; 
         <Field name="lender">
           <FieldLabelWithHelp
             label="Lender"
-            help="A Debt is not an Account, and taking one on is not a Transaction."
+            help="Who you owe. For a paylater run by an e-wallet or bank, choose that one: GoPay for GoPayLater, ShopeePay for SPayLater."
           />
           <TemplateCombobox
             name="lender"
@@ -90,6 +90,15 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel>; 
           />
         </Field>
 
+        <DateField
+          name="start"
+          label="Taken on"
+          help="The day you borrowed or bought. The first payment falls after it."
+          required
+          value={props.vm.start()}
+          onValueChange={props.vm.setStart}
+        />
+
         <div class="flex flex-col gap-3 rounded-2xl bg-(--ui-background) p-4">
           <SegmentedControl
             aria-label="Repayment"
@@ -103,28 +112,55 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel>; 
           <CurrencyMoneyInput
             name="amount"
             label={isMonthly() ? 'Monthly payment' : 'Amount to repay'}
-            help="The final amount you pay, including any interest or fees."
+            help={
+              isMonthly()
+                ? 'What you pay each month, including any interest or fees.'
+                : 'The final amount you pay, including any interest or fees.'
+            }
             required
             min={0}
             currency={props.vm.currency()}
             onCurrencyChange={props.vm.setCurrency}
+            onMinorUnitsChange={props.vm.setAmount}
           />
           <Show
             when={isMonthly()}
-            fallback={<DateField name="dueDate" label="Due date" required defaultValue="" />}
+            fallback={
+              <DateField
+                name="dueDate"
+                label="Due date"
+                required
+                value={props.vm.dueDate()}
+                onValueChange={props.vm.setDueDate}
+              />
+            }
           >
             <div class="grid grid-cols-2 gap-3">
               <Field>
-                <FieldLabel>Months</FieldLabel>
-                <NumberInput name="tenor" required min={1} max={120} defaultValue={3}>
+                <FieldLabel>Number of months</FieldLabel>
+                <NumberInput
+                  name="tenor"
+                  required
+                  min={1}
+                  max={120}
+                  value={props.vm.tenor()}
+                  onValueChange={props.vm.setTenor}
+                >
                   <NumberInputGroup class="w-full">
                     <NumberInputControl class="w-full bg-(--ui-surface)" />
                   </NumberInputGroup>
                 </NumberInput>
               </Field>
               <Field>
-                <FieldLabel>Due day</FieldLabel>
-                <NumberInput name="dueDay" required min={1} max={31} defaultValue={5}>
+                <FieldLabel>Due day each month</FieldLabel>
+                <NumberInput
+                  name="dueDay"
+                  required
+                  min={1}
+                  max={31}
+                  value={props.vm.dueDay()}
+                  onValueChange={props.vm.setDueDay}
+                >
                   <NumberInputGroup class="w-full">
                     <NumberInputControl class="w-full bg-(--ui-surface)" />
                   </NumberInputGroup>
@@ -132,13 +168,18 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel>; 
               </Field>
             </div>
           </Show>
+          <p class="m-0 text-xs text-(--ui-muted-foreground)" aria-live="polite">
+            {props.vm.repaymentSummary() ??
+              (isMonthly()
+                ? 'Enter the monthly payment to see your schedule.'
+                : 'Enter the amount to see what you will pay.')}
+          </p>
         </div>
 
-        <DateField name="start" label="Taken on" required defaultValue={props.today} />
         <Field>
           <FieldLabelWithHelp
-            label="Received in (optional)"
-            help="For a cash loan, records what you received as an Income in Loan Disbursement."
+            label="Cash received in (optional)"
+            help="Only for a loan paid out in cash. Choose the Account it arrived in, and Finn records it as an Income. Leave it empty for purchases."
           />
           <AccountPicker
             accounts={props.vm.usableAccounts()}

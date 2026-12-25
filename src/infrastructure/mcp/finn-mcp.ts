@@ -599,7 +599,7 @@ const createFinnMcpServer = (caller: Caller) => {
 
   authed(
     'add_debt',
-    `Adds a Debt. Lender presets: ${lenderPresets.map((p) => p.id).join(', ')}. Use other for anyone else and say who in label. For monthly Installments pass tenor and dueDay; for a Debt repaid once pass dueDate instead. ${amountNote} ${timeZoneNote}`,
+    `Adds a Debt. Lender presets: ${lenderPresets.map((p) => p.id).join(', ')}. Use gopay for GoPayLater and shopeepay for SPayLater. Use other for anyone else and say who in label. For monthly Installments pass tenor and dueDay; for a Debt repaid once pass dueDate instead. ${amountNote} ${timeZoneNote}`,
     'write',
     {
       lenderPreset: z.string(),

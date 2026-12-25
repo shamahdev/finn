@@ -91,17 +91,19 @@ describe('Drizzle repositories on D1', () => {
         )
         .bind(id, userId, lender, name, `2026-01-0${id.length}`);
     await db.d1.batch([
-      add('a', '{"preset":"akulaku"}', 'Akulaku'),
+      add('a', '{"preset":"homecredit"}', 'Home Credit'),
       add('ab', '{"name":"Mum","icon":"gift","color":"#db2777"}', 'Mum'),
       add('abc', '{"preset":"kredivo"}', 'Kredivo'),
+      add('abcd', '{"preset":"spaylater"}', 'SPayLater'),
     ]);
 
     const { debts } = await run(debtsView(userId, '2027-01-20'));
 
     expect(debts.map((d) => [d.lender.preset, d.name, d.label])).toEqual([
-      ['other', 'Akulaku', null],
+      ['other', 'Home Credit', null],
       ['other', 'Mum', null],
       ['kredivo', 'Kredivo', null],
+      ['shopeepay', 'SPayLater', null],
     ]);
   });
 

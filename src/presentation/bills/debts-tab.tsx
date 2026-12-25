@@ -274,7 +274,7 @@ export function DebtsTab(props: {
         </Show>
       </Show>
 
-      <DebtSheet vm={props.vm} today={props.page().today} />
+      <DebtSheet vm={props.vm} />
 
       <ActionSheet
         open={props.vm.paying() !== null}

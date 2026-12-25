@@ -112,7 +112,7 @@ Notes on Personal keys:
   - `amount` is take-home pay. `moveWeekendToFriday` defaults to `true`.
 - `pay_salary_early` (`salaryId`, `amount`): Records an Income dated today in place of this month's Payday, or of the next Payday when this month has none. `amount` can differ from the usual pay. A Salary can be paid once a month.
 - `add_debt` (`lenderPreset`, `amount`, plus `tenor` and `dueDay`, or `dueDate`, `label?`, `currency?`, `start?`, `disbursedToAccountId?`, `disbursedAmount?`):
-  - `lenderPreset`: `bca`, `mandiri`, `bri`, `bni`, `bsi`, `jago`, `seabank`, `blu`, `jenius`, `gopay`, `ovo`, `dana`, `shopeepay`, `linkaja`, `spaylater`, `gopaylater`, `kredivo`, `other`.
+  - `lenderPreset`: `bca`, `mandiri`, `bri`, `bni`, `bsi`, `jago`, `seabank`, `blu`, `jenius`, `gopay`, `ovo`, `dana`, `shopeepay`, `linkaja`, `kredivo`, `akulaku`, `indodana`, `other`. Use `gopay` for GoPayLater and `shopeepay` for SPayLater.
   - `label` says what the Debt is for. With `other`, say who it is owed to as well.
   - `amount` is one Installment, with interest and fees included. `tenor` is 1 to 120 months; `dueDay` is 1 to 31. For a Debt repaid once, pass `dueDate` alone.
 - `pay_installment` (`installmentId`, `accountId`, `date?`): Marks an Installment paid by recording an Expense in `Debt Payment`.

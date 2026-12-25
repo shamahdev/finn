@@ -107,7 +107,7 @@ The total **Balance** of a **User**'s **Accounts** minus the total **Remaining d
 The party a **Debt** is owed to: a **Lender preset**, or "Others" for anyone else.
 
 **Lender preset**:
-A **Lender** that Finn lists: every bank and e-wallet **Account preset**, SPayLater, GoPayLater and Kredivo.
+A **Lender** that Finn lists: every bank and e-wallet **Account preset**, Kredivo, Akulaku and Indodana. A paylater run by a bank or e-wallet belongs to that preset, such as GoPayLater to GoPay.
 _Avoid_: Institution
 
 ### Time

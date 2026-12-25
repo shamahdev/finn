@@ -61,7 +61,7 @@ const fill = Effect.fn(function* (userId: UserId) {
     today,
   );
   yield* addDebt(userId, {
-    lender: { preset: 'spaylater' },
+    lender: { preset: 'shopeepay' },
     currency: 'IDR',
     label: null,
     amount: 1_088_500,

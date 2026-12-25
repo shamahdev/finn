@@ -15,7 +15,7 @@ import type { DebtInput } from './manage-debts';
 const userId = UserId.make('user-1');
 
 const debt = (overrides: Partial<DebtInput>): DebtInput => ({
-  lender: { preset: 'spaylater' },
+  lender: { preset: 'shopeepay' },
   label: null,
   currency: 'IDR',
   amount: 1_088_500,
@@ -99,7 +99,7 @@ describe('Debts', () => {
         date: '2027-02-05',
       });
       expect(yield* remaining()).toBe(2_177_000);
-      const payment = repositories.transactions.find((t) => t.note.startsWith('SPayLater'));
+      const payment = repositories.transactions.find((t) => t.note.startsWith('ShopeePay'));
       expect(payment).toMatchObject({ kind: 'expense', amount: 1_088_500 });
 
       yield* deleteTransaction(userId, payment?.id ?? TransactionId.make(''));
@@ -143,7 +143,7 @@ describe('Debts', () => {
 
       yield* deleteDebt(userId, created.id);
       expect((yield* debtsView(userId, '2027-02-06')).debts).toEqual([]);
-      expect(repositories.transactions.some((t) => t.note.startsWith('SPayLater'))).toBe(true);
+      expect(repositories.transactions.some((t) => t.note.startsWith('ShopeePay'))).toBe(true);
     }).pipe(Effect.provide(repositories.layer));
   });
 
@@ -182,7 +182,7 @@ describe('Debts', () => {
     const { repositories, start } = setUp();
     return Effect.gen(function* () {
       const { debt } = yield* start;
-      for (const preset of ['akulaku', 'cash', 'custom']) {
+      for (const preset of ['homecredit', 'cash', 'custom']) {
         const refused = yield* Effect.flip(addDebt(userId, debt({ lender: { preset } })));
         expect(refused.message).toBe('Choose a Lender.');
       }

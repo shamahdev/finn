@@ -1,5 +1,6 @@
 import { Match, Show, Switch } from 'solid-js';
 
+import akulakuLogo from '../../assets/brands/akulaku.webp';
 import bcaLogo from '../../assets/brands/bca.webp';
 import bluLogo from '../../assets/brands/blu.webp';
 import bniLogo from '../../assets/brands/bni.webp';
@@ -7,6 +8,7 @@ import briLogo from '../../assets/brands/bri.webp';
 import bsiLogo from '../../assets/brands/bsi.webp';
 import danaLogo from '../../assets/brands/dana.webp';
 import gopayLogo from '../../assets/brands/gopay.webp';
+import indodanaLogo from '../../assets/brands/indodana.webp';
 import jagoLogo from '../../assets/brands/jago.webp';
 import jeniusLogo from '../../assets/brands/jenius.webp';
 import kredivoLogo from '../../assets/brands/kredivo.webp';
@@ -15,7 +17,6 @@ import mandiriLogo from '../../assets/brands/mandiri.webp';
 import ovoLogo from '../../assets/brands/ovo.webp';
 import seabankLogo from '../../assets/brands/seabank.webp';
 import shopeepayLogo from '../../assets/brands/shopeepay.webp';
-import spaylaterLogo from '../../assets/brands/spaylater.webp';
 import type { AccountIcon } from '../../domain/account/account-presets';
 import type { Lender } from '../../domain/debt/debt';
 import { lenderPreset } from '../../domain/debt/debt-terms';
@@ -47,9 +48,9 @@ const presetLogos = new Map<string, string>([
   ['dana', danaLogo],
   ['shopeepay', shopeepayLogo],
   ['linkaja', linkajaLogo],
-  ['spaylater', spaylaterLogo],
-  ['gopaylater', gopayLogo],
   ['kredivo', kredivoLogo],
+  ['akulaku', akulakuLogo],
+  ['indodana', indodanaLogo],
 ]);
 
 // Tabler icons, like ./icons.tsx.

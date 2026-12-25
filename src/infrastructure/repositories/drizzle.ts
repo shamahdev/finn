@@ -35,7 +35,7 @@ import type { BudgetEntry } from '../../domain/budget/budget';
 import { CategoryId } from '../../domain/category/category';
 import { DebtId, InstallmentId } from '../../domain/debt/debt';
 import type { DebtWithInstallments, Installment, Lender } from '../../domain/debt/debt';
-import { lenderPreset, otherLenderId } from '../../domain/debt/debt-terms';
+import { otherLenderId, storedLenderId } from '../../domain/debt/debt-terms';
 import { SalaryId } from '../../domain/salary/salary';
 import type { NewSalary, Salary } from '../../domain/salary/salary';
 import { SubscriptionId } from '../../domain/subscription/subscription';
@@ -625,7 +625,7 @@ const toInstallment = (row: typeof installment.$inferSelect): Installment => ({
 
 // Debts from a custom Lender or a dropped preset keep their stored name.
 const toLender = (value: (typeof debt.$inferSelect)['lender']): Lender => ({
-  preset: 'preset' in value && lenderPreset(value.preset) ? value.preset : otherLenderId,
+  preset: 'preset' in value ? storedLenderId(value.preset) : otherLenderId,
 });
 
 export const DrizzleDebtRepository = Layer.effect(DebtRepository)(

@@ -17,20 +17,37 @@ export type LenderPreset = {
 export const otherLenderId = 'other';
 
 // The banks and e-wallets a User can hold an Account with, plus the paylater
-// Lenders. "Others" stands for anyone else.
+// Lenders that are neither. GoPayLater is owed to GoPay, and SPayLater to
+// ShopeePay. "Others" stands for anyone else.
 export const lenderPresets: ReadonlyArray<LenderPreset> = [
   ...accountPresets.flatMap(({ id, name, icon, color }): ReadonlyArray<LenderPreset> =>
     icon === 'bank' || icon === 'phone'
       ? [{ id, name, color, kind: icon === 'bank' ? 'bank' : 'e-wallet' }]
       : [],
   ),
-  { id: 'spaylater', name: 'SPayLater', kind: 'paylater', color: '#ee4d2d' },
-  { id: 'gopaylater', name: 'GoPayLater', kind: 'paylater', color: '#00aed6' },
   { id: 'kredivo', name: 'Kredivo', kind: 'paylater', color: '#f15a22' },
+  { id: 'akulaku', name: 'Akulaku', kind: 'paylater', color: '#e11d1d' },
+  { id: 'indodana', name: 'Indodana', kind: 'paylater', color: '#07b053' },
   { id: otherLenderId, name: 'Others', kind: 'other', color: '#475569' },
 ];
 
 export const lenderPreset = (id: string) => lenderPresets.find((preset) => preset.id === id);
+
+// What people call a bank's or e-wallet's own credit, for the Lender search.
+export const lenderProducts = new Map([
+  ['gopay', ['GoPayLater', 'GoPay Pinjam']],
+  ['ovo', ['OVO PayLater', 'OvoPayLater']],
+  ['shopeepay', ['SPayLater', 'SPinjam', 'SPayPinjam']],
+]);
+
+// Debts saved under these dropped presets now show the e-wallet behind them.
+const mergedPresets = new Map([
+  ['spaylater', 'shopeepay'],
+  ['gopaylater', 'gopay'],
+]);
+
+export const storedLenderId = (id: string) =>
+  lenderPreset(mergedPresets.get(id) ?? id)?.id ?? otherLenderId;
 
 // What a Debt is called in lists and notes: its label, with the Lender after it.
 export const debtTitle = (debt: { readonly name: string; readonly label: string | null }) =>
@@ -56,3 +73,10 @@ export const installmentDueDates = (start: IsoDate, dueDay: number, tenor: numbe
   const firstMonth = dueIn(year, month, dueDay) > start ? month : month + 1;
   return Array.from({ length: tenor }, (_, index) => dueIn(year, firstMonth + index, dueDay));
 };
+
+// The day of the month of `date`.
+export const dayOfMonth = (date: IsoDate) => parts(date).day;
+
+// Until the User says otherwise, a Debt is due a month after it was taken on.
+export const defaultDueDate = (start: IsoDate) =>
+  installmentDueDates(start, dayOfMonth(start), 1)[0] ?? start;

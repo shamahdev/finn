@@ -3,6 +3,8 @@ import { toast } from '@ui-sdk/solid/toast';
 import { createSignal } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
+import { dayOfMonth, defaultDueDate, installmentDueDates } from '../../domain/debt/debt-terms';
+import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import type { getBillsPage } from '../bills/bills.functions';
 import { createFormAction } from '../components/create-form-action';
@@ -15,6 +17,14 @@ export type DebtView = DebtsPageData['view']['debts'][number];
 export type InstallmentView = DebtView['installments'][number];
 export type RepaymentKind = 'monthly' | 'one-time';
 
+const longDate = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
 export function createDebtsViewModel(page: Accessor<DebtsPageData>) {
   const router = useRouter();
   const action = createFormAction();
@@ -26,13 +36,58 @@ export function createDebtsViewModel(page: Accessor<DebtsPageData>) {
   const [lenderId, setLenderId] = createSignal<string | null>(null);
   const [repaymentKind, setRepaymentKind] = createSignal<RepaymentKind>('monthly');
   const [currency, setCurrency] = createSignal<Currency>('IDR');
+  const [amount, setAmount] = createSignal<number | null>(null);
+  const [tenor, setTenor] = createSignal<number | null>(3);
+  const [start, setStart] = createSignal<string | null>(null);
+  // `undefined` until the User edits them, so they follow the start date.
+  const [ownDueDay, setOwnDueDay] = createSignal<number | null | undefined>(undefined);
+  const [ownDueDate, setOwnDueDate] = createSignal<string | null | undefined>(undefined);
   const [disbursedTo, setDisbursedTo] = createSignal<string | null>(null);
+
+  const dueDay = () => {
+    const own = ownDueDay();
+    const from = start();
+    return own === undefined ? (from && dayOfMonth(from)) || null : own;
+  };
+  const dueDate = () => {
+    const own = ownDueDate();
+    const from = start();
+    return own === undefined ? from && defaultDueDate(from) : own;
+  };
+
+  // What Finn will record, in words, once every field it depends on is filled.
+  const repaymentSummary = () => {
+    const each = amount();
+    const from = start();
+    if (!each || !from) {
+      return null;
+    }
+    if (repaymentKind() === 'one-time') {
+      const due = dueDate();
+      return due ? `You pay ${formatMoney(each, currency())} on ${longDate(due)}.` : null;
+    }
+    const day = dueDay();
+    const months = tenor();
+    if (!day || !months) {
+      return null;
+    }
+    const dates = installmentDueDates(from, day, months);
+    const first = longDate(dates[0] ?? from);
+    return months === 1
+      ? `You pay ${formatMoney(each, currency())} on ${first}.`
+      : `You pay ${formatMoney(each, currency())} a month, ${months} times, from ${first} to ${longDate(dates.at(-1) ?? from)}. Total: ${formatMoney(each * months, currency())}.`;
+  };
 
   const openAdd = () => {
     action.clear();
     setLenderId(null);
     setRepaymentKind('monthly');
     setCurrency('IDR');
+    setAmount(null);
+    setTenor(3);
+    setStart(page().today);
+    setOwnDueDay(undefined);
+    setOwnDueDate(undefined);
     setDisbursedTo(null);
     setAdding(true);
   };
@@ -116,7 +171,21 @@ export function createDebtsViewModel(page: Accessor<DebtsPageData>) {
     repaymentKind,
     setRepaymentKind,
     currency,
-    setCurrency,
+    // The amount field starts empty again in the new currency.
+    setCurrency: (next: Currency) => {
+      setCurrency(next);
+      setAmount(null);
+    },
+    setAmount,
+    tenor,
+    setTenor,
+    start,
+    setStart,
+    dueDay,
+    setDueDay: setOwnDueDay,
+    dueDate,
+    setDueDate: setOwnDueDate,
+    repaymentSummary,
     disbursedTo,
     setDisbursedTo,
     save,

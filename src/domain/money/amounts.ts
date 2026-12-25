@@ -71,6 +71,51 @@ export const splitMoneyParts = (minor: number, currency: Currency): MoneyDisplay
   return { prefix, main, suffix };
 };
 
+const onlyDigits = (value: string) => value.replaceAll(/\D/g, '');
+
+export type TypedMoney = { readonly text: string; readonly caret: number };
+
+// Formats an amount while it is being typed, and says where the caret goes.
+// `deletingBack` moves the caret past a thousands separator, so the next
+// Backspace reaches a digit.
+export const formatMoneyTyping = (
+  text: string,
+  caret: number,
+  currency: Currency,
+  deletingBack = false,
+): TypedMoney => {
+  const digits = fractionDigits[currency];
+  const [group, decimal] = currency === 'IDR' ? ['.', ','] : [',', '.'];
+  // Rupiah has no cents, so a pasted "470.020,00" loses its last part.
+  const source = digits === 0 ? text.replace(/,\d{0,2}\s*$/, '') : text;
+  const decimalAt = digits === 0 ? -1 : source.indexOf(decimal);
+  const whole = onlyDigits(decimalAt === -1 ? source : source.slice(0, decimalAt));
+  const fraction =
+    decimalAt === -1 ? '' : decimal + onlyDigits(source.slice(decimalAt)).slice(0, digits);
+  const sign = source.trimStart().startsWith('-') ? '-' : '';
+  if (whole === '' && fraction === '') {
+    return { text: sign, caret: sign.length };
+  }
+
+  const grouped = (whole.replace(/^0+(?=\d)/, '') || '0').replaceAll(/\B(?=(\d{3})+$)/g, group);
+  const start = sign + splitMoneyParts(0, currency).prefix;
+  const formatted = start + grouped + fraction;
+
+  const counts = (char: string) => /\d/.test(char) || (digits > 0 && char === decimal);
+  let after = source.slice(caret).split('').filter(counts).length;
+  let position = formatted.length;
+  while (after > 0 && position > start.length) {
+    position -= 1;
+    if (counts(formatted.charAt(position))) {
+      after -= 1;
+    }
+  }
+  if (deletingBack && formatted.charAt(position - 1) === group && position > start.length) {
+    position -= 1;
+  }
+  return { text: formatted, caret: position };
+};
+
 // Converts an amount in minor units, rounding to the target's minor unit (ADR 0005).
 export const convertAmount = (
   minor: number,
