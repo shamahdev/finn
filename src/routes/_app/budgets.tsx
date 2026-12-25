@@ -54,6 +54,7 @@ import { usePrivacy } from '../../presentation/components/privacy-context';
 import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
 
 export const Route = createFileRoute('/_app/budgets')({
+  staticData: { title: 'Budgets' },
   head: () => ({ meta: [{ title: 'Budgets · Finn' }] }),
   validateSearch: (search: { period?: unknown }): { period?: string } =>
     typeof search.period === 'string' && /^\d{4}-\d{2}$/.test(search.period)
@@ -286,62 +287,53 @@ function BudgetsPage() {
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
-        leading={
-          <Link
-            to="/"
-            aria-label="Back to home"
-            class="inline-flex size-9 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-surface) text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) md:hidden"
-          >
-            <ChevronLeftIcon class="size-4" />
-          </Link>
-        }
-        title="Budgets"
         badge={
           <Show when={view().isPastPeriod}>
             <StatusPill>Read-only history</StatusPill>
           </Show>
         }
-        subtitle={`${periodLabel(view().period)} (${compactDate(view().period.start)} to ${compactDate(view().period.end)})`}
-        actions={
-          <>
-            <Toolbar
-              aria-label="Period navigation"
-              class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
+        heading={periodLabel(view().period)}
+        detail={`${compactDate(view().period.start)} to ${compactDate(view().period.end)}`}
+        navigation={
+          <Toolbar
+            aria-label="Period navigation"
+            class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
+          >
+            <ToolbarButton
+              aria-label="Previous period"
+              class="size-8 rounded-full border-0 p-0"
+              onClick={() => void navigate({ search: { period: prev() } })}
             >
+              <ChevronLeftIcon class="size-4" />
+            </ToolbarButton>
+            <Show when={!view().isCurrentPeriod}>
               <ToolbarButton
-                aria-label="Previous period"
-                class="size-8 rounded-full border-0 p-0"
-                onClick={() => void navigate({ search: { period: prev() } })}
+                class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
+                onClick={() => void navigate({ search: {} })}
               >
-                <ChevronLeftIcon class="size-4" />
+                Current
               </ToolbarButton>
-              <Show when={!view().isCurrentPeriod}>
-                <ToolbarButton
-                  class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
-                  onClick={() => void navigate({ search: {} })}
-                >
-                  Current
-                </ToolbarButton>
-              </Show>
-              <ToolbarButton
-                aria-label="Next period"
-                class="size-8 rounded-full border-0 p-0"
-                onClick={() => void navigate({ search: { period: next() } })}
-              >
-                <ChevronRightIcon class="size-4" />
-              </ToolbarButton>
-            </Toolbar>
-            <Show when={!view().isPastPeriod}>
-              <Button
-                data-variant="solid"
-                class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
-                onClick={() => vm.openNew(view().defaultCurrency)}
-              >
-                <PlusIcon class="size-4" />
-                Set budget
-              </Button>
             </Show>
-          </>
+            <ToolbarButton
+              aria-label="Next period"
+              class="size-8 rounded-full border-0 p-0"
+              onClick={() => void navigate({ search: { period: next() } })}
+            >
+              <ChevronRightIcon class="size-4" />
+            </ToolbarButton>
+          </Toolbar>
+        }
+        actions={
+          <Show when={!view().isPastPeriod}>
+            <Button
+              data-variant="solid"
+              class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
+              onClick={() => vm.openNew(view().defaultCurrency)}
+            >
+              <PlusIcon class="size-4" />
+              Set budget
+            </Button>
+          </Show>
         }
       />
 

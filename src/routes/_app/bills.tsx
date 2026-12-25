@@ -45,6 +45,7 @@ function parseBillsTab(value: unknown): BillsTab | undefined {
 }
 
 export const Route = createFileRoute('/_app/bills')({
+  staticData: { title: 'Bills' },
   head: () => ({ meta: [{ title: 'Bills · Finn' }] }),
   validateSearch: (search: { tab?: unknown; month?: unknown; new?: unknown }): BillsSearch => {
     const result: BillsSearch = {};
@@ -179,10 +180,10 @@ function BillsPage() {
     }
   };
 
-  const subtitle = () => {
+  const detail = () => {
     switch (activeTab()) {
       case 'calendar':
-        return `Upcoming bills and due dates for ${calendar().label}.`;
+        return undefined;
       case 'subscriptions':
         return 'Recurring expenses posted automatically on each due date.';
       case 'debts':
@@ -195,67 +196,69 @@ function BillsPage() {
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
-        title="Bills & recurring"
         badge={
           <Show when={tabHelp[activeTab()]}>
             {(help) => <HelpTooltip label={help().label}>{help().text}</HelpTooltip>}
           </Show>
         }
-        subtitle={subtitle()}
+        heading={activeTab() === 'calendar' ? calendar().label : undefined}
+        detail={detail()}
+        navigation={
+          <Show when={activeTab() === 'calendar'}>
+            <Toolbar
+              aria-label="Month navigation"
+              class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
+            >
+              <ToolbarButton
+                aria-label="Previous month"
+                class="size-8 rounded-full border-0 p-0"
+                onClick={() =>
+                  void navigate({
+                    search: (prev) => ({ ...prev, month: calendar().prevMonthKey }),
+                  })
+                }
+              >
+                <ChevronLeftIcon class="size-4" />
+              </ToolbarButton>
+              <Show when={calendar().monthKey !== currentMonthKey()}>
+                <ToolbarButton
+                  class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
+                  onClick={() =>
+                    void navigate({ search: (prev) => ({ ...prev, month: undefined }) })
+                  }
+                >
+                  Today
+                </ToolbarButton>
+              </Show>
+              <ToolbarButton
+                aria-label="Next month"
+                class="size-8 rounded-full border-0 p-0"
+                onClick={() =>
+                  void navigate({
+                    search: (prev) => ({ ...prev, month: calendar().nextMonthKey }),
+                  })
+                }
+              >
+                <ChevronRightIcon class="size-4" />
+              </ToolbarButton>
+            </Toolbar>
+          </Show>
+        }
         actions={
           <Switch>
             <Match when={activeTab() === 'calendar'}>
-              <div class="flex flex-wrap items-center gap-2">
-                <Toolbar
-                  aria-label="Month navigation"
-                  class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
-                >
-                  <ToolbarButton
-                    aria-label="Previous month"
-                    class="size-8 rounded-full border-0 p-0"
-                    onClick={() =>
-                      void navigate({
-                        search: (prev) => ({ ...prev, month: calendar().prevMonthKey }),
-                      })
-                    }
-                  >
-                    <ChevronLeftIcon class="size-4" />
-                  </ToolbarButton>
-                  <Show when={calendar().monthKey !== currentMonthKey()}>
-                    <ToolbarButton
-                      class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
-                      onClick={() =>
-                        void navigate({ search: (prev) => ({ ...prev, month: undefined }) })
-                      }
-                    >
-                      Today
-                    </ToolbarButton>
-                  </Show>
-                  <ToolbarButton
-                    aria-label="Next month"
-                    class="size-8 rounded-full border-0 p-0"
-                    onClick={() =>
-                      void navigate({
-                        search: (prev) => ({ ...prev, month: calendar().nextMonthKey }),
-                      })
-                    }
-                  >
-                    <ChevronRightIcon class="size-4" />
-                  </ToolbarButton>
-                </Toolbar>
-                <Button
-                  data-variant="solid"
-                  class="h-9 rounded-full px-4 text-sm"
-                  onClick={() =>
-                    void navigate({
-                      search: (prev) => ({ ...prev, tab: 'subscriptions', new: '1' }),
-                    })
-                  }
-                >
-                  <PlusIcon class="size-4" />
-                  Add subscription
-                </Button>
-              </div>
+              <Button
+                data-variant="solid"
+                class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
+                onClick={() =>
+                  void navigate({
+                    search: (prev) => ({ ...prev, tab: 'subscriptions', new: '1' }),
+                  })
+                }
+              >
+                <PlusIcon class="size-4" />
+                Add subscription
+              </Button>
             </Match>
             <Match when={activeTab() === 'subscriptions'}>
               <Button

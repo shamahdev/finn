@@ -6,7 +6,6 @@ import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel } from '../../domain/period/period';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
-import { ChevronLeftIcon } from '../../presentation/components/icons';
 import { NetWorthChart } from '../../presentation/components/net-worth-chart';
 import { usePrivacy } from '../../presentation/components/privacy-context';
 import { SectionCard } from '../../presentation/components/section-card';
@@ -14,6 +13,7 @@ import { PageHeader } from '../../presentation/components/ui-primitives';
 import { getHome } from '../../presentation/home/home.functions';
 
 export const Route = createFileRoute('/_app/stats')({
+  staticData: { title: 'Stats' },
   head: () => ({ meta: [{ title: 'Stats · Finn' }] }),
   loader: () => getHome({ data: {} }),
   component: Stats,
@@ -64,17 +64,8 @@ function Stats() {
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
-        leading={
-          <Link
-            to="/"
-            aria-label="Back to home"
-            class="inline-flex size-9 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-surface) text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) md:hidden"
-          >
-            <ChevronLeftIcon class="size-4" />
-          </Link>
-        }
-        title="Stats"
-        subtitle={`${periodLabel(data().period)} (${compactDate(data().period.start)} to ${compactDate(data().period.end)})`}
+        heading={periodLabel(data().period)}
+        detail={`${compactDate(data().period.start)} to ${compactDate(data().period.end)}`}
       />
 
       <div class="grid gap-3 sm:grid-cols-3">

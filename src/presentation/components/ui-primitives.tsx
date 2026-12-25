@@ -28,33 +28,33 @@ export function StatusPill(props: ParentProps<{ tone?: PillTone; class?: string 
 
 // Each slot is read once: reading it again would create its elements twice and
 // break hydration.
+// The page title lives in the top bar (each route's `staticData.title`). This row
+// says which period or tab the page shows, beside the controls that change it.
 export function PageHeader(props: {
-  title: string;
-  subtitle?: string;
+  heading?: string;
+  detail?: string;
   badge?: UiSlot;
-  leading?: UiSlot;
+  navigation?: UiSlot;
   actions?: UiSlot;
 }) {
   return (
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div class="flex min-w-0 items-center gap-3">
-        <Show when={props.leading}>{(leading) => <>{leading()}</>}</Show>
-        <div class="flex min-w-0 flex-col gap-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-2xl font-semibold tracking-tight">{props.title}</h1>
-            <Show when={props.badge}>{(badge) => <>{badge()}</>}</Show>
-          </div>
-          <Show when={props.subtitle}>
-            <p class="text-sm text-(--ui-muted-foreground)">{props.subtitle}</p>
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-3">
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <Show when={props.heading}>
+          <p class="text-lg font-semibold tracking-tight">{props.heading}</p>
+        </Show>
+        <div class="flex min-w-0 items-center gap-2">
+          <Show when={props.detail}>
+            <p class="text-sm text-(--ui-muted-foreground)">{props.detail}</p>
           </Show>
+          <Show when={props.badge}>{(badge) => <>{badge()}</>}</Show>
         </div>
       </div>
+      <Show when={props.navigation}>
+        {(navigation) => <div class="shrink-0">{navigation()}</div>}
+      </Show>
       <Show when={props.actions}>
-        {(actions) => (
-          <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-            {actions()}
-          </div>
-        )}
+        {(actions) => <div class="w-full sm:w-auto">{actions()}</div>}
       </Show>
     </div>
   );

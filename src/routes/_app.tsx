@@ -57,20 +57,29 @@ function NavIcon(props: { icon: NavIconComponent; activeIcon: NavIconComponent; 
 }
 
 function TopBar() {
+  const title = useRouterState({
+    select: (state) => state.matches.at(-1)?.staticData.title,
+  });
   const iconClass =
     'group/nav inline-flex size-10 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)';
 
   return (
     <header class="sticky top-0 z-30 bg-(--ui-background)/95 px-4 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md sm:px-6 lg:px-8">
-      <div class="mx-auto flex h-14 max-w-5xl items-center justify-between">
-        <Link
-          to="/"
-          aria-label="Finn home"
-          class="inline-flex shrink-0 items-center rounded-sm text-(--ui-foreground) transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ui-ring-border)"
-        >
-          <FinnWordmark class="h-3.5 w-auto shrink-0" />
-        </Link>
-        <div class="-me-2.5 flex items-center gap-1">
+      <div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-1 sm:gap-3">
+        <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+          <Link
+            to="/"
+            aria-label="Finn home"
+            class="inline-flex shrink-0 items-center rounded-sm text-(--ui-foreground) transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ui-ring-border)"
+          >
+            <FinnWordmark class="h-3.5 w-auto shrink-0" />
+          </Link>
+          <Show when={title()}>
+            <span aria-hidden="true" class="h-4 w-px shrink-0 bg-(--ui-border)" />
+            <h1 class="truncate text-base font-semibold tracking-tight">{title()}</h1>
+          </Show>
+        </div>
+        <div class="-me-2.5 flex shrink-0 items-center sm:gap-1">
           <Link
             to="/stats"
             aria-label="Stats"

@@ -18,4 +18,8 @@ declare module '@tanstack/solid-router' {
   interface Register {
     router: ReturnType<typeof getRouter>;
   }
+  interface StaticDataRouteOption {
+    /** Page title shown beside the logo in the top bar. */
+    title?: string;
+  }
 }

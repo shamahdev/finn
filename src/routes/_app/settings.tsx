@@ -25,7 +25,6 @@ import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
 import { ArrowRightIcon, LogOutIcon, TargetIcon } from '../../presentation/components/icons';
 import { TemplateCombobox } from '../../presentation/components/template-combobox';
-import { PageHeader } from '../../presentation/components/ui-primitives';
 import { createHomeViewModel } from '../../presentation/home/home.view-model';
 import { AgentConnectionSection } from '../../presentation/settings/agent-connection-section';
 import { CategoriesSection } from '../../presentation/settings/categories-section';
@@ -42,6 +41,7 @@ function parseSettingsTab(value: unknown): SettingsTab | undefined {
 }
 
 export const Route = createFileRoute('/_app/settings')({
+  staticData: { title: 'Settings' },
   validateSearch: (search: { tab?: unknown }) => ({
     tab: parseSettingsTab(search.tab),
   }),
@@ -74,10 +74,6 @@ function Settings() {
 
   return (
     <div class="flex flex-col gap-6">
-      <PageHeader
-        title="Settings"
-        subtitle="Manage your profile, budgets, period preferences, categories, and security."
-      />
       <Tabs
         value={activeTab()}
         onValueChange={(value) => {

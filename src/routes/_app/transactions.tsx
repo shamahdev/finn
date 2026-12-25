@@ -83,6 +83,7 @@ function parseKindFilter(value: unknown): UrlKindFilter | undefined {
 }
 
 export const Route = createFileRoute('/_app/transactions')({
+  staticData: { title: 'Transactions' },
   validateSearch: (search: {
     period?: unknown;
     new?: unknown;
@@ -326,46 +327,46 @@ function Transactions() {
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
-        title="Transactions"
-        subtitle={`${vm.label()} (${shortDate(vm.period().start)} to ${shortDate(vm.period().end)})`}
+        heading={vm.label()}
+        detail={`${shortDate(vm.period().start)} to ${shortDate(vm.period().end)}`}
+        navigation={
+          <Toolbar
+            aria-label="Period navigation"
+            class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
+          >
+            <ToolbarButton
+              aria-label="Previous Period"
+              class="size-8 rounded-full border-0 p-0"
+              onClick={() => void vm.goToPeriod(-1, search().account)}
+            >
+              <ChevronLeftIcon class="size-4" />
+            </ToolbarButton>
+            <Show when={!vm.isCurrentPeriod()}>
+              <ToolbarButton
+                class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
+                onClick={() => void vm.goToCurrentPeriod(search().account)}
+              >
+                Current
+              </ToolbarButton>
+            </Show>
+            <ToolbarButton
+              aria-label="Next Period"
+              class="size-8 rounded-full border-0 p-0"
+              onClick={() => void vm.goToPeriod(1, search().account)}
+            >
+              <ChevronRightIcon class="size-4" />
+            </ToolbarButton>
+          </Toolbar>
+        }
         actions={
-          <>
-            <Toolbar
-              aria-label="Period navigation"
-              class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
-            >
-              <ToolbarButton
-                aria-label="Previous Period"
-                class="size-8 rounded-full border-0 p-0"
-                onClick={() => void vm.goToPeriod(-1, search().account)}
-              >
-                <ChevronLeftIcon class="size-4" />
-              </ToolbarButton>
-              <Show when={!vm.isCurrentPeriod()}>
-                <ToolbarButton
-                  class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
-                  onClick={() => void vm.goToCurrentPeriod(search().account)}
-                >
-                  Current
-                </ToolbarButton>
-              </Show>
-              <ToolbarButton
-                aria-label="Next Period"
-                class="size-8 rounded-full border-0 p-0"
-                onClick={() => void vm.goToPeriod(1, search().account)}
-              >
-                <ChevronRightIcon class="size-4" />
-              </ToolbarButton>
-            </Toolbar>
-            <Button
-              data-variant="solid"
-              onClick={() => vm.openNew('expense', search().account)}
-              class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
-            >
-              <PlusIcon class="size-4" />
-              Record transaction
-            </Button>
-          </>
+          <Button
+            data-variant="solid"
+            onClick={() => vm.openNew('expense', search().account)}
+            class="h-9 w-full rounded-full px-4 text-sm sm:w-auto"
+          >
+            <PlusIcon class="size-4" />
+            Record transaction
+          </Button>
         }
       />
 
