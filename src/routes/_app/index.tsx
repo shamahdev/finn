@@ -16,6 +16,7 @@ import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 import { stackAccounts } from '../../domain/account/account-stacks';
 import { categoryDisplayName, categoryMap } from '../../domain/category/category-tree';
 import { formatMoney, splitMoneyParts } from '../../domain/money/amounts';
+import { statementImporterFor } from '../../domain/statement/statement-importers';
 import { AccountDetailSheet } from '../../presentation/accounts/account-detail-sheet';
 import { AccountDialogs } from '../../presentation/accounts/account-dialogs';
 import { createAccountsViewModel } from '../../presentation/accounts/accounts.view-model';
@@ -50,6 +51,7 @@ import {
   RotateCcwIcon,
   SlidersHorizontalIcon,
   TrashIcon,
+  UploadIcon,
   XIcon,
   EyeIcon,
   EyeOffIcon,
@@ -59,6 +61,8 @@ import { SectionCard } from '../../presentation/components/section-card';
 import { TransactionNote } from '../../presentation/components/transaction-note';
 import { EmptyState } from '../../presentation/components/ui-primitives';
 import { getHome } from '../../presentation/home/home.functions';
+import { StatementImportSheet } from '../../presentation/statements/statement-import-sheet';
+import { createStatementImportViewModel } from '../../presentation/statements/statement-import.view-model';
 
 type HomeSearch = {
   newAccount?: '1';
@@ -122,6 +126,8 @@ function Home() {
   const accountVm = createAccountsViewModel(accountsData, {
     onSaved: () => actions.markContextStale(),
   });
+
+  const importVm = createStatementImportViewModel();
 
   const detailAccount = createMemo(
     () => home().accounts.find((account) => account.id === detailAccountId()) ?? null,
@@ -219,6 +225,14 @@ function Home() {
                     </MenuItemIcon>
                     Adjust balance
                   </MenuItem>
+                  <Show when={statementImporterFor(account)}>
+                    <MenuItem onSelect={() => importVm.open(account)}>
+                      <MenuItemIcon>
+                        <UploadIcon />
+                      </MenuItemIcon>
+                      Import history
+                    </MenuItem>
+                  </Show>
                   <MenuItem onSelect={() => accountVm.openEdit(account)}>
                     <MenuItemIcon>
                       <PencilIcon />
@@ -788,6 +802,10 @@ function Home() {
           setDetailAccountId(null);
           accountVm.openEdit(account);
         }}
+        onImportStatement={(account) => {
+          setDetailAccountId(null);
+          importVm.open(account);
+        }}
       />
 
       <ActionSheet
@@ -843,6 +861,11 @@ function Home() {
       </ActionSheet>
 
       <AccountDialogs vm={accountVm} />
+      <StatementImportSheet
+        vm={importVm}
+        accounts={home().accounts}
+        categories={home().categories}
+      />
     </div>
   );
 }

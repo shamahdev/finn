@@ -6,6 +6,7 @@ import { CategoryRepository } from '../../application/category/category-reposito
 import { DebtRepository } from '../../application/debt/debt-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
 import { SalaryRepository } from '../../application/salary/salary-repository';
+import { StatementRepository } from '../../application/statement/statement-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserDataRepository } from '../../application/user/user-data-repository';
@@ -71,6 +72,8 @@ export const makeInMemoryRepositories = () => {
   const subscriptions: Array<Subscription> = [];
   const salaries: Array<Salary> = [];
   const debts: Array<DebtWithInstallments> = [];
+  const statementRows: Array<{ accountId: AccountId; key: string; transactionId: TransactionId }> =
+    [];
   let nextId = 1;
 
   const reads = emptyReads();
@@ -269,6 +272,31 @@ export const makeInMemoryRepositories = () => {
               transactions[index] = { ...t, categoryId: to };
             }
           });
+        }),
+    }),
+    Layer.succeed(StatementRepository, {
+      importedRows: (accountId) =>
+        Effect.sync(
+          () =>
+            new Map(
+              statementRows.flatMap((row) =>
+                row.accountId === accountId && transactions.some((t) => t.id === row.transactionId)
+                  ? [[row.key, row.transactionId] as const]
+                  : [],
+              ),
+            ),
+        ),
+      save: ({ accountId, added, linked, startingBalance }) =>
+        Effect.sync(() => {
+          for (const { key, transaction } of added) {
+            const { id } = insertTransaction(transaction);
+            statementRows.push({ accountId, key, transactionId: id });
+          }
+          statementRows.push(...linked.map((row) => ({ ...row, accountId })));
+          const saved = accounts.find((a) => a.id === accountId);
+          if (saved) {
+            replace(accounts, { ...saved, startingBalance });
+          }
         }),
     }),
     Layer.succeed(SubscriptionRepository, {

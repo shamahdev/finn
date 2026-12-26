@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import type { Layer } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { listAccounts } from '../../application/account/manage-accounts';
+import { addAccount, listAccounts } from '../../application/account/manage-accounts';
 import {
   addCategory,
   listCategories,
@@ -15,6 +15,7 @@ import {
   editTransaction,
   recordTransaction,
 } from '../../application/transaction/manage-transactions';
+import { importStatement, reviewStatement } from '../../application/statement/import-statement';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { resetUserData } from '../../application/user/reset-user-data';
 import { setUpNewUser } from '../../application/user/set-up-new-user';
@@ -182,6 +183,50 @@ describe('Drizzle repositories on D1', () => {
     expect(view.branches.map((b) => b.parentBudget)).toMatchObject([
       { name: 'Eating out', categoryName: 'Food & Drinks', limit: 2_000_000 },
     ]);
+  });
+
+  it('imports a long Statement once, and forgets a row with its Transaction', async () => {
+    const userId = await signUp('importer');
+    const [cash] = await run(listAccounts(userId));
+    const bca = await run(
+      addAccount(userId, { look: { preset: 'bca' }, currency: 'IDR', startingBalance: 0 }),
+    );
+    const rows = Array.from({ length: 600 }, (_, index) => ({
+      key: `row-${index}`,
+      date: '2027-01-20',
+      amount: index % 2 === 0 ? -1000 : 2000,
+      description: `Row "${index}"`,
+    }));
+    const review = () => run(reviewStatement(userId, { accountId: bca.id, rows }));
+    const { rows: reviewed } = await review();
+    const input = {
+      accountId: bca.id,
+      rows: rows.map((row, index) => ({
+        ...row,
+        target:
+          index === 0
+            ? ({ kind: 'transfer', accountId: cash.id } as const)
+            : reviewed[index].target,
+      })),
+      linked: [],
+      matchBalance: { date: '2027-01-20', balance: 5_000_000 },
+    };
+
+    expect(await run(importStatement(userId, input))).toEqual({ recorded: 600 });
+    expect(await run(importStatement(userId, input))).toEqual({ recorded: 0 });
+
+    const accounts = await run(listAccounts(userId));
+    expect(accounts.map((a) => a.balance)).toEqual([1000, 5_000_000]);
+    const saved = await run(Effect.flatMap(TransactionRepository, (t) => t.listForAccount(bca.id)));
+    expect(saved).toHaveLength(600);
+    expect(saved.find((t) => t.note === 'Row "1"')).toMatchObject({
+      kind: 'income',
+      amount: 2000,
+      generated: false,
+    });
+
+    await run(deleteTransaction(userId, saved[0].id));
+    expect((await review()).rows.filter((row) => !row.imported)).toHaveLength(1);
   });
 
   it('clears one User and leaves another untouched', async () => {

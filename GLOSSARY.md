@@ -56,6 +56,14 @@ _Avoid_: Incoming
 **Transfer**:
 A **Transaction** that moves money from one **Account** to another **Account** that belongs to the same **User**. It changes neither income nor spending.
 
+**Statement**:
+A file of past movements that a **User** downloads from their bank or e-wallet and imports into one **Account**. Finn reads it in the browser and does not keep it.
+_Avoid_: Mutation, export
+
+**Statement row**:
+One movement listed in a **Statement**. Importing it records a **Transaction**, or links it to one the **User** already recorded. Finn remembers imported rows, so a later **Statement** that overlaps does not record them twice.
+_Avoid_: Mutation, line
+
 **Category**:
 A top-level label that groups **Expenses** or **Incomes**. Every **Category** is either an expense **Category** or an income **Category**, never both, and may contain **Subcategories** of the same kind.
 

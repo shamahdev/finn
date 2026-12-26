@@ -4,7 +4,7 @@ These features are out of v1. None of them have been grilled yet, so each needs 
 
 - Reports and charts beyond Period totals per Category
 - Attachments and receipts on Transactions
-- Importing bank statements
+- Importing Statements from banks and e-wallets other than BCA and Jago
 - Recurring Transfers
 - Notifications (due Installments, posted Subscriptions, Paydays)
 - Investment Accounts (Bibit, Ajaib, stocks)

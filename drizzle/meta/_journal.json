@@ -57,6 +57,13 @@
       "when": 1798282270624,
       "tag": "0007_generated_transactions",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798285364481,
+      "tag": "0008_statement_rows",
+      "breakpoints": true
     }
   ]
 }

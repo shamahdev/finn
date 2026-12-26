@@ -24,6 +24,7 @@ import { CategoryRepository } from '../../application/category/category-reposito
 import { DebtRepository } from '../../application/debt/debt-repository';
 import { ExchangeRateRepository } from '../../application/exchange-rate/exchange-rate-ports';
 import { SalaryRepository } from '../../application/salary/salary-repository';
+import { StatementRepository } from '../../application/statement/statement-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserDataRepository } from '../../application/user/user-data-repository';
@@ -53,6 +54,7 @@ import {
   exchangeRate,
   installment,
   salary,
+  statementRow,
   subscription,
   transaction,
   userSettings,
@@ -474,6 +476,59 @@ export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
   }),
 );
 
+// Selects rows from one JSON variable, in the order of the table's columns. A
+// Statement can hold hundreds of rows, and an insert of plain values fits five
+// Transactions under D1's variable limit.
+const selectJson = <T extends SQLiteTable>(
+  table: T,
+  rows: ReadonlyArray<Record<keyof T['$inferSelect'], string | number | boolean | null>>,
+) => {
+  const columns = Object.keys(getTableColumns(table)).map((name) => sql.raw(`value ->> '${name}'`));
+  return sql`select ${sql.join(columns, sql`, `)} from json_each(${JSON.stringify(rows)})`;
+};
+
+export const DrizzleStatementRepository = Layer.effect(StatementRepository)(
+  Effect.gen(function* () {
+    const db = yield* Database;
+    return {
+      importedRows: (accountId) =>
+        Effect.promise(() =>
+          db
+            .select({ key: statementRow.key, transactionId: statementRow.transactionId })
+            .from(statementRow)
+            .where(eq(statementRow.accountId, accountId)),
+        ).pipe(
+          Effect.map(
+            (rows) => new Map(rows.map((row) => [row.key, TransactionId.make(row.transactionId)])),
+          ),
+        ),
+      save: ({ accountId, added, linked, startingBalance }) => {
+        const now = Date.now();
+        const inserted = added.map(({ key, transaction: value }) => ({
+          key,
+          row: { ...toRow(value), id: crypto.randomUUID(), createdAt: now, updatedAt: now },
+        }));
+        const rows = [
+          ...inserted.map(({ key, row }) => ({ accountId, key, transactionId: row.id })),
+          ...linked.map((row) => ({ ...row, accountId })),
+        ];
+        return Effect.promise(() =>
+          db.batch([
+            db.insert(transaction).select(
+              selectJson(
+                transaction,
+                inserted.map(({ row }) => row),
+              ),
+            ),
+            db.insert(statementRow).select(selectJson(statementRow, rows)),
+            db.update(account).set({ startingBalance }).where(eq(account.id, accountId)),
+          ]),
+        ).pipe(Effect.asVoid);
+      },
+    };
+  }),
+);
+
 const toSubscription = (row: typeof subscription.$inferSelect): Subscription => ({
   id: SubscriptionId.make(row.id),
   userId: UserId.make(row.userId),
@@ -805,6 +860,7 @@ export const DrizzleRepositories = (db: typeof Database.Service) =>
     DrizzleAccountRepository,
     DrizzleExchangeRateRepository,
     DrizzleTransactionRepository,
+    DrizzleStatementRepository,
     DrizzleSubscriptionRepository,
     DrizzleSalaryRepository,
     DrizzleDebtRepository,

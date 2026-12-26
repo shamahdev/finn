@@ -8,6 +8,7 @@ import type { Category } from '../../domain/category/category';
 import { categoryDisplayName } from '../../domain/category/category-tree';
 import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
+import { statementImporterFor } from '../../domain/statement/statement-importers';
 import { AccountBadge } from '../components/account-badge';
 import { AccountCardSurface, accountBrandTheme } from '../components/account-card-theme';
 import {
@@ -26,6 +27,7 @@ import {
   PencilIcon,
   PlusIcon,
   SlidersHorizontalIcon,
+  UploadIcon,
   XIcon,
 } from '../components/icons';
 import { usePrivacy } from '../components/privacy-context';
@@ -90,6 +92,7 @@ export function AccountDetailSheet(props: {
   onRecordTransaction: (account: AccountView, kind: 'expense' | 'income' | 'transfer') => void;
   onAdjustBalance: (account: AccountView) => void;
   onEditAccount: (account: AccountView) => void;
+  onImportStatement: (account: AccountView) => void;
 }) {
   const privacy = usePrivacy();
   const [copied, setCopied] = createSignal(false);
@@ -277,7 +280,7 @@ export function AccountDetailSheet(props: {
                 </Show>
               </div>
 
-              <div class="grid grid-cols-4 gap-2">
+              <div class="grid auto-cols-fr grid-flow-col gap-2">
                 <button
                   type="button"
                   onClick={() => props.onRecordTransaction(account(), 'expense')}
@@ -308,6 +311,18 @@ export function AccountDetailSheet(props: {
                   </span>
                   <span class="text-xs font-medium text-(--ui-foreground)">Adjust</span>
                 </button>
+                <Show when={statementImporterFor(account())}>
+                  <button
+                    type="button"
+                    onClick={() => props.onImportStatement(account())}
+                    class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
+                  >
+                    <span class="flex size-11 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted)">
+                      <UploadIcon class="size-4.5" />
+                    </span>
+                    <span class="text-xs font-medium text-(--ui-foreground)">Import</span>
+                  </button>
+                </Show>
                 <button
                   type="button"
                   onClick={() => props.onEditAccount(account())}

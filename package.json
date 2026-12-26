@@ -38,6 +38,7 @@
     "better-auth": "1.7.29",
     "drizzle-orm": "0.45.4",
     "effect": "4.1.7",
+    "pdfjs-dist": "^6.5.438",
     "resend": "6.41.0",
     "solid-js": "^2.0.4",
     "tailwindcss": "^4.1.18",

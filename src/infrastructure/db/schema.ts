@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -361,6 +362,25 @@ export const transaction = sqliteTable(
   ],
 );
 
+// Which Transaction holds each imported Statement row (ADR 0009). A Transfer can
+// hold one row from each of its two Accounts.
+export const statementRow = sqliteTable(
+  'statement_row',
+  {
+    accountId: text()
+      .notNull()
+      .references(() => account.id, { onDelete: 'cascade' }),
+    key: text().notNull(),
+    transactionId: text()
+      .notNull()
+      .references(() => transaction.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.key] }),
+    index('statement_row_transaction_id_idx').on(table.transactionId),
+  ],
+);
+
 // A Debt is not an Account, and taking one on is not a Transaction (ADR 0001).
 // `lender` is { preset } or { name, icon, color }; `admin_fee` is a Fee.
 export const debt = sqliteTable(
@@ -429,6 +449,7 @@ export const schema = {
   account,
   exchangeRate,
   transaction,
+  statementRow,
   subscription,
   salary,
   debt,

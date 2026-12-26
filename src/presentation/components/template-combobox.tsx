@@ -16,7 +16,7 @@ import {
 import { For, Show, createMemo, createSignal, untrack } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
-import { CheckIcon, PlusIcon, SearchIcon } from './icons';
+import { BoltFilledIcon, CheckIcon, PlusIcon, SearchIcon } from './icons';
 
 type UiSlot = ParentProps['children'];
 
@@ -26,6 +26,8 @@ export type TemplateOption<T extends string = string> = {
   readonly keywords?: ReadonlyArray<string>;
   // A second line in the grid, such as an Account's label.
   readonly detail?: string;
+  // Puts a bolt beside the name. The text says what the bolt means.
+  readonly boltLabel?: string;
   readonly renderIcon?: () => UiSlot;
   readonly renderSmallIcon?: () => UiSlot;
 };
@@ -176,7 +178,20 @@ export function TemplateCombobox<T extends string>(props: {
                           </ComboboxItemIcon>
                         )}
                       </Show>
-                      <ComboboxItemText class="line-clamp-2 w-full text-xs font-medium break-words text-(--ui-foreground)" />
+                      <span class="flex w-full items-center justify-center gap-1">
+                        <ComboboxItemText class="line-clamp-2 min-w-0 flex-initial text-xs font-medium break-words text-(--ui-foreground)" />
+                        <Show when={item.boltLabel}>
+                          {(label) => (
+                            <span
+                              title={label()}
+                              class="flex shrink-0 text-(--ui-muted-foreground)"
+                            >
+                              <BoltFilledIcon class="size-3.5" />
+                              <span class="sr-only">{label()}</span>
+                            </span>
+                          )}
+                        </Show>
+                      </span>
                       <Show when={item.detail}>
                         <span class="w-full truncate text-[11px] text-(--ui-muted-foreground)">
                           {item.detail}

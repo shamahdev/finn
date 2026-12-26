@@ -31,6 +31,7 @@ import {
 } from '../../domain/account/account-presets';
 import type { AccountPresetId } from '../../domain/account/account-presets';
 import { formatMoney } from '../../domain/money/amounts';
+import { statementImporterFor } from '../../domain/statement/statement-importers';
 import { AccountBadge, AccountIconGlyph } from '../components/account-badge';
 import { AccountCardPreview, accountBrandTheme } from '../components/account-card-theme';
 import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
@@ -48,22 +49,46 @@ const presetGroupMeta = [
   { label: 'Cash', icon: 'cash', keywords: ['cash', 'tunai'] },
 ] as const;
 
+const canImport = (preset: AccountPresetId) =>
+  statementImporterFor({ preset, currency: 'IDR' }) !== null;
+
+// Presets whose history files Finn can read come first in their group.
+const presetsByImport = [
+  ...accountPresets.filter((preset) => canImport(preset.id)),
+  ...accountPresets.filter((preset) => !canImport(preset.id)),
+];
+
 const presetTemplateGroups: ReadonlyArray<TemplateGroup<AccountPresetId>> = presetGroupMeta.map(
   (group) => ({
     label: group.label,
-    items: accountPresets
-      .filter((preset) => preset.icon === group.icon)
-      .map((preset) => ({
-        value: preset.id,
-        label: preset.name,
-        keywords: group.keywords,
-        renderIcon: () => (
-          <AccountBadge size="md" preset={preset.id} icon={preset.icon} color={preset.color} />
-        ),
-        renderSmallIcon: () => (
-          <AccountBadge size="sm" preset={preset.id} icon={preset.icon} color={preset.color} />
-        ),
-      })),
+    items: presetsByImport.flatMap((preset) =>
+      preset.icon === group.icon
+        ? [
+            {
+              value: preset.id,
+              label: preset.name,
+              boltLabel: canImport(preset.id) ? 'Can import history' : undefined,
+              keywords: group.keywords,
+              renderIcon: () => (
+                <AccountBadge
+                  size="md"
+                  preset={preset.id}
+                  icon={preset.icon}
+                  color={preset.color}
+                />
+              ),
+              renderSmallIcon: () => (
+                <AccountBadge
+                  size="sm"
+                  preset={preset.id}
+                  icon={preset.icon}
+                  color={preset.color}
+                />
+              ),
+            },
+          ]
+        : [],
+    ),
   }),
 );
 
