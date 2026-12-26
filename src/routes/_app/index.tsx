@@ -56,6 +56,7 @@ import {
 } from '../../presentation/components/icons';
 import { usePrivacy } from '../../presentation/components/privacy-context';
 import { SectionCard } from '../../presentation/components/section-card';
+import { TransactionNote } from '../../presentation/components/transaction-note';
 import { EmptyState } from '../../presentation/components/ui-primitives';
 import { getHome } from '../../presentation/home/home.functions';
 
@@ -366,10 +367,11 @@ function Home() {
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center gap-1.5">
             <h1 id="hero-balance-heading" class="text-sm font-medium text-(--ui-muted-foreground)">
-              Total net worth
+              Total balance
             </h1>
-            <HelpTooltip label="About net worth">
-              Account balances minus remaining debt, with USD converted at the latest exchange rate.
+            <HelpTooltip label="About total balance">
+              Everything in your accounts, with USD converted at the latest exchange rate. Net worth
+              takes your remaining debt off it.
             </HelpTooltip>
             <Link
               to="/stats"
@@ -383,15 +385,15 @@ function Home() {
           <div class="flex items-center gap-2">
             <p class="money text-3xl tracking-tight sm:text-4xl">
               <Show
-                when={home().netWorth !== null}
+                when={home().totalBalance !== null}
                 fallback={<span class="text-(--ui-muted-foreground)">Unavailable</span>}
               >
                 <Show
                   when={!privacy.hideNumbers()}
-                  fallback={<span>{privacy.money(home().netWorth ?? 0, 'IDR')}</span>}
+                  fallback={<span>{privacy.money(home().totalBalance ?? 0, 'IDR')}</span>}
                 >
                   {(() => {
-                    const parts = splitMoneyParts(home().netWorth ?? 0, 'IDR');
+                    const parts = splitMoneyParts(home().totalBalance ?? 0, 'IDR');
                     return (
                       <>
                         <Show when={parts.prefix}>
@@ -420,25 +422,14 @@ function Home() {
             </Toggle>
           </div>
 
-          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-(--ui-muted-foreground)">
-            <Show when={home().netWorthHistory.delta !== null}>
-              {(() => {
-                const delta = home().netWorthHistory.delta ?? 0;
-                const pct = home().netWorthHistory.deltaPercent;
-                const positive = delta >= 0;
-                return (
-                  <span
-                    class={`money ${positive ? 'text-(--finn-positive)' : 'text-(--finn-danger)'}`}
-                  >
-                    {privacy.mask(
-                      `${positive ? '+' : ''}${formatMoney(delta, 'IDR')}${pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''}`,
-                    )}{' '}
-                    vs last period
-                  </span>
-                );
-              })()}
-            </Show>
-          </div>
+          <p class="text-sm text-(--ui-muted-foreground)">
+            Total net worth{' '}
+            <span class="money text-(--ui-foreground)">
+              {home().netWorth === null
+                ? 'Unavailable'
+                : privacy.money(home().netWorth ?? 0, 'IDR')}
+            </span>
+          </p>
         </div>
 
         <div
@@ -670,7 +661,7 @@ function Home() {
                         <span class="truncate text-sm font-semibold">{describeTx(tx)}</span>
                         <span class="truncate text-xs text-(--ui-muted-foreground)">
                           {tx.accountName} · {compactDate(tx.date)}
-                          {tx.note ? ` · ${tx.note}` : ''}
+                          <TransactionNote transaction={tx} />
                         </span>
                       </div>
                       <div class="money flex shrink-0 flex-col items-end">

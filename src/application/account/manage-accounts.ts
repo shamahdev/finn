@@ -16,6 +16,7 @@ import type {
 import type { Currency } from '../../domain/money/money';
 import type { UserId } from '../../domain/user/user';
 import { findSystemCategory } from '../category/manage-categories';
+import { mergeUnpaidParts } from '../debt/merge-unpaid-parts';
 import { TransactionRepository } from '../transaction/transaction-repository';
 import { AccountRepository } from './account-repository';
 
@@ -212,14 +213,17 @@ export const removeAccount = Effect.fn('removeAccount')(function* (
             amount: transaction.toAmount,
             categoryId: otherIncome.id,
             transferId: null,
+            generated: false,
           }
         : {
             ...transaction,
             kind: 'expense',
             categoryId: uncategorized.id,
             transferId: null,
+            generated: false,
           },
     );
   }
+  yield* mergeUnpaidParts(userId);
   yield* accounts.remove(account);
 });

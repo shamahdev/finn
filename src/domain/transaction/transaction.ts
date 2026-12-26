@@ -38,6 +38,9 @@ export const CategorizedTransaction = Schema.Struct({
   categoryId: CategoryId,
   transferId: Schema.NullOr(TransactionId),
   posting: Schema.optional(Schema.NullOr(Posting)),
+  // Whether Finn recorded it, rather than the User: a Subscription, a Salary, a
+  // Transfer fee, a Debt payment or a loan's disbursement.
+  generated: Schema.Boolean,
 });
 
 // Moves `amount` out of accountId and `toAmount` into toAccountId, each in

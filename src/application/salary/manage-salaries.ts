@@ -135,6 +135,7 @@ const postDue = Effect.fn('postDueSalary')(function* (salary: Salary, today: str
       amount,
       categoryId: category.id,
       transferId: null,
+      generated: true,
       posting: { source: 'salary', sourceId: salary.id, scheduledFor: payday.scheduledFor },
     });
     postedThrough = payday.scheduledFor;
@@ -232,6 +233,7 @@ export const paySalaryEarly = Effect.fn('paySalaryEarly')(function* (
     amount: received,
     categoryId: category.id,
     transferId: null,
+    generated: true,
     posting: { source: 'salary', sourceId: salary.id, scheduledFor: payday.scheduledFor },
   });
   if (!added) {

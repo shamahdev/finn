@@ -80,3 +80,89 @@ export const dayOfMonth = (date: IsoDate) => parts(date).day;
 // Until the User says otherwise, a Debt is due a month after it was taken on.
 export const defaultDueDate = (start: IsoDate) =>
   installmentDueDates(start, dayOfMonth(start), 1)[0] ?? start;
+
+type Payable = {
+  readonly dueDate: IsoDate;
+  readonly amount: number;
+  readonly paidBy: string | null;
+};
+
+type CardTerms = {
+  readonly minimumPercent: number | null;
+  readonly dueDay: number;
+};
+
+const sumOf = (items: ReadonlyArray<Payable>) => items.reduce((sum, i) => sum + i.amount, 0);
+
+// A Debt repaid once can be paid in parts; a monthly one is paid an Installment
+// at a time.
+export const takesPartPayments = (debt: { readonly tenor: number }) => debt.tenor === 1;
+
+// What is still needed by `dueDate` to meet the Minimum payment, or null when the
+// Debt has none. The percent applies to everything owed on that date, including
+// what has since been paid towards it.
+export const minimumDue = (
+  debt: {
+    readonly minimumPercent: number | null;
+    readonly installments: ReadonlyArray<Payable>;
+  },
+  dueDate: IsoDate,
+): number | null => {
+  if (debt.minimumPercent === null) {
+    return null;
+  }
+  const owed = debt.installments.filter((i) => i.dueDate >= dueDate);
+  const paid = owed.filter((i) => i.paidBy !== null && i.dueDate === dueDate);
+  const minimum = Math.ceil((sumOf(owed) * debt.minimumPercent) / 100) - sumOf(paid);
+  return Math.min(Math.max(minimum, 0), sumOf(owed.filter((i) => i.paidBy === null)));
+};
+
+// When the rest of a Debt repaid once is due: it stays on `dueDate` until the
+// Minimum payment for that date is met, then moves on a month.
+export const restDueDate = (
+  debt: CardTerms,
+  paid: ReadonlyArray<Payable>,
+  rest: number,
+  dueDate: IsoDate,
+): IsoDate => {
+  let due = dueDate;
+  while (
+    rest > 0 &&
+    minimumDue(
+      {
+        minimumPercent: debt.minimumPercent,
+        installments: [...paid, { dueDate: due, amount: rest, paidBy: null }],
+      },
+      due,
+    ) === 0
+  ) {
+    due = installmentDueDates(due, debt.dueDay, 1)[0] ?? due;
+  }
+  return due;
+};
+
+// What is left after paying `amount` towards an Installment, and when it is due.
+export const afterPayment = (
+  debt: CardTerms & {
+    readonly installments: ReadonlyArray<Payable & { readonly number: number }>;
+  },
+  installment: Payable & { readonly number: number },
+  amount: number,
+) => {
+  const rest = installment.amount - amount;
+  const paid = [
+    ...debt.installments.filter((i) => i.paidBy !== null),
+    { ...installment, amount, paidBy: 'this payment' },
+  ];
+  return { rest, dueDate: restDueDate(debt, paid, rest, installment.dueDate) };
+};
+
+// The amount an edit starts from: what is left on a Debt repaid once, or the
+// next monthly payment.
+export const installmentAmount = (debt: {
+  readonly tenor: number;
+  readonly installments: ReadonlyArray<Payable>;
+}) => {
+  const next = debt.installments.find((i) => i.paidBy === null);
+  return takesPartPayments(debt) ? (next?.amount ?? 0) : (next ?? debt.installments[0])?.amount;
+};

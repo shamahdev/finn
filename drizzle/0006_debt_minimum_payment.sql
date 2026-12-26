@@ -1,0 +1,1 @@
+ALTER TABLE `debt` ADD `minimum_percent` integer;

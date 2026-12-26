@@ -119,6 +119,7 @@ const postDue = Effect.fn('postDueSubscription')(function* (
       amount,
       categoryId: subscription.categoryId,
       transferId: null,
+      generated: true,
       posting: { source: 'subscription', sourceId: subscription.id, scheduledFor: due },
     });
     postedThrough = due;

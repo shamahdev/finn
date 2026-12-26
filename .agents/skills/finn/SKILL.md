@@ -111,11 +111,13 @@ Notes on Personal keys:
 - `add_salary` (`name`, `accountId`, `amount`, `frequency`, `start`, `currency?`, `end?`, `moveWeekendToFriday?`):
   - `amount` is take-home pay. `moveWeekendToFriday` defaults to `true`.
 - `pay_salary_early` (`salaryId`, `amount`): Records an Income dated today in place of this month's Payday, or of the next Payday when this month has none. `amount` can differ from the usual pay. A Salary can be paid once a month.
-- `add_debt` (`lenderPreset`, `amount`, plus `tenor` and `dueDay`, or `dueDate`, `label?`, `currency?`, `start?`, `disbursedToAccountId?`, `disbursedAmount?`):
+- `add_debt` (`lenderPreset`, `amount`, plus `tenor` and `dueDay`, or `dueDate` and `minimumPercent?`, `label?`, `currency?`, `start?`, `disbursedToAccountId?`, `disbursedAmount?`):
   - `lenderPreset`: `bca`, `mandiri`, `bri`, `bni`, `bsi`, `jago`, `seabank`, `blu`, `jenius`, `gopay`, `ovo`, `dana`, `shopeepay`, `linkaja`, `kredivo`, `akulaku`, `indodana`, `other`. Use `gopay` for GoPayLater and `shopeepay` for SPayLater.
   - `label` says what the Debt is for. With `other`, say who it is owed to as well.
   - `amount` is one Installment, with interest and fees included. `tenor` is 1 to 120 months; `dueDay` is 1 to 31. For a Debt repaid once, pass `dueDate` alone.
-- `pay_installment` (`installmentId`, `accountId`, `date?`): Marks an Installment paid by recording an Expense in `Debt Payment`.
+  - For a credit card, add `minimumPercent` (1 to 100), the least it asks for each month as a percent of what is owed.
+- `edit_debt` (`id`, `start`, and the fields of `add_debt` without the disbursement): Replaces the terms of a Debt, so pass every field. Paid Installments stay. For a Debt repaid once, `amount` is what is left to pay: enter a credit card's next statement by passing its new total and `dueDate`.
+- `pay_installment` (`installmentId`, `accountId`, `date?`, `amount?`): Marks an Installment paid by recording an Expense in `Debt Payment`. A Debt repaid once takes less than the full `amount`: the rest stays on its due date until the Minimum payment is met, then moves to the next month.
 - `delete_debt` (`id`): Permanently deletes a Debt and its Installments. Payments and the disbursement stay as Transactions. Confirm with the User first.
 - `reset_data` (`confirmation?`): Permanently deletes everything the User recorded and restores default preferences. Sign-in details and Personal keys stay.
   - Call it without `confirmation` first. It deletes nothing and returns `willDelete` counts and a `confirmation` phrase.

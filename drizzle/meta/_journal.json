@@ -43,6 +43,20 @@
       "when": 1798114423393,
       "tag": "0005_named_budgets_and_debt_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798281702953,
+      "tag": "0006_debt_minimum_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798282270624,
+      "tag": "0007_generated_transactions",
+      "breakpoints": true
     }
   ]
 }

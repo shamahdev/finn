@@ -13,7 +13,12 @@ import { lenderPresets, lenderProducts, otherLenderId } from '../../domain/debt/
 import type { LenderKind } from '../../domain/debt/debt-terms';
 import { LenderBadge } from '../components/account-badge';
 import { AccountPicker } from '../components/account-picker';
-import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
+import {
+  ActionSheet,
+  ActionSheetClose,
+  ActionSheetDescription,
+  ActionSheetTitle,
+} from '../components/action-sheet';
 import { DateField } from '../components/date-field';
 import { FormMessage } from '../components/form-message';
 import { FieldLabelWithHelp } from '../components/help-tooltip';
@@ -44,13 +49,15 @@ const lenderGroups = [
 
 export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }) {
   const isMonthly = () => props.vm.repaymentKind() === 'monthly';
+  const amountLabel = () =>
+    isMonthly() ? 'Monthly payment' : props.vm.hasPayments() ? 'Left to pay' : 'Amount to repay';
 
   return (
     <ActionSheet
-      open={props.vm.adding()}
+      open={props.vm.sheetOpen()}
       onOpenChange={(open) => {
         if (!open) {
-          props.vm.closeAdd();
+          props.vm.closeSheet();
         }
       }}
     >
@@ -61,7 +68,12 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
           void props.vm.save(event.currentTarget);
         }}
       >
-        <ActionSheetTitle>Add debt</ActionSheetTitle>
+        <ActionSheetTitle>{props.vm.edited() ? 'Edit debt' : 'Add debt'}</ActionSheetTitle>
+        <Show when={props.vm.hasPayments()}>
+          <ActionSheetDescription>
+            Payments already recorded stay as they are. Changes apply to what is left.
+          </ActionSheetDescription>
+        </Show>
 
         <Field name="lender">
           <FieldLabelWithHelp
@@ -84,6 +96,7 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
           <FieldLabel>Label (optional)</FieldLabel>
           <Input
             maxlength={80}
+            defaultValue={props.vm.edited()?.label ?? ''}
             placeholder={
               props.vm.lenderId() === otherLenderId ? 'e.g. Bike, from Mum' : 'e.g. New phone'
             }
@@ -102,6 +115,7 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
         <div class="flex flex-col gap-3 rounded-2xl bg-(--ui-background) p-4">
           <SegmentedControl
             aria-label="Repayment"
+            disabled={props.vm.hasPayments()}
             value={props.vm.repaymentKind()}
             onValueChange={(next) => next && props.vm.setRepaymentKind(next)}
           >
@@ -111,28 +125,49 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
           </SegmentedControl>
           <CurrencyMoneyInput
             name="amount"
-            label={isMonthly() ? 'Monthly payment' : 'Amount to repay'}
+            label={amountLabel()}
             help={
               isMonthly()
                 ? 'What you pay each month, including any interest or fees.'
-                : 'The final amount you pay, including any interest or fees.'
+                : 'Everything you owe, including any interest or fees. For a credit card, use the statement total.'
             }
             required
             min={0}
             currency={props.vm.currency()}
+            currencyDisabled={props.vm.hasPayments()}
+            defaultMinorUnits={props.vm.initialAmount()}
             onCurrencyChange={props.vm.setCurrency}
             onMinorUnitsChange={props.vm.setAmount}
           />
           <Show
             when={isMonthly()}
             fallback={
-              <DateField
-                name="dueDate"
-                label="Due date"
-                required
-                value={props.vm.dueDate()}
-                onValueChange={props.vm.setDueDate}
-              />
+              <div class="grid gap-3 sm:grid-cols-2">
+                <DateField
+                  name="dueDate"
+                  label="Due date"
+                  required
+                  value={props.vm.dueDate()}
+                  onValueChange={props.vm.setDueDate}
+                />
+                <Field>
+                  <FieldLabelWithHelp
+                    label="Minimum payment % (optional)"
+                    help="For a credit card. The least you must pay by the due date, as a percent of the total. Your statement shows it. Once you pay it, the rest moves to the next month."
+                  />
+                  <NumberInput
+                    name="minimumPercent"
+                    min={1}
+                    max={100}
+                    value={props.vm.minimumPercent()}
+                    onValueChange={props.vm.setMinimumPercent}
+                  >
+                    <NumberInputGroup class="w-full">
+                      <NumberInputControl placeholder="e.g. 5" class="w-full bg-(--ui-surface)" />
+                    </NumberInputGroup>
+                  </NumberInput>
+                </Field>
+              </div>
             }
           >
             <div class="grid grid-cols-2 gap-3">
@@ -141,7 +176,7 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
                 <NumberInput
                   name="tenor"
                   required
-                  min={1}
+                  min={Math.max(1, props.vm.lastPaidNumber())}
                   max={120}
                   value={props.vm.tenor()}
                   onValueChange={props.vm.setTenor}
@@ -176,17 +211,19 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
           </p>
         </div>
 
-        <Field>
-          <FieldLabelWithHelp
-            label="Cash received in (optional)"
-            help="Only for a loan paid out in cash. Choose the Account it arrived in, and Finn records it as an Income. Leave it empty for purchases."
-          />
-          <AccountPicker
-            accounts={props.vm.usableAccounts()}
-            value={props.vm.disbursedTo()}
-            onValueChange={props.vm.setDisbursedTo}
-          />
-        </Field>
+        <Show when={props.vm.edited() === null}>
+          <Field>
+            <FieldLabelWithHelp
+              label="Cash received in (optional)"
+              help="Only for a loan paid out in cash. Choose the Account it arrived in, and Finn records it as an Income. Leave it empty for purchases."
+            />
+            <AccountPicker
+              accounts={props.vm.usableAccounts()}
+              value={props.vm.disbursedTo()}
+              onValueChange={props.vm.setDisbursedTo}
+            />
+          </Field>
+        </Show>
         <Show when={props.vm.disbursedTo() !== null}>
           <Field>
             <FieldLabel>Amount received</FieldLabel>

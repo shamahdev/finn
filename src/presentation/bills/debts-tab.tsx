@@ -11,11 +11,16 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/solid
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@ui-sdk/solid/menu';
 import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack } from '@ui-sdk/solid/progress';
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from '@ui-sdk/solid/segmented-control';
 import { For, Show, createMemo } from 'solid-js';
 import type { Accessor } from 'solid-js';
 
 import { defaultAccountForKind } from '../../domain/account/account';
-import { debtTitle } from '../../domain/debt/debt-terms';
+import { debtTitle, minimumDue, takesPartPayments } from '../../domain/debt/debt-terms';
 import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { LenderBadge } from '../components/account-badge';
@@ -32,9 +37,11 @@ import {
   ChevronDownIcon,
   HandCoinsIcon,
   MoreHorizontalIcon,
+  PencilIcon,
   PlusIcon,
   TrashIcon,
 } from '../components/icons';
+import { MoneyInput } from '../components/money-input';
 import { usePrivacy } from '../components/privacy-context';
 import { EmptyState, StatusPill } from '../components/ui-primitives';
 import type { DebtView, DebtsPageData, createDebtsViewModel } from '../debts/debts.view-model';
@@ -58,6 +65,14 @@ const totalText = (items: ReadonlyArray<{ amount: number; currency: Currency }>)
     : [...totals.entries()].map(([currency, amount]) => formatMoney(amount, currency)).join(' + ');
 };
 
+// A Debt repaid once: when the rest is due, and the least to pay by then.
+const nextPart = (debt: DebtView) => {
+  const next = takesPartPayments(debt)
+    ? debt.installments.find((i) => i.paidBy === null)
+    : undefined;
+  return next && { dueDate: next.dueDate, minimum: minimumDue(debt, next.dueDate) };
+};
+
 const paidCount = (debt: DebtView) => debt.installments.filter((i) => i.paidBy !== null).length;
 
 export function DebtsTab(props: {
@@ -79,7 +94,7 @@ export function DebtsTab(props: {
   });
 
   const dialogOpen = () =>
-    props.vm.adding() || props.vm.paying() !== null || props.vm.deleting() !== null;
+    props.vm.sheetOpen() || props.vm.paying() !== null || props.vm.deleting() !== null;
 
   return (
     <div class="flex flex-col gap-6">
@@ -130,104 +145,127 @@ export function DebtsTab(props: {
           <h2 id="debts-heading" class="text-base font-semibold">
             All debts
           </h2>
-          <For each={view().debts} keyed={(debt) => debt.id}>
-            {(debt) => (
-              <article class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
-                <div class="flex items-center gap-3">
-                  <LenderBadge lender={debt().lender} />
-                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <h3 class="truncate text-sm font-semibold">{debt().label ?? debt().name}</h3>
-                      <Show when={debt().overdue > 0}>
-                        <StatusPill tone="danger">{debt().overdue} overdue</StatusPill>
-                      </Show>
-                      <Show when={debt().remaining === 0}>
-                        <StatusPill tone="positive">Paid off</StatusPill>
+          <div class="grid items-start gap-3 md:grid-cols-2">
+            <For each={view().debts} keyed={(debt) => debt.id}>
+              {(debt) => (
+                <article class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+                  <div class="flex items-center gap-3">
+                    <LenderBadge lender={debt().lender} />
+                    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="truncate text-sm font-semibold">
+                          {debt().label ?? debt().name}
+                        </h3>
+                        <Show when={debt().overdue > 0}>
+                          <StatusPill tone="danger">{debt().overdue} overdue</StatusPill>
+                        </Show>
+                        <Show when={debt().remaining === 0}>
+                          <StatusPill tone="positive">Paid off</StatusPill>
+                        </Show>
+                      </div>
+                      <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
+                        {debt().label === null ? '' : `${debt().name} · `}
+                        <span class="money">
+                          {privacy.money(debt().remaining, debt().currency)}
+                        </span>{' '}
+                        left of{' '}
+                        <span class="money">{privacy.money(debt().total, debt().currency)}</span>
+                      </span>
+                      <Show when={nextPart(debt())}>
+                        {(next) => (
+                          <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
+                            Due {shortDate(next().dueDate)}
+                            <Show when={next().minimum !== null}>
+                              , minimum{' '}
+                              <span class="money">
+                                {privacy.money(next().minimum ?? 0, debt().currency)}
+                              </span>
+                            </Show>
+                          </span>
+                        )}
                       </Show>
                     </div>
-                    <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
-                      {debt().label === null ? '' : `${debt().name} · `}
-                      <span class="money">
-                        {privacy.money(debt().remaining, debt().currency)}
-                      </span>{' '}
-                      left of{' '}
-                      <span class="money">{privacy.money(debt().total, debt().currency)}</span>
-                    </span>
-                  </div>
-                  <Menu>
-                    <MenuTrigger
-                      aria-label={`Actions for ${debtTitle(debt())}`}
-                      disabled={props.vm.pending()}
-                      class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                    >
-                      <MoreHorizontalIcon class="size-4" />
-                    </MenuTrigger>
-                    <MenuContent align="end">
-                      <MenuItem
-                        class="text-(--finn-danger)"
-                        onSelect={() => props.vm.openDelete(debt())}
+                    <Menu>
+                      <MenuTrigger
+                        aria-label={`Actions for ${debtTitle(debt())}`}
+                        disabled={props.vm.pending()}
+                        class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                       >
-                        <MenuItemIcon>
-                          <TrashIcon />
-                        </MenuItemIcon>
-                        Delete
-                      </MenuItem>
-                    </MenuContent>
-                  </Menu>
-                </div>
+                        <MoreHorizontalIcon class="size-4" />
+                      </MenuTrigger>
+                      <MenuContent align="end">
+                        <MenuItem onSelect={() => props.vm.openEdit(debt())}>
+                          <MenuItemIcon>
+                            <PencilIcon />
+                          </MenuItemIcon>
+                          Edit
+                        </MenuItem>
+                        <MenuItem
+                          class="text-(--finn-danger)"
+                          onSelect={() => props.vm.openDelete(debt())}
+                        >
+                          <MenuItemIcon>
+                            <TrashIcon />
+                          </MenuItemIcon>
+                          Delete
+                        </MenuItem>
+                      </MenuContent>
+                    </Menu>
+                  </div>
 
-                <Progress value={paidCount(debt())} min={0} max={debt().installments.length || 1}>
-                  <ProgressLabel class="sr-only">
-                    Installments paid on {debtTitle(debt())}
-                  </ProgressLabel>
-                  <ProgressTrack>
-                    <ProgressIndicator />
-                  </ProgressTrack>
-                </Progress>
+                  <Progress value={debt().total - debt().remaining} min={0} max={debt().total || 1}>
+                    <ProgressLabel class="sr-only">
+                      Amount paid on {debtTitle(debt())}
+                    </ProgressLabel>
+                    <ProgressTrack>
+                      <ProgressIndicator />
+                    </ProgressTrack>
+                  </Progress>
 
-                <Collapsible defaultOpen={debt().installments.length <= 6}>
-                  <CollapsibleTrigger class="group flex w-full items-center justify-between gap-2 text-sm font-medium text-(--ui-muted-foreground) hover:text-(--ui-foreground)">
-                    Installments ({paidCount(debt())} of {debt().installments.length} paid)
-                    <ChevronDownIcon class="size-4 shrink-0 transition-transform group-data-open:rotate-180" />
-                  </CollapsibleTrigger>
-                  <CollapsiblePanel>
-                    <ul class="flex flex-col divide-y divide-(--ui-border) text-sm text-(--ui-foreground)">
-                      <For each={debt().installments} keyed={(installment) => installment.id}>
-                        {(installment) => (
-                          <li class="flex min-h-12 items-center gap-3 py-2">
-                            <span class="w-7 shrink-0 text-xs font-medium text-(--ui-muted-foreground) tabular-nums">
-                              #{installment().number}
-                            </span>
-                            <span class="min-w-0 flex-1">{shortDate(installment().dueDate)}</span>
-                            <span class="money shrink-0">
-                              {privacy.money(installment().amount, debt().currency)}
-                            </span>
-                            <Show
-                              when={installment().paidBy === null}
-                              fallback={
-                                <StatusPill tone="positive" class="w-16 justify-center">
-                                  Paid
-                                </StatusPill>
-                              }
-                            >
-                              <Button
-                                aria-label={`Pay ${debtTitle(debt())} installment ${installment().number}`}
-                                class="h-8 w-16 shrink-0 rounded-full px-0 text-xs"
-                                disabled={props.vm.pending()}
-                                onClick={() => props.vm.openPay(debt(), installment())}
+                  <Collapsible>
+                    <CollapsibleTrigger class="group flex w-full items-center justify-between gap-2 text-sm font-medium text-(--ui-muted-foreground) hover:text-(--ui-foreground)">
+                      Installments ({paidCount(debt())} of {debt().installments.length} paid)
+                      <ChevronDownIcon class="size-4 shrink-0 transition-transform group-data-open:rotate-180" />
+                    </CollapsibleTrigger>
+                    <CollapsiblePanel>
+                      <ul class="flex flex-col divide-y divide-(--ui-border) text-sm text-(--ui-foreground)">
+                        <For each={debt().installments} keyed={(installment) => installment.id}>
+                          {(installment) => (
+                            <li class="flex min-h-12 items-center gap-3 py-2">
+                              <span class="w-7 shrink-0 text-xs font-medium text-(--ui-muted-foreground) tabular-nums">
+                                #{installment().number}
+                              </span>
+                              <span class="min-w-0 flex-1">{shortDate(installment().dueDate)}</span>
+                              <span class="money shrink-0">
+                                {privacy.money(installment().amount, debt().currency)}
+                              </span>
+                              <Show
+                                when={installment().paidBy === null}
+                                fallback={
+                                  <StatusPill tone="positive" class="w-16 justify-center">
+                                    Paid
+                                  </StatusPill>
+                                }
                               >
-                                Pay
-                              </Button>
-                            </Show>
-                          </li>
-                        )}
-                      </For>
-                    </ul>
-                  </CollapsiblePanel>
-                </Collapsible>
-              </article>
-            )}
-          </For>
+                                <Button
+                                  aria-label={`Pay ${debtTitle(debt())} installment ${installment().number}`}
+                                  class="h-8 w-16 shrink-0 rounded-full px-0 text-xs"
+                                  disabled={props.vm.pending()}
+                                  onClick={() => props.vm.openPay(debt(), installment())}
+                                >
+                                  Pay
+                                </Button>
+                              </Show>
+                            </li>
+                          )}
+                        </For>
+                      </ul>
+                    </CollapsiblePanel>
+                  </Collapsible>
+                </article>
+              )}
+            </For>
+          </div>
         </section>
 
         <Show when={view().groups.length > 0}>
@@ -241,7 +279,24 @@ export function DebtsTab(props: {
                   <div class="flex flex-col gap-2 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
                     <div class="flex items-baseline justify-between gap-2">
                       <h3 class="text-sm font-semibold">{group.label}</h3>
-                      <span class="money text-sm">{privacy.mask(totalText(group.items))}</span>
+                      <div class="flex flex-col items-end">
+                        <span class="money text-sm">{privacy.mask(totalText(group.items))}</span>
+                        <Show when={group.items.some((item) => item.minimum < item.amount)}>
+                          <span class="text-xs text-(--ui-muted-foreground)">
+                            at least{' '}
+                            <span class="money">
+                              {privacy.mask(
+                                totalText(
+                                  group.items.map((item) => ({
+                                    amount: item.minimum,
+                                    currency: item.currency,
+                                  })),
+                                ),
+                              )}
+                            </span>
+                          </span>
+                        </Show>
+                      </div>
                     </div>
                     <ul class="flex flex-col gap-1.5 text-sm">
                       <For each={group.items}>
@@ -256,8 +311,36 @@ export function DebtsTab(props: {
                                 <StatusPill tone="danger">Overdue</StatusPill>
                               </Show>
                             </span>
-                            <span class="money shrink-0">
-                              {privacy.money(item.amount, item.currency)}
+                            <span class="flex shrink-0 items-center gap-3">
+                              <span class="flex flex-col items-end">
+                                <span class="money">
+                                  {privacy.money(item.amount, item.currency)}
+                                </span>
+                                <Show when={item.minimum < item.amount}>
+                                  <span class="text-xs text-(--ui-muted-foreground)">
+                                    min{' '}
+                                    <span class="money">
+                                      {privacy.money(item.minimum, item.currency)}
+                                    </span>
+                                  </span>
+                                </Show>
+                              </span>
+                              <Button
+                                aria-label={`Pay ${item.debtName}, due ${shortDate(item.dueDate)}`}
+                                class="h-8 w-16 shrink-0 rounded-full px-0 text-xs"
+                                disabled={props.vm.pending()}
+                                onClick={() => {
+                                  const debt = view().debts.find((d) => d.id === item.debtId);
+                                  const installment = debt?.installments.find(
+                                    (i) => i.id === item.id,
+                                  );
+                                  if (debt && installment) {
+                                    props.vm.openPay(debt, installment);
+                                  }
+                                }}
+                              >
+                                Pay
+                              </Button>
                             </span>
                           </li>
                         )}
@@ -295,12 +378,51 @@ export function DebtsTab(props: {
                 {current.debt.tenor > 1 ? ` installment ${current.installment.number}` : ''}
               </ActionSheetTitle>
               <ActionSheetDescription>
-                Records{' '}
                 <span class="money">
                   {privacy.money(current.installment.amount, current.debt.currency)}
                 </span>{' '}
-                as an Expense in Debt Payment. Deleting that Expense marks the Installment unpaid.
+                due {shortDate(current.installment.dueDate)}. Finn records the payment as an Expense
+                in Debt Payment. Deleting that Expense undoes it.
               </ActionSheetDescription>
+              <Show when={takesPartPayments(current.debt)}>
+                <div class="flex flex-col gap-3 rounded-2xl bg-(--ui-background) p-4">
+                  <SegmentedControl
+                    aria-label="How much to pay"
+                    value={props.vm.payPart()}
+                    onValueChange={(next) => next && props.vm.setPayPart(next)}
+                  >
+                    <SegmentedControlIndicator />
+                    <SegmentedControlItem value="full">Full</SegmentedControlItem>
+                    <Show when={props.vm.payMinimum() !== null}>
+                      <SegmentedControlItem value="minimum">Minimum</SegmentedControlItem>
+                    </Show>
+                    <SegmentedControlItem value="other">Other amount</SegmentedControlItem>
+                  </SegmentedControl>
+                  <Show when={props.vm.payPart() === 'minimum'}>
+                    <p class="money m-0 text-lg">
+                      {privacy.money(props.vm.payMinimum() ?? 0, current.debt.currency)}
+                    </p>
+                  </Show>
+                  <Show when={props.vm.payPart() === 'other'}>
+                    <Field>
+                      <FieldLabel>Amount to pay</FieldLabel>
+                      <MoneyInput
+                        name="amount"
+                        required
+                        min={0}
+                        currency={current.debt.currency}
+                        onMinorUnitsChange={props.vm.setOtherAmount}
+                      />
+                      <FieldError match="valueMissing">Enter an amount.</FieldError>
+                    </Field>
+                  </Show>
+                  <p class="m-0 text-xs text-(--ui-muted-foreground)" aria-live="polite">
+                    {props.vm.paySummary() === null
+                      ? 'You can pay less than the full amount.'
+                      : privacy.mask(props.vm.paySummary() ?? '')}
+                  </p>
+                </div>
+              </Show>
               <Field>
                 <FieldLabel>Pay from</FieldLabel>
                 <AccountPicker

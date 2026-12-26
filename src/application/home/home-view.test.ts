@@ -86,6 +86,7 @@ describe('Home', () => {
       expect(home.accounts.map((a) => a.balance)).toEqual(
         (yield* listAccounts(userId)).map((a) => a.balance),
       );
+      expect(home.totalBalance).toBe(5_000_000 - 75_000);
       expect(home.netWorth).toBe(yield* netWorth(userId));
       expect(home.netWorth).toBe(5_000_000 - 75_000 - 1_200_000);
       expect(home.calendar.monthKey).toBe('2026-11');

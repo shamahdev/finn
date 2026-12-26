@@ -13,6 +13,7 @@ import {
   addDebt,
   debtsView,
   deleteDebt,
+  editDebt,
   netWorth,
   payInstallment,
 } from '../../application/debt/manage-debts';
@@ -30,7 +31,7 @@ import {
   isAccountPresetId,
 } from '../../domain/account/account-presets';
 import { CategoryId } from '../../domain/category/category';
-import { DebtId, InstallmentId, InvalidDebt } from '../../domain/debt/debt';
+import { DebtId, DebtNotFound, InstallmentId, InvalidDebt } from '../../domain/debt/debt';
 import { lenderPresets } from '../../domain/debt/debt-terms';
 import { SalaryNotFound } from '../../domain/salary/salary';
 import { currencies, toMinorUnits } from '../../domain/money/amounts';
@@ -53,6 +54,36 @@ type Caller = {
   identity: { userId: UserId; access: Access } | { error: string };
 };
 type ToolResult = { content: Array<{ type: 'text'; text: string }>; isError?: boolean };
+
+const repaymentOf = (input: {
+  readonly tenor?: number | undefined;
+  readonly dueDay?: number | undefined;
+  readonly dueDate?: string | undefined;
+  readonly minimumPercent?: number | undefined;
+}) => {
+  const { tenor, dueDay, dueDate, minimumPercent } = input;
+  if (dueDate !== undefined && tenor === undefined && dueDay === undefined) {
+    return Effect.succeed({
+      kind: 'one-time',
+      dueDate,
+      minimumPercent: minimumPercent ?? null,
+    } as const);
+  }
+  if (
+    dueDate === undefined &&
+    minimumPercent === undefined &&
+    tenor !== undefined &&
+    dueDay !== undefined
+  ) {
+    return Effect.succeed({ kind: 'monthly', tenor, dueDay } as const);
+  }
+  return Effect.fail(
+    new InvalidDebt({
+      reason:
+        'Pass either tenor and dueDay, or dueDate alone. minimumPercent only goes with dueDate.',
+    }),
+  );
+};
 
 const text = (value: unknown): ToolResult => ({
   content: [
@@ -597,21 +628,34 @@ const createFinnMcpServer = (caller: Caller) => {
     (userId) => debtsView(userId, today()),
   );
 
+  const debtTerms = {
+    lenderPreset: z.string(),
+    label: z.string().max(80).optional().describe('What the Debt is for, such as "New phone".'),
+    currency: z.enum(currencies).default('IDR'),
+    tenor: z.number().int().min(1).max(120).optional().describe('Number of months.'),
+    dueDay: z.number().int().min(1).max(31).optional(),
+    dueDate: z.string().optional().describe('Due date of a Debt repaid once.'),
+    minimumPercent: z
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe(
+        "A credit card's Minimum payment, as a percent of what is owed. Only with dueDate. Once it is paid, the rest moves to the next month.",
+      ),
+  };
+
   authed(
     'add_debt',
     `Adds a Debt. Lender presets: ${lenderPresets.map((p) => p.id).join(', ')}. Use gopay for GoPayLater and shopeepay for SPayLater. Use other for anyone else and say who in label. For monthly Installments pass tenor and dueDay; for a Debt repaid once pass dueDate instead. ${amountNote} ${timeZoneNote}`,
     'write',
     {
-      lenderPreset: z.string(),
-      label: z.string().max(80).optional().describe('What the Debt is for, such as "New phone".'),
-      currency: z.enum(currencies).default('IDR'),
+      ...debtTerms,
       amount: z
         .number()
         .positive()
         .describe('Amount of each Installment, with interest and fees included.'),
-      tenor: z.number().int().min(1).max(120).optional().describe('Number of months.'),
-      dueDay: z.number().int().min(1).max(31).optional(),
-      dueDate: z.string().optional().describe('Due date of a Debt repaid once.'),
       start: z.string().optional().describe('Date taken on; defaults to today.'),
       disbursedToAccountId: z.string().optional().describe('Account that received a cash loan.'),
       disbursedAmount: z
@@ -622,18 +666,7 @@ const createFinnMcpServer = (caller: Caller) => {
     },
     (userId, input) =>
       Effect.gen(function* () {
-        const { tenor, dueDay, dueDate } = input;
-        const repayment =
-          dueDate !== undefined && tenor === undefined && dueDay === undefined
-            ? ({ kind: 'one-time', dueDate } as const)
-            : dueDate === undefined && tenor !== undefined && dueDay !== undefined
-              ? ({ kind: 'monthly', tenor, dueDay } as const)
-              : null;
-        if (repayment === null) {
-          return yield* Effect.fail(
-            new InvalidDebt({ reason: 'Pass either tenor and dueDay, or dueDate alone.' }),
-          );
-        }
+        const repayment = yield* repaymentOf(input);
         return yield* addDebt(userId, {
           lender: { preset: input.lenderPreset },
           label: input.label ?? null,
@@ -647,7 +680,7 @@ const createFinnMcpServer = (caller: Caller) => {
               : {
                   accountId: AccountId.make(input.disbursedToAccountId),
                   amount: toMinorUnits(
-                    input.disbursedAmount ?? input.amount * (tenor ?? 1),
+                    input.disbursedAmount ?? input.amount * (input.tenor ?? 1),
                     input.currency,
                   ),
                 },
@@ -656,15 +689,64 @@ const createFinnMcpServer = (caller: Caller) => {
   );
 
   authed(
-    'pay_installment',
-    `Pays an Installment from an Account: records an Expense in Debt Payment. ${timeZoneNote}`,
+    'edit_debt',
+    `Replaces the terms of a Debt: pass every field, not only the changed ones. Paid Installments stay as they are. For a credit card's next statement, pass its new total as amount and its new dueDate. A Debt with payments cannot change its currency or switch between monthly and one time. ${amountNote} ${timeZoneNote}`,
     'write',
-    { installmentId: z.string(), accountId: z.string(), date: z.string().optional() },
+    {
+      id: z.string().min(1).describe('Debt ID from list_debts.'),
+      ...debtTerms,
+      amount: z
+        .number()
+        .min(0)
+        .describe(
+          'Amount of each unpaid Installment. For a Debt repaid once, what is left to pay; 0 closes one that already has payments.',
+        ),
+      start: z.string().describe('Date taken on.'),
+    },
     (userId, input) =>
-      payInstallment(userId, {
-        installmentId: InstallmentId.make(input.installmentId),
-        accountId: AccountId.make(input.accountId),
-        date: input.date ?? today(),
+      Effect.gen(function* () {
+        const repayment = yield* repaymentOf(input);
+        yield* editDebt(userId, DebtId.make(input.id), {
+          lender: { preset: input.lenderPreset },
+          label: input.label ?? null,
+          currency: input.currency,
+          amount: toMinorUnits(input.amount, input.currency),
+          start: input.start,
+          repayment,
+        });
+        return { updated: true };
+      }),
+  );
+
+  authed(
+    'pay_installment',
+    `Pays an Installment from an Account: records an Expense in Debt Payment. A Debt repaid once also takes less than the full amount: the rest stays on the due date until the Minimum payment is met, then moves to the next month. ${timeZoneNote}`,
+    'write',
+    {
+      installmentId: z.string(),
+      accountId: z.string(),
+      date: z.string().optional(),
+      amount: z
+        .number()
+        .positive()
+        .optional()
+        .describe("In the Debt's major currency units; defaults to the full Installment."),
+    },
+    (userId, input) =>
+      Effect.gen(function* () {
+        const installmentId = InstallmentId.make(input.installmentId);
+        const { debts } = yield* debtsView(userId, today());
+        const debt = debts.find((d) => d.installments.some((i) => i.id === installmentId));
+        if (!debt) {
+          return yield* Effect.fail(new DebtNotFound());
+        }
+        return yield* payInstallment(userId, {
+          installmentId,
+          accountId: AccountId.make(input.accountId),
+          date: input.date ?? today(),
+          amount:
+            input.amount === undefined ? undefined : toMinorUnits(input.amount, debt.currency),
+        });
       }),
   );
 

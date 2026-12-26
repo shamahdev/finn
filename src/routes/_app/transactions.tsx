@@ -51,6 +51,7 @@ import {
 } from '../../presentation/components/icons';
 import { usePrivacy } from '../../presentation/components/privacy-context';
 import { SpendingHeatmap } from '../../presentation/components/spending-heatmap';
+import { TransactionNote } from '../../presentation/components/transaction-note';
 import { EmptyState, PageHeader, StatusPill } from '../../presentation/components/ui-primitives';
 import { TransactionSheet } from '../../presentation/transactions/transaction-sheet';
 import { getTransactionsPage } from '../../presentation/transactions/transactions.functions';
@@ -569,7 +570,7 @@ function Transactions() {
                               </div>
                               <span class="truncate text-xs text-(--ui-muted-foreground)">
                                 {account()?.name ?? 'Deleted Account'}
-                                {transaction.note ? ` · ${transaction.note}` : ''}
+                                <TransactionNote transaction={transaction} />
                               </span>
                             </div>
 

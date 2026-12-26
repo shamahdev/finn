@@ -338,6 +338,8 @@ export const transaction = sqliteTable(
     subscriptionId: text().references(() => subscription.id, { onDelete: 'set null' }),
     salaryId: text().references(() => salary.id, { onDelete: 'set null' }),
     scheduledFor: text(),
+    // Whether Finn recorded it, such as a Subscription's Expense.
+    generated: integer({ mode: 'boolean' }).notNull().default(false),
     ...timestamps,
   },
   (table) => [
@@ -385,6 +387,7 @@ export const debt = sqliteTable(
     monthlyFee: integer().notNull(),
     tenor: integer().notNull(),
     dueDay: integer().notNull(),
+    minimumPercent: integer(),
     start: text().notNull(),
     disbursedTo: text().references(() => account.id, { onDelete: 'set null' }),
     ...timestamps,

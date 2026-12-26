@@ -25,6 +25,9 @@ export const Debt = Schema.Struct({
   currency: Currency,
   tenor: Schema.Int,
   dueDay: Schema.Int,
+  // The least a credit card asks for each month, as a percent of what is owed.
+  // Only a Debt repaid once has it.
+  minimumPercent: Schema.NullOr(Schema.Int),
   start: IsoDate,
   disbursedTo: Schema.NullOr(AccountId),
 });

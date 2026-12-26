@@ -2,8 +2,22 @@ import { Effect, Option } from 'effect';
 
 import type { AccountId } from '../../domain/account/account';
 import { DebtNotFound, InvalidDebt, isOverdue, remainingDebt } from '../../domain/debt/debt';
-import type { DebtId, DebtWithInstallments, InstallmentId } from '../../domain/debt/debt';
-import { debtTitle, installmentDueDates, lenderPreset } from '../../domain/debt/debt-terms';
+import type {
+  DebtId,
+  DebtWithInstallments,
+  InstallmentId,
+  NewInstallment,
+} from '../../domain/debt/debt';
+import {
+  afterPayment,
+  debtTitle,
+  installmentAmount,
+  installmentDueDates,
+  lenderPreset,
+  minimumDue,
+  restDueDate,
+  takesPartPayments,
+} from '../../domain/debt/debt-terms';
 import { groupByPayday } from '../../domain/debt/payday-groups';
 import { convertAmount } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
@@ -28,10 +42,18 @@ export type DebtInput = {
   readonly start: string;
   readonly repayment:
     | { readonly kind: 'monthly'; readonly tenor: number; readonly dueDay: number }
-    | { readonly kind: 'one-time'; readonly dueDate: string };
+    | {
+        readonly kind: 'one-time';
+        readonly dueDate: string;
+        // A credit card's Minimum payment, as a percent of what is owed.
+        readonly minimumPercent: number | null;
+      };
   // A cash loan: the Account it reached, and how much arrived there.
   readonly disbursement: { readonly accountId: AccountId; readonly amount: number } | null;
 };
+
+// The disbursement is already an Income, so an edit leaves it alone.
+export type DebtEdit = Omit<DebtInput, 'disbursement'>;
 
 const invalid = (reason: string) => Effect.fail(new InvalidDebt({ reason }));
 
@@ -58,14 +80,19 @@ const convertOn = Effect.fn('convertOn')(function* (
   return convertAmount(amount, from, to, rate.value);
 });
 
-const scheduleOf = Effect.fn('scheduleOf')(function* (input: DebtInput) {
+const scheduleOf = Effect.fn('scheduleOf')(function* (input: DebtEdit) {
   const { repayment, start } = input;
   if (repayment.kind === 'one-time') {
     if (repayment.dueDate < start) {
       return yield* invalid('The due date cannot be before the date the Debt was taken on.');
     }
+    const { minimumPercent } = repayment;
+    if (minimumPercent !== null && (minimumPercent < 1 || minimumPercent > 100)) {
+      return yield* invalid('Use a minimum payment from 1 to 100 percent.');
+    }
     return {
       tenor: 1,
+      minimumPercent,
       dueDay: Number(repayment.dueDate.slice(8)),
       dueDates: [repayment.dueDate],
     };
@@ -77,7 +104,12 @@ const scheduleOf = Effect.fn('scheduleOf')(function* (input: DebtInput) {
   if (dueDay < 1 || dueDay > 31) {
     return yield* invalid('Use a due day from 1 to 31.');
   }
-  return { tenor, dueDay, dueDates: installmentDueDates(start, dueDay, tenor) };
+  return {
+    tenor,
+    minimumPercent: null,
+    dueDay,
+    dueDates: installmentDueDates(start, dueDay, tenor),
+  };
 });
 
 // Creating a Debt is not a Transaction (ADR 0001). Only the optional
@@ -93,7 +125,7 @@ export const addDebt = Effect.fn('addDebt')(function* (userId: UserId, input: De
   if (input.amount <= 0) {
     return yield* invalid('Enter an amount above zero.');
   }
-  const { tenor, dueDay, dueDates } = yield* scheduleOf(input);
+  const { tenor, dueDay, minimumPercent, dueDates } = yield* scheduleOf(input);
   const { disbursement } = input;
   if (disbursement !== null && disbursement.amount <= 0) {
     return yield* invalid('Enter the amount you received.');
@@ -117,6 +149,7 @@ export const addDebt = Effect.fn('addDebt')(function* (userId: UserId, input: De
       currency: input.currency,
       tenor,
       dueDay,
+      minimumPercent,
       start: input.start,
       disbursedTo: account?.id ?? null,
     },
@@ -142,19 +175,102 @@ export const addDebt = Effect.fn('addDebt')(function* (userId: UserId, input: De
       amount: received,
       categoryId: category.id,
       transferId: null,
+      generated: true,
     });
   }
   return created;
 });
 
+// Paid Installments stay as recorded; the edit rebuilds the unpaid ones. For a
+// Debt repaid once, `amount` is what is left to pay, so a credit card's next
+// statement is entered here too.
+export const editDebt = Effect.fn('editDebt')(function* (
+  userId: UserId,
+  id: DebtId,
+  input: DebtEdit,
+) {
+  const debts = yield* DebtRepository;
+  const found = yield* debts.find(userId, id);
+  if (Option.isNone(found)) {
+    return yield* Effect.fail(new DebtNotFound());
+  }
+  const debt = found.value;
+  const lender = lenderPreset(input.lender.preset);
+  if (!lender) {
+    return yield* invalid('Choose a Lender.');
+  }
+  const paid = debt.installments.filter((i) => i.paidBy !== null);
+  const lastPaid = Math.max(0, ...paid.map((i) => i.number));
+  const oneTime = input.repayment.kind === 'one-time';
+  if (paid.length > 0 && input.currency !== debt.currency) {
+    return yield* invalid('A Debt with payments cannot change its currency.');
+  }
+  if (paid.length > 0 && oneTime !== takesPartPayments(debt)) {
+    return yield* invalid('A Debt with payments cannot switch between monthly and one time.');
+  }
+  if (input.amount < 0 || (input.amount === 0 && !(oneTime && paid.length > 0))) {
+    return yield* invalid('Enter an amount above zero.');
+  }
+  const { tenor, dueDay, minimumPercent, dueDates } = yield* scheduleOf(input);
+  if (!oneTime && tenor < lastPaid) {
+    return yield* invalid(`Installment ${lastPaid} is already paid, so use at least that many.`);
+  }
+
+  // Installments added before Finn asked for one amount can differ from each
+  // other. They keep their amounts unless the User changes it.
+  const amounts = new Map(debt.installments.map((i) => [i.number, i.amount]));
+  const sameAmount = input.amount === installmentAmount(debt);
+  const paidNumbers = new Set(paid.map((i) => i.number));
+  const unpaid: ReadonlyArray<NewInstallment> = oneTime
+    ? input.amount === 0
+      ? []
+      : [
+          {
+            number: lastPaid + 1,
+            dueDate: restDueDate(
+              { minimumPercent, dueDay },
+              paid,
+              input.amount,
+              dueDates[0] ?? input.start,
+            ),
+            amount: input.amount,
+            paidBy: null,
+          },
+        ]
+    : dueDates.flatMap((dueDate, index) => {
+        const number = index + 1;
+        const amount = (sameAmount ? amounts.get(number) : undefined) ?? input.amount;
+        return paidNumbers.has(number) ? [] : [{ number, dueDate, amount, paidBy: null }];
+      });
+
+  yield* debts.update(
+    {
+      ...debt,
+      lender: { preset: lender.id },
+      // A Debt from a Lender that Finn no longer lists keeps its old name.
+      name: lender.id === debt.lender.preset ? debt.name : lender.name,
+      label: input.label?.trim() || null,
+      currency: input.currency,
+      tenor,
+      dueDay,
+      minimumPercent,
+      start: input.start,
+    },
+    unpaid,
+  );
+});
+
 // Records the payment as an Expense in "Debt Payment". Deleting that Expense
-// marks the Installment unpaid again.
+// marks the Installment unpaid again. A payment below the full amount splits
+// the Installment of a Debt repaid once (ADR 0008).
 export const payInstallment = Effect.fn('payInstallment')(function* (
   userId: UserId,
   input: {
     readonly installmentId: InstallmentId;
     readonly accountId: AccountId;
     readonly date: string;
+    // In the Debt's currency. Pays the whole Installment when left out.
+    readonly amount?: number | undefined;
   },
 ) {
   const debts = yield* DebtRepository;
@@ -169,6 +285,16 @@ export const payInstallment = Effect.fn('payInstallment')(function* (
   if (installment.paidBy !== null) {
     return yield* invalid('That Installment is already paid.');
   }
+  const amount = input.amount ?? installment.amount;
+  if (amount <= 0) {
+    return yield* invalid('Enter an amount above zero.');
+  }
+  if (amount > installment.amount) {
+    return yield* invalid('That is more than what is left to pay.');
+  }
+  if (amount < installment.amount && !takesPartPayments(debt.value)) {
+    return yield* invalid('Pay a monthly Installment in full.');
+  }
   const account = yield* findOwnedAccount(userId, input.accountId);
   yield* usable(account);
   const category = yield* findSystemCategory(userId, 'Debt Payment', 'expense');
@@ -181,11 +307,26 @@ export const payInstallment = Effect.fn('payInstallment')(function* (
         ? `${debtTitle(debt.value)} repayment`
         : `${debtTitle(debt.value)} installment ${installment.number} of ${debt.value.tenor}`,
     accountId: account.id,
-    amount: yield* convertOn(installment.amount, debt.value.currency, account.currency, input.date),
+    amount: yield* convertOn(amount, debt.value.currency, account.currency, input.date),
     categoryId: category.id,
     transferId: null,
+    generated: true,
   });
-  yield* debts.markPaid(installment.id, payment.id);
+  if (amount === installment.amount) {
+    yield* debts.markPaid(installment.id, payment.id);
+    return;
+  }
+  const { rest, dueDate } = afterPayment(debt.value, installment, amount);
+  const { number } = installment;
+  yield* debts.update(debt.value, [
+    { number, dueDate: installment.dueDate, amount, paidBy: payment.id },
+    {
+      number: Math.max(...debt.value.installments.map((i) => i.number)) + 1,
+      dueDate,
+      amount: rest,
+      paidBy: null,
+    },
+  ]);
 });
 
 // Payment Expenses stay, like any other Expense.
@@ -257,6 +398,8 @@ export const debtsView = Effect.fn('debtsView')(function* (userId: UserId, today
         debtName: debtTitle(debt),
         currency: debt.currency,
         overdue: isOverdue(i, today),
+        // What has to be paid by the due date: less than `amount` on a credit card.
+        minimum: minimumDue(debt, i.dueDate) ?? i.amount,
       })),
   );
   const dueDates = unpaid.map((i) => i.dueDate).sort();

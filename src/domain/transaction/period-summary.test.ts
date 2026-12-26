@@ -22,6 +22,7 @@ const expense = (id: string, accountId: AccountId, amount: number, date: string)
   date,
   note: '',
   transferId: null,
+  generated: false,
 });
 
 const income = (id: string, accountId: AccountId, amount: number, date: string): Transaction => ({
@@ -34,6 +35,7 @@ const income = (id: string, accountId: AccountId, amount: number, date: string):
   date,
   note: '',
   transferId: null,
+  generated: false,
 });
 
 const currencyOf = (accountId: AccountId) => (accountId === usdAccount ? 'USD' : 'IDR');

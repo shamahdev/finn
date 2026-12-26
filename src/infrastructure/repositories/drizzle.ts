@@ -352,6 +352,7 @@ const toTransaction = (row: TransactionRow): Transaction => {
         categoryId: CategoryId.make(row.categoryId ?? ''),
         transferId: row.transferId === null ? null : TransactionId.make(row.transferId),
         posting: toPosting(row),
+        generated: row.generated,
       };
   }
 };
@@ -393,6 +394,7 @@ const toRow = (value: NewTransaction) => ({
     value.kind === 'expense' || value.kind === 'income'
       ? (value.posting?.scheduledFor ?? null)
       : null,
+  generated: (value.kind === 'expense' || value.kind === 'income') && value.generated,
 });
 
 export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
@@ -651,6 +653,7 @@ export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
           currency: row.currency,
           tenor: row.tenor,
           dueDay: row.dueDay,
+          minimumPercent: row.minimumPercent,
           start: row.start,
           disbursedTo: row.disbursedTo === null ? null : AccountId.make(row.disbursedTo),
           installments: installments.filter((i) => i.debtId === row.id).map(toInstallment),
@@ -686,6 +689,30 @@ export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
           Effect.flatMap((row) => withInstallments([row])),
           Effect.map(([created]) => created),
         ),
+      update: (updated, installments) =>
+        Effect.promise(() =>
+          db.batch([
+            db
+              .update(debt)
+              .set({
+                lender: updated.lender,
+                name: updated.name,
+                label: updated.label,
+                currency: updated.currency,
+                tenor: updated.tenor,
+                dueDay: updated.dueDay,
+                minimumPercent: updated.minimumPercent,
+                start: updated.start,
+              })
+              .where(eq(debt.id, updated.id)),
+            db
+              .delete(installment)
+              .where(and(eq(installment.debtId, updated.id), isNull(installment.paidBy))),
+            ...insertChunks(installment, installments).map((chunk) =>
+              db.insert(installment).values(chunk.map((i) => ({ ...i, debtId: updated.id }))),
+            ),
+          ]),
+        ).pipe(Effect.asVoid),
       remove: (removed) =>
         Effect.promise(() => db.delete(debt).where(eq(debt.id, removed.id))).pipe(Effect.asVoid),
       find: (userId, id) =>

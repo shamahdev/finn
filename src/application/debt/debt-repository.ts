@@ -2,6 +2,7 @@ import { Context } from 'effect';
 import type { Effect, Option } from 'effect';
 
 import type {
+  Debt,
   DebtId,
   DebtWithInstallments,
   InstallmentId,
@@ -18,6 +19,12 @@ export class DebtRepository extends Context.Service<
       debt: NewDebt,
       installments: ReadonlyArray<NewInstallment>,
     ) => Effect.Effect<DebtWithInstallments>;
+    // Saves the Debt's terms and swaps its unpaid Installments for `installments`.
+    // Paid ones stay.
+    readonly update: (
+      debt: Debt,
+      installments: ReadonlyArray<NewInstallment>,
+    ) => Effect.Effect<void>;
     readonly remove: (debt: DebtWithInstallments) => Effect.Effect<void>;
     readonly find: (
       userId: UserId,

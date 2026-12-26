@@ -148,6 +148,8 @@ export const homeView = Effect.fn('homeView')(function* (
     remaining: remainingDebt(debt.installments),
     total: debt.installments.reduce((sum, i) => sum + i.amount, 0),
   }));
+  // Every Account, archived ones too, so it lines up with Net worth.
+  const totalBalance = computeNetWorth(allAccounts, [], latestRate);
   const currentNetWorth = computeNetWorth(allAccounts, allDebts, latestRate);
 
   const netWorthHistory = computeNetWorthHistory({
@@ -221,6 +223,7 @@ export const homeView = Effect.fn('homeView')(function* (
     recentTransactionsByAccount,
     spendingComparison,
     exchangeRate: latestRateValue,
+    totalBalance,
     netWorth: currentNetWorth,
     netWorthHistory,
     calendar,

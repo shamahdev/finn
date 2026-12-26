@@ -366,6 +366,22 @@ export const makeInMemoryRepositories = () => {
           debts.push(created);
           return created;
         }),
+      update: (updated, installments) =>
+        Effect.sync(() => {
+          const index = debts.findIndex((d) => d.id === updated.id);
+          const paid = debts[index]?.installments.filter((i) => i.paidBy !== null) ?? [];
+          debts[index] = {
+            ...updated,
+            installments: [
+              ...paid,
+              ...installments.map((i) => ({
+                ...i,
+                id: InstallmentId.make(`installment-${nextId++}`),
+                debtId: updated.id,
+              })),
+            ].sort((a, b) => a.number - b.number),
+          };
+        }),
       remove: (removed) => Effect.sync(() => removeFrom(debts, removed)),
       find: (userId, id) =>
         Effect.sync(() =>

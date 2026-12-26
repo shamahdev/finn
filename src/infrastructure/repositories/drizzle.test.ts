@@ -9,8 +9,13 @@ import {
   setCategoryHidden,
 } from '../../application/category/manage-categories';
 import { budgetPeriodView, setBudget } from '../../application/budget/manage-budgets';
-import { addDebt, debtsView } from '../../application/debt/manage-debts';
-import { recordTransaction } from '../../application/transaction/manage-transactions';
+import { addDebt, debtsView, editDebt, payInstallment } from '../../application/debt/manage-debts';
+import {
+  deleteTransaction,
+  editTransaction,
+  recordTransaction,
+} from '../../application/transaction/manage-transactions';
+import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { resetUserData } from '../../application/user/reset-user-data';
 import { setUpNewUser } from '../../application/user/set-up-new-user';
 import { UserDataRepository } from '../../application/user/user-data-repository';
@@ -80,6 +85,63 @@ describe('Drizzle repositories on D1', () => {
     expect(added.installments.map((i) => i.number)).toEqual(
       Array.from({ length: 120 }, (_, index) => index + 1),
     );
+  });
+
+  it('edits a Debt, and undoes a part payment with its Expense', async () => {
+    const userId = await signUp('card-holder');
+    const [cash] = await run(listAccounts(userId));
+    const oneTime = {
+      ...debt(1),
+      repayment: { kind: 'one-time' as const, dueDate: '2027-02-05', minimumPercent: 10 },
+    };
+    const { id } = await run(addDebt(userId, oneTime));
+    await run(editDebt(userId, id, { ...oneTime, label: 'Card', amount: 2_000_000 }));
+    const load = async () => (await run(debtsView(userId, '2027-01-20'))).debts[0];
+    const next = (await load()).installments[0];
+    expect(next.amount).toBe(2_000_000);
+
+    const date = '2027-01-21';
+    await run(
+      payInstallment(userId, {
+        installmentId: next.id,
+        accountId: cash.id,
+        date,
+        amount: 200_000,
+      }),
+    );
+    const paid = await load();
+    expect(paid).toMatchObject({ label: 'Card', minimumPercent: 10, remaining: 1_800_000 });
+    expect(paid.installments.map((i) => i.dueDate)).toEqual(['2027-02-05', '2027-03-05']);
+
+    // Finn recorded the payment, and editing it does not change that.
+    const [expense] = await run(
+      Effect.flatMap(TransactionRepository, (t) => t.listBetween(userId, date, date)),
+    );
+    expect(expense).toMatchObject({ generated: true });
+    if (expense.kind === 'expense') {
+      const { accountId, categoryId, amount } = expense;
+      const input = { kind: 'expense' as const, accountId, categoryId, amount, date, note: 'Card' };
+      await run(editTransaction(userId, expense.id, input));
+      await run(recordTransaction(userId, { ...input, note: 'By hand' }));
+    }
+    const saved = await run(
+      Effect.flatMap(TransactionRepository, (t) => t.listBetween(userId, date, date)),
+    );
+    expect(new Map(saved.map((t) => [t.note, 'generated' in t && t.generated]))).toEqual(
+      new Map([
+        ['Card', true],
+        ['By hand', false],
+      ]),
+    );
+
+    const payment = paid.installments[0].paidBy;
+    expect(payment).not.toBeNull();
+    if (payment !== null) {
+      await run(deleteTransaction(userId, payment));
+    }
+    expect((await load()).installments).toMatchObject([
+      { dueDate: '2027-02-05', amount: 2_000_000, paidBy: null },
+    ]);
   });
 
   it('shows a Debt from a dropped or custom Lender under Others, with its old name', async () => {

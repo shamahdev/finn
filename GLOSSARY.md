@@ -91,7 +91,11 @@ Money a **User** owes to a **Lender**, repaid either once or monthly over a teno
 _Avoid_: Loan (as the general term), liability
 
 **Installment**:
-One scheduled repayment of a **Debt**, with a due date and an amount. A **Debt** repaid once has a single **Installment**.
+One scheduled repayment of a **Debt**, with a due date and an amount. A **Debt** repaid once has a single **Installment**, until a payment for less than its amount splits it into a paid part and an unpaid rest.
+
+**Minimum payment**:
+The least a credit card asks for by its due date, as a percent of what is owed then. Only a **Debt** repaid once can have one. Once it is met, the rest is due the next month.
+_Avoid_: Minimum due, minimum balance
 
 **Overdue**:
 The state of an unpaid **Installment** whose due date has passed.
@@ -100,8 +104,12 @@ The state of an unpaid **Installment** whose due date has passed.
 What a **User** still owes on a **Debt**: the sum of its unpaid **Installments**, which include any interest and fees.
 _Avoid_: Outstanding, balance (for a **Debt**)
 
+**Total balance**:
+The total **Balance** of a **User**'s **Accounts**, before any **Debt** is taken off.
+_Avoid_: Cash, assets
+
 **Net worth**:
-The total **Balance** of a **User**'s **Accounts** minus the total **Remaining debt** of their **Debts**.
+The **Total balance** minus the total **Remaining debt** of their **Debts**.
 
 **Lender**:
 The party a **Debt** is owed to: a **Lender preset**, or "Others" for anyone else.

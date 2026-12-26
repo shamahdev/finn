@@ -10,6 +10,7 @@ import type { UserId } from '../../domain/user/user';
 import { findOwnedAccount, listAccounts } from '../account/manage-accounts';
 import { CategoryRepository } from '../category/category-repository';
 import { findSystemCategory } from '../category/manage-categories';
+import { mergeUnpaidParts } from '../debt/merge-unpaid-parts';
 import { UserSettingsRepository } from '../user-settings/user-settings-repository';
 import { TransactionRepository } from './transaction-repository';
 
@@ -107,6 +108,7 @@ const prepare = Effect.fn('prepareTransaction')(function* (
         amount: input.amount,
         categoryId: input.categoryId,
         transferId: null,
+        generated: false,
       },
       fee: 0,
     } as const;
@@ -162,6 +164,7 @@ const syncFee = Effect.fn('syncTransferFee')(function* (transfer: Transaction, f
     amount: fee,
     categoryId: adminFees.id,
     transferId: transfer.id,
+    generated: true,
   } as const;
   yield* Option.isSome(existing)
     ? transactions.update({ ...feeExpense, id: existing.value.id })
@@ -227,12 +230,14 @@ export const editTransaction = Effect.fn('editTransaction')(function* (
     return;
   }
   const prepared = yield* prepare(userId, input, existing);
-  const posting =
-    existing.kind === 'expense' || existing.kind === 'income' ? existing.posting : null;
+  const origin =
+    existing.kind === 'expense' || existing.kind === 'income'
+      ? { posting: existing.posting, generated: existing.generated }
+      : {};
   const updated =
     prepared.transaction.kind === 'transfer'
       ? { ...prepared.transaction, id: existing.id }
-      : { ...prepared.transaction, id: existing.id, posting };
+      : { ...prepared.transaction, id: existing.id, ...origin };
   yield* transactions.update(updated);
   yield* syncFee(updated, prepared.fee);
 });
@@ -248,6 +253,9 @@ export const deleteTransaction = Effect.fn('deleteTransaction')(function* (
   }
   yield* syncFee(existing, 0);
   yield* transactions.remove(existing);
+  if (existing.kind === 'expense') {
+    yield* mergeUnpaidParts(userId);
+  }
 });
 
 // The Period named `key` (YYYY-MM), or the one containing `today`.

@@ -29,6 +29,7 @@ import {
   XIcon,
 } from '../components/icons';
 import { usePrivacy } from '../components/privacy-context';
+import { TransactionNote } from '../components/transaction-note';
 import type { AccountView } from './accounts.view-model';
 
 export type AccountDetailTransaction =
@@ -37,6 +38,7 @@ export type AccountDetailTransaction =
       readonly kind: 'expense' | 'income';
       readonly accountId: string;
       readonly categoryId: string;
+      readonly generated: boolean;
       readonly amount: number;
       readonly date: string;
       readonly note: string;
@@ -418,7 +420,7 @@ export function AccountDetailSheet(props: {
                                 </span>
                                 <span class="truncate text-xs text-(--ui-muted-foreground)">
                                   {compactDate(tx.date)}
-                                  {tx.note ? ` · ${tx.note}` : ''}
+                                  <TransactionNote transaction={tx} />
                                 </span>
                               </div>
                               <span
