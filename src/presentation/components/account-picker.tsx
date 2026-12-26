@@ -3,6 +3,7 @@ import { createMemo } from 'solid-js';
 import type { AccountIcon } from '../../domain/account/account-presets';
 import { AccountBadge } from './account-badge';
 import { WalletCardsIcon } from './icons';
+import { importMarkLabel } from './import-mark';
 import { TemplateCombobox } from './template-combobox';
 import type { TemplateGroup, TemplateOption } from './template-combobox';
 
@@ -34,6 +35,7 @@ export function AccountPicker(props: {
       value: account.id,
       label: `${account.name} (${account.currency})`,
       detail: account.label ?? undefined,
+      boltLabel: importMarkLabel(account),
       keywords: account.label ? [account.label] : undefined,
       renderIcon: () => (
         <AccountBadge preset={account.preset} icon={account.icon} color={account.color} />

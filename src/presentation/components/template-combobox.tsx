@@ -16,7 +16,8 @@ import {
 import { For, Show, createMemo, createSignal, untrack } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
-import { BoltFilledIcon, CheckIcon, PlusIcon, SearchIcon } from './icons';
+import { CheckIcon, PlusIcon, SearchIcon } from './icons';
+import { BoltMark } from './import-mark';
 
 type UiSlot = ParentProps['children'];
 
@@ -180,17 +181,7 @@ export function TemplateCombobox<T extends string>(props: {
                       </Show>
                       <span class="flex w-full items-center justify-center gap-1">
                         <ComboboxItemText class="line-clamp-2 min-w-0 flex-initial text-xs font-medium break-words text-(--ui-foreground)" />
-                        <Show when={item.boltLabel}>
-                          {(label) => (
-                            <span
-                              title={label()}
-                              class="flex shrink-0 text-(--ui-muted-foreground)"
-                            >
-                              <BoltFilledIcon class="size-3.5" />
-                              <span class="sr-only">{label()}</span>
-                            </span>
-                          )}
-                        </Show>
+                        <Show when={item.boltLabel}>{(label) => <BoltMark label={label()} />}</Show>
                       </span>
                       <Show when={item.detail}>
                         <span class="w-full truncate text-[11px] text-(--ui-muted-foreground)">

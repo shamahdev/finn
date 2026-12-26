@@ -31,13 +31,13 @@ import {
 } from '../../domain/account/account-presets';
 import type { AccountPresetId } from '../../domain/account/account-presets';
 import { formatMoney } from '../../domain/money/amounts';
-import { statementImporterFor } from '../../domain/statement/statement-importers';
 import { AccountBadge, AccountIconGlyph } from '../components/account-badge';
 import { AccountCardPreview, accountBrandTheme } from '../components/account-card-theme';
 import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
 import { DateField } from '../components/date-field';
 import { FormMessage } from '../components/form-message';
 import { FieldLabelWithHelp } from '../components/help-tooltip';
+import { importMarkLabel } from '../components/import-mark';
 import { CurrencyMoneyInput, MoneyInput } from '../components/money-input';
 import { TemplateCombobox } from '../components/template-combobox';
 import type { TemplateGroup } from '../components/template-combobox';
@@ -49,13 +49,12 @@ const presetGroupMeta = [
   { label: 'Cash', icon: 'cash', keywords: ['cash', 'tunai'] },
 ] as const;
 
-const canImport = (preset: AccountPresetId) =>
-  statementImporterFor({ preset, currency: 'IDR' }) !== null;
+const importLabel = (preset: AccountPresetId) => importMarkLabel({ preset, currency: 'IDR' });
 
 // Presets whose history files Finn can read come first in their group.
 const presetsByImport = [
-  ...accountPresets.filter((preset) => canImport(preset.id)),
-  ...accountPresets.filter((preset) => !canImport(preset.id)),
+  ...accountPresets.filter((preset) => importLabel(preset.id)),
+  ...accountPresets.filter((preset) => !importLabel(preset.id)),
 ];
 
 const presetTemplateGroups: ReadonlyArray<TemplateGroup<AccountPresetId>> = presetGroupMeta.map(
@@ -67,7 +66,7 @@ const presetTemplateGroups: ReadonlyArray<TemplateGroup<AccountPresetId>> = pres
             {
               value: preset.id,
               label: preset.name,
-              boltLabel: canImport(preset.id) ? 'Can import history' : undefined,
+              boltLabel: importLabel(preset.id),
               keywords: group.keywords,
               renderIcon: () => (
                 <AccountBadge

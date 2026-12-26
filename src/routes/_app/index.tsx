@@ -57,6 +57,7 @@ import {
   EyeOffIcon,
 } from '../../presentation/components/icons';
 import { usePrivacy } from '../../presentation/components/privacy-context';
+import { ImportMark } from '../../presentation/components/import-mark';
 import { SectionCard } from '../../presentation/components/section-card';
 import { TransactionNote } from '../../presentation/components/transaction-note';
 import { EmptyState } from '../../presentation/components/ui-primitives';
@@ -183,7 +184,10 @@ function Home() {
                 onCard
               />
               <div class="flex min-w-0 flex-col">
-                <span class="truncate text-sm font-semibold tracking-tight">{account.name}</span>
+                <span class="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight">
+                  <span class="truncate">{account.name}</span>
+                  <ImportMark account={account} class={mutedTextClass()} />
+                </span>
                 <span class={`truncate text-[11px] ${mutedTextClass()}`}>
                   {account.label ?? theme().tagline}
                 </span>
@@ -543,6 +547,7 @@ function Home() {
                             <span class="truncate text-sm font-semibold tracking-tight">
                               {account.label ? `${account.name} · ${account.label}` : account.name}
                             </span>
+                            <ImportMark account={account} class="opacity-75" />
                           </span>
                           <span class="money flex h-9 shrink-0 items-center text-sm">
                             {privacy.money(account.balance, account.currency)}
@@ -845,7 +850,10 @@ function Home() {
                       color={account.color}
                     />
                     <div class="flex min-w-0 flex-1 flex-col">
-                      <span class="truncate text-sm font-semibold">{account.name}</span>
+                      <span class="flex min-w-0 items-center gap-1 text-sm font-semibold">
+                        <span class="truncate">{account.name}</span>
+                        <ImportMark account={account} />
+                      </span>
                       <span class="text-xs text-(--ui-muted-foreground)">{account.currency}</span>
                     </div>
                     <span class="money shrink-0 text-sm">

@@ -30,6 +30,7 @@ import {
   UploadIcon,
   XIcon,
 } from '../components/icons';
+import { ImportMark } from '../components/import-mark';
 import { usePrivacy } from '../components/privacy-context';
 import { TransactionNote } from '../components/transaction-note';
 import type { AccountView } from './accounts.view-model';
@@ -188,6 +189,7 @@ export function AccountDetailSheet(props: {
                     <div class="flex min-w-0 flex-col">
                       <span class="flex items-center gap-1.5 truncate text-sm font-semibold tracking-tight">
                         <span class="truncate">{account().name}</span>
+                        <ImportMark account={account()} class={mutedTextClass()} />
                         <Show when={props.isProtectedCash}>
                           <span
                             class={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${pillClass()}`}

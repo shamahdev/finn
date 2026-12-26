@@ -4,6 +4,7 @@ import type { ParentProps } from 'solid-js';
 import type { AccountIcon, AccountPresetId } from '../../domain/account/account-presets';
 import { isAccountPresetId } from '../../domain/account/account-presets';
 import { AccountBadge, AccountIconGlyph } from './account-badge';
+import { ImportMark } from './import-mark';
 import { maskAccountNumberDisplay } from './privacy-context';
 
 export type AccountBrandTheme = {
@@ -187,7 +188,10 @@ export function AccountCardPreview(props: {
               onCard
             />
             <div class="flex min-w-0 flex-col">
-              <span class="truncate text-sm font-semibold tracking-tight">{props.name}</span>
+              <span class="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight">
+                <span class="truncate">{props.name}</span>
+                <ImportMark account={props} class={mutedInk()} />
+              </span>
               <span class={`truncate text-[11px] ${mutedInk()}`}>
                 {props.label?.trim() || props.subtitle}
               </span>
