@@ -17,7 +17,7 @@ export function BoltMark(props: { label: string; class?: string }) {
   return (
     <span
       title={props.label}
-      class={`flex shrink-0 ${props.class ?? 'text-(--ui-muted-foreground)'}`}
+      class={`relative flex shrink-0 ${props.class ?? 'text-(--ui-muted-foreground)'}`}
     >
       <BoltFilledIcon class="size-3.5" />
       <span class="sr-only">{props.label}</span>

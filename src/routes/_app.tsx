@@ -211,7 +211,7 @@ function AppLayout() {
           <main
             id="main-content"
             tabindex={-1}
-            class="min-w-0 flex-1 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pt-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-6 lg:px-8"
+            class="w-full min-w-0 flex-1 overflow-x-clip ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pt-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-6 lg:px-8"
           >
             <div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4">
               <Outlet />
