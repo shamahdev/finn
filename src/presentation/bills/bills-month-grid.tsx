@@ -36,7 +36,7 @@ const dotClass = (status: BillStatus) => {
 
 const dayClass = (state: { selected: boolean; today: boolean; outside: boolean }) => {
   const base =
-    'h-14 rounded-xl border p-2 text-start align-top no-underline transition-colors sm:h-18';
+    'h-13 rounded-lg border p-1 text-start align-top no-underline transition-colors sm:h-18 sm:rounded-xl sm:p-2';
   if (state.selected) {
     return `${base} border-(--ui-foreground) bg-(--ui-muted)/70 text-(--ui-foreground)`;
   }
@@ -89,10 +89,7 @@ export function BillsMonthGrid(props: {
   };
 
   return (
-    <section
-      aria-label="Bills calendar"
-      class="rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
-    >
+    <section aria-label="Bills calendar" class="finn-card p-3.5 sm:p-5">
       <Calendar
         locale="en-GB"
         weekStartsOn={1}
@@ -122,8 +119,8 @@ export function BillsMonthGrid(props: {
         </div>
 
         {/* The negative margin hides the table's outer border spacing. */}
-        <div class="-m-1.5">
-          <CalendarGrid class="w-full table-fixed border-separate border-spacing-1.5">
+        <div class="-m-1 sm:-m-1.5">
+          <CalendarGrid class="w-full table-fixed border-separate border-spacing-1 sm:border-spacing-1.5">
             <CalendarWeekdays>
               {(index) => <CalendarWeekday index={index} class="w-auto text-xs font-medium" />}
             </CalendarWeekdays>
@@ -145,7 +142,7 @@ export function BillsMonthGrid(props: {
                           {state.label}
                         </span>
                         <Show when={bills().length > 0}>
-                          <div class="flex flex-wrap items-center gap-1">
+                          <div class="flex flex-wrap items-center gap-0.5 sm:gap-1">
                             <For each={bills().slice(0, maxDots)}>
                               {(bill) => (
                                 <span
@@ -155,7 +152,7 @@ export function BillsMonthGrid(props: {
                               )}
                             </For>
                             <Show when={bills().length > maxDots}>
-                              <span class="text-xs font-medium text-(--ui-muted-foreground)">
+                              <span class="text-[10px] leading-none font-medium text-(--ui-muted-foreground) sm:text-xs">
                                 +{bills().length - maxDots}
                               </span>
                             </Show>

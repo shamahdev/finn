@@ -120,21 +120,23 @@ export function DebtsTab(props: {
           />
         }
       >
-        <div class="grid gap-3 sm:grid-cols-3">
-          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 sm:px-4 sm:py-3.5">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Remaining debt</span>
-            <span class="money truncate text-lg">{privacy.mask(summary().remainingText)}</span>
+            <span class="money truncate text-base sm:text-lg">
+              {privacy.mask(summary().remainingText)}
+            </span>
           </div>
-          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Active debts</span>
-            <span class="money text-lg">{summary().activeCount}</span>
+            <span class="money text-base sm:text-lg">{summary().activeCount}</span>
           </div>
-          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Overdue installments
             </span>
             <span
-              class={`money text-lg ${summary().overdueCount > 0 ? 'text-(--finn-danger)' : ''}`}
+              class={`money text-base sm:text-lg ${summary().overdueCount > 0 ? 'text-(--finn-danger)' : ''}`}
             >
               {summary().overdueCount}
             </span>
@@ -148,7 +150,7 @@ export function DebtsTab(props: {
           <div class="grid items-start gap-3 md:grid-cols-2">
             <For each={view().debts} keyed={(debt) => debt.id}>
               {(debt) => (
-                <article class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+                <article class="finn-card flex min-w-0 flex-col gap-4 p-4 sm:p-5">
                   <div class="flex items-center gap-3">
                     <LenderBadge lender={debt().lender} />
                     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -189,7 +191,7 @@ export function DebtsTab(props: {
                       <MenuTrigger
                         aria-label={`Actions for ${debtTitle(debt())}`}
                         disabled={props.vm.pending()}
-                        class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                        class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                       >
                         <MoreHorizontalIcon class="size-4" />
                       </MenuTrigger>
@@ -228,14 +230,16 @@ export function DebtsTab(props: {
                       <ChevronDownIcon class="size-4 shrink-0 transition-transform group-data-open:rotate-180" />
                     </CollapsibleTrigger>
                     <CollapsiblePanel>
-                      <ul class="flex flex-col divide-y divide-(--ui-border) text-sm text-(--ui-foreground)">
+                      <ul class="flex flex-col divide-y divide-(--ui-border) text-xs text-(--ui-foreground) sm:text-sm">
                         <For each={debt().installments} keyed={(installment) => installment.id}>
                           {(installment) => (
-                            <li class="flex min-h-12 items-center gap-3 py-2">
-                              <span class="w-7 shrink-0 text-xs font-medium text-(--ui-muted-foreground) tabular-nums">
+                            <li class="flex min-h-12 items-center gap-2 py-2 sm:gap-3">
+                              <span class="w-6 shrink-0 text-xs font-medium text-(--ui-muted-foreground) tabular-nums sm:w-7">
                                 #{installment().number}
                               </span>
-                              <span class="min-w-0 flex-1">{shortDate(installment().dueDate)}</span>
+                              <span class="min-w-0 flex-1 truncate">
+                                {shortDate(installment().dueDate)}
+                              </span>
                               <span class="money shrink-0">
                                 {privacy.money(installment().amount, debt().currency)}
                               </span>
@@ -276,7 +280,7 @@ export function DebtsTab(props: {
             <div class="grid items-start gap-3 md:grid-cols-2">
               <For each={view().groups}>
                 {(group) => (
-                  <div class="flex flex-col gap-2 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-4 shadow-2xs">
+                  <div class="finn-card flex min-w-0 flex-col gap-2.5 p-4 sm:p-5">
                     <div class="flex items-baseline justify-between gap-2">
                       <h3 class="text-sm font-semibold">{group.label}</h3>
                       <div class="flex flex-col items-end">
@@ -298,10 +302,10 @@ export function DebtsTab(props: {
                         </Show>
                       </div>
                     </div>
-                    <ul class="flex flex-col gap-1.5 text-sm">
+                    <ul class="flex flex-col gap-2 text-sm">
                       <For each={group.items}>
                         {(item) => (
-                          <li class="flex items-center justify-between gap-3">
+                          <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                             <span class="flex min-w-0 flex-wrap items-center gap-x-2">
                               <span class="truncate">{item.debtName}</span>
                               <span class="text-xs text-(--ui-muted-foreground)">
@@ -385,7 +389,7 @@ export function DebtsTab(props: {
                 in Debt Payment. Deleting that Expense undoes it.
               </ActionSheetDescription>
               <Show when={takesPartPayments(current.debt)}>
-                <div class="flex flex-col gap-3 rounded-2xl bg-(--ui-background) p-4">
+                <div class="finn-inset flex flex-col gap-3 p-4">
                   <SegmentedControl
                     aria-label="How much to pay"
                     value={props.vm.payPart()}

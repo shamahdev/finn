@@ -207,7 +207,7 @@ function BillsPage() {
           <Show when={activeTab() === 'calendar'}>
             <Toolbar
               aria-label="Month navigation"
-              class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
+              class="flex items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
             >
               <ToolbarButton
                 aria-label="Previous month"
@@ -319,26 +319,26 @@ function BillsPage() {
           <TabsTab value="salaries">Salaries ({data().salaries.salaries.length})</TabsTab>
         </TabsList>
 
-        <TabsPanel value="calendar" class="pt-6">
+        <TabsPanel value="calendar" class="pt-5">
           <div class="flex flex-col gap-6">
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">
                   Total this month
                 </span>
-                <p class="money truncate text-lg">
+                <p class="money truncate text-base sm:text-lg">
                   {privacy.mask(formatTotals(calendar().summary.totalByCurrency))}
                 </p>
               </div>
-              <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+              <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">Paid</span>
-                <p class="money truncate text-lg text-(--finn-positive)">
+                <p class="money truncate text-base text-(--finn-positive) sm:text-lg">
                   {privacy.mask(formatTotals(calendar().summary.paidByCurrency))}
                 </p>
               </div>
-              <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+              <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">Left to pay</span>
-                <p class="money truncate text-lg">
+                <p class="money truncate text-base sm:text-lg">
                   {privacy.mask(formatTotals(calendar().summary.remainingByCurrency))}
                 </p>
               </div>
@@ -349,16 +349,18 @@ function BillsPage() {
                   setOverdueOnly(next);
                   setSelectedDate(null);
                 }}
-                class="flex h-auto flex-col items-stretch justify-start gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 text-start whitespace-normal shadow-2xs transition-colors hover:bg-(--ui-surface) enabled:hover:border-(--ui-ring-border) data-disabled:opacity-100 enabled:data-pressed:border-(--finn-danger) data-pressed:bg-(--finn-danger)/5"
+                class="finn-card flex h-auto min-w-0 flex-col items-stretch justify-start gap-0.5 px-3.5 py-3 text-start whitespace-normal transition-colors hover:bg-(--ui-surface) enabled:hover:border-(--ui-ring-border) data-disabled:opacity-100 enabled:data-pressed:border-(--finn-danger) data-pressed:bg-(--finn-danger)/5 sm:px-4 sm:py-3.5"
               >
-                <span class="text-xs font-medium text-(--ui-muted-foreground)">
-                  Overdue
-                  <Show when={overdueOnly()}>
-                    <span aria-hidden="true"> (filtered)</span>
+                <span class="flex items-center justify-between gap-1 text-xs font-medium text-(--ui-muted-foreground)">
+                  <span>Overdue</span>
+                  <Show when={calendar().summary.overdueCount > 0}>
+                    <span class="text-[11px] font-medium text-(--finn-danger)">
+                      {overdueOnly() ? 'Filtered' : 'Filter'}
+                    </span>
                   </Show>
                 </span>
                 <p
-                  class={`money truncate text-lg ${
+                  class={`money truncate text-base sm:text-lg ${
                     calendar().summary.overdueCount > 0 ? 'text-(--finn-danger)' : ''
                   }`}
                 >
@@ -448,7 +450,7 @@ function BillsPage() {
                   />
                 }
               >
-                <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+                <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
                   <For each={visibleBills()}>
                     {(bill) => <BillRow bill={bill} onManage={() => manageFromCalendar(bill)} />}
                   </For>
@@ -458,15 +460,15 @@ function BillsPage() {
           </div>
         </TabsPanel>
 
-        <TabsPanel value="subscriptions" class="pt-6">
+        <TabsPanel value="subscriptions" class="pt-5">
           <SubscriptionsTab page={() => data().subscriptions} vm={subscriptionsVm} />
         </TabsPanel>
 
-        <TabsPanel value="debts" class="pt-6">
+        <TabsPanel value="debts" class="pt-5">
           <DebtsTab page={() => data().debts} vm={debtsVm} />
         </TabsPanel>
 
-        <TabsPanel value="salaries" class="pt-6">
+        <TabsPanel value="salaries" class="pt-5">
           <SalariesTab page={() => data().salaries} vm={salariesVm} />
         </TabsPanel>
       </Tabs>

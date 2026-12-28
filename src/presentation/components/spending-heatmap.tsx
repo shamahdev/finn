@@ -60,7 +60,7 @@ export function SpendingHeatmap(props: {
   return (
     <section
       aria-labelledby="spending-heatmap-heading"
-      class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+      class="finn-card flex flex-col gap-3 p-4 sm:p-5"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-col gap-0.5">
@@ -107,7 +107,7 @@ export function SpendingHeatmap(props: {
                 title={`${shortDate(day.date)}: ${privacy.money(day.amount, props.heatmap.currency)}`}
                 aria-label={`${shortDate(day.date)}, ${privacy.money(day.amount, props.heatmap.currency)}`}
                 aria-pressed={isPicked() ? 'true' : 'false'}
-                class={`flex h-11 flex-col items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) sm:h-9 ${cellClass(day.level)} ${
+                class={`flex h-11 flex-col items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-transform hover:scale-[1.03] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) sm:h-9 ${cellClass(day.level)} ${
                   isPicked() ? 'ring-2 ring-(--ui-foreground) ring-offset-1' : ''
                 }`}
               >
@@ -120,7 +120,7 @@ export function SpendingHeatmap(props: {
 
       <Show when={activeDay()}>
         {(day) => (
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-(--ui-background) px-3.5 py-2 text-xs">
+          <div class="finn-inset flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs">
             <span class="font-semibold">{shortDate(day().date)}</span>
             <span class="tabular-nums">
               <span class="money">{privacy.money(day().amount, props.heatmap.currency)}</span> (

@@ -93,7 +93,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
   return (
     <section
       aria-labelledby="net-worth-trend-heading"
-      class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+      class="finn-card flex flex-col gap-4 p-4 sm:p-5"
     >
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="flex flex-col gap-0.5">
@@ -192,7 +192,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                 }}
               </For>
             </svg>
-            <div class="grid grid-cols-6 text-center text-xs text-(--ui-muted-foreground)">
+            <div class="grid grid-cols-6 gap-0.5 text-center text-xs text-(--ui-muted-foreground)">
               <For each={props.history.points}>
                 {(pt) => (
                   <button
@@ -203,7 +203,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                     onFocus={() => setHoveredKey(pt.key)}
                     onBlur={() => setHoveredKey(null)}
                     onClick={() => setHoveredKey((prev) => (prev === pt.key ? null : pt.key))}
-                    class={`rounded-full py-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) ${
+                    class={`min-h-8 truncate rounded-full px-0.5 py-1 transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) ${
                       activePoint()?.key === pt.key
                         ? 'bg-(--ui-muted) font-semibold text-(--ui-foreground)'
                         : 'hover:text-(--ui-foreground)'

@@ -124,10 +124,7 @@ export function CategoryCard(props: {
   );
 
   return (
-    <AccordionItem
-      value={category().id}
-      class="min-w-0 rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs"
-    >
+    <AccordionItem value={category().id} class="finn-card min-w-0">
       <div class="flex items-center gap-2 py-3 ps-4 pe-3">
         <Show
           when={props.node.children.length > 0}

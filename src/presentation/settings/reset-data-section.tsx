@@ -19,7 +19,7 @@ export function ResetDataSection() {
 
   return (
     <section
-      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+      class="finn-card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5"
       aria-labelledby="reset-data-heading"
     >
       <div class="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">

@@ -58,7 +58,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
           </p>
         }
       >
-        <ul class="flex flex-col divide-y divide-(--ui-border) rounded-xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+        <ul class="finn-inset flex flex-col divide-y divide-(--ui-border) overflow-hidden">
           <For each={props.keys}>
             {(key) => (
               <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
@@ -192,9 +192,10 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
             </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <AlertDialogClose>Cancel</AlertDialogClose>
+              <AlertDialogClose class="h-9 rounded-full px-4">Cancel</AlertDialogClose>
               <Button
                 data-variant="solid"
+                class="h-9 rounded-full px-4"
                 disabled={vm.pending()}
                 onClick={() => void vm.confirmRoll()}
               >
@@ -222,9 +223,10 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
             </AlertDialogDescription>
             <FormMessage error={vm.error()} />
             <div class="flex justify-end gap-2">
-              <AlertDialogClose>Cancel</AlertDialogClose>
+              <AlertDialogClose class="h-9 rounded-full px-4">Cancel</AlertDialogClose>
               <Button
                 data-variant="destructive"
+                class="h-9 rounded-full px-4"
                 disabled={vm.pending()}
                 onClick={() => vm.confirmRevoke()}
               >

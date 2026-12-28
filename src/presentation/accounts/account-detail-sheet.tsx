@@ -237,7 +237,7 @@ export function AccountDetailSheet(props: {
                 </div>
               </AccountCardSurface>
 
-              <div class="flex items-center justify-between gap-3 rounded-xl border border-(--ui-border) bg-(--ui-background) px-3.5 py-2.5">
+              <div class="finn-inset flex items-center justify-between gap-3 px-3.5 py-2.5">
                 <div class="flex min-w-0 flex-col">
                   <span class="text-[11px] font-medium text-(--ui-muted-foreground)">
                     Account number
@@ -282,7 +282,7 @@ export function AccountDetailSheet(props: {
                 </Show>
               </div>
 
-              <div class="grid auto-cols-fr grid-flow-col gap-2">
+              <div class="grid auto-cols-fr grid-flow-col gap-1 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => props.onRecordTransaction(account(), 'expense')}
@@ -356,7 +356,7 @@ export function AccountDetailSheet(props: {
                 <Show
                   when={props.transactions.length > 0}
                   fallback={
-                    <div class="flex flex-col items-center gap-2 rounded-xl bg-(--ui-background) px-4 py-6 text-center">
+                    <div class="finn-inset flex flex-col items-center gap-2 px-4 py-6 text-center">
                       <p class="text-sm text-(--ui-muted-foreground)">
                         No recent transactions on this account.
                       </p>

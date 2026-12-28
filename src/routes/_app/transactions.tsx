@@ -333,7 +333,7 @@ function Transactions() {
         navigation={
           <Toolbar
             aria-label="Period navigation"
-            class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
+            class="flex items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
           >
             <ToolbarButton
               aria-label="Previous Period"
@@ -373,24 +373,24 @@ function Transactions() {
 
       <FormMessage error={vm.editing() || vm.deleting() ? '' : vm.error()} />
 
-      <div class="grid gap-3 sm:grid-cols-3">
-        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">
             {hasFilters() ? 'Income (filtered)' : 'Income'}
           </span>
-          <span class="money truncate text-lg text-(--finn-positive)">
+          <span class="money truncate text-base text-(--finn-positive) sm:text-lg">
             {privacy.mask(incomeSummary())}
           </span>
         </div>
-        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+        <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">
             {hasFilters() ? 'Spending (filtered)' : 'Spending'}
           </span>
-          <span class="money truncate text-lg">{privacy.mask(expenseSummary())}</span>
+          <span class="money truncate text-base sm:text-lg">{privacy.mask(expenseSummary())}</span>
         </div>
-        <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+        <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 sm:px-4 sm:py-3.5">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Transactions</span>
-          <span class="money text-lg">
+          <span class="money text-base sm:text-lg">
             {filteredTransactions().length}
             <Show when={hasFilters()}>
               <span class="ms-1.5 text-sm font-normal text-(--ui-muted-foreground)">
@@ -401,13 +401,13 @@ function Transactions() {
         </div>
       </div>
 
-      <section aria-labelledby="transactions-heading" class="flex flex-col gap-4">
+      <section aria-labelledby="transactions-heading" class="flex min-w-0 flex-col gap-4">
         <h2 id="transactions-heading" class="sr-only">
           Transactions list
         </h2>
-        <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-3.5 shadow-2xs">
+        <div class="finn-card flex min-w-0 flex-col gap-3 p-3.5 sm:p-4">
           <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <InputGroup class="h-9 shrink-0 rounded-full ps-3 pe-2 sm:flex-1">
+            <InputGroup class="min-h-9 shrink-0 rounded-full ps-3 pe-2 sm:flex-1">
               <SearchIcon class="pointer-events-none size-4 shrink-0" />
               <Input
                 aria-label="Search transactions"
@@ -431,8 +431,8 @@ function Transactions() {
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="overflow-x-auto">
+          <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <div class="scrollbar-none max-w-full min-w-0 overflow-x-auto">
               <SegmentedControl
                 aria-label="Filter by transaction kind"
                 value={kindFilter()}
@@ -516,7 +516,7 @@ function Transactions() {
                   <h3 class="px-1 text-xs font-semibold tracking-wide text-(--ui-muted-foreground) uppercase">
                     {groupDateLabel(group.date, page().today)}
                   </h3>
-                  <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+                  <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
                     <For each={group.items}>
                       {(transaction) => {
                         const account = () => vm.accountNamed(transaction.accountId);
@@ -526,7 +526,7 @@ function Transactions() {
                           transaction.kind === 'income' ||
                           (transaction.kind === 'adjustment' && transaction.amount > 0);
                         return (
-                          <li class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-(--ui-background)/70">
+                          <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4">
                             <div class="relative shrink-0">
                               <AccountBadge
                                 preset={account()?.preset}
@@ -606,7 +606,7 @@ function Transactions() {
                                 <MenuTrigger
                                   aria-label={`Actions for ${describe(transaction)}`}
                                   disabled={vm.pending()}
-                                  class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                                  class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                                 >
                                   <MoreHorizontalIcon class="size-4" />
                                 </MenuTrigger>
@@ -658,7 +658,7 @@ function Transactions() {
             }
           }}
         />
-        <div class="rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs">
+        <div class="finn-card p-4 sm:p-5">
           <Tabs defaultValue="expense">
             <TabsList aria-label="Category totals">
               <TabsTab value="expense">Spending by category</TabsTab>

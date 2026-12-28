@@ -101,17 +101,17 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
 
       <Show when={props.page().salaries.length > 0}>
         <div class="grid gap-3 sm:grid-cols-2">
-          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Estimated monthly take-home
             </span>
-            <span class="money truncate text-lg text-(--finn-positive)">
+            <span class="money truncate text-base text-(--finn-positive) sm:text-lg">
               {privacy.mask(summary().totalText)}
             </span>
           </div>
-          <div class="flex flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 shadow-2xs">
+          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Next Payday</span>
-            <span class="text-lg font-semibold">
+            <span class="text-base font-semibold sm:text-lg">
               {summary().nextDate ? longDate(summary().nextDate ?? '') : 'None scheduled'}
             </span>
           </div>
@@ -138,12 +138,12 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
           />
         }
       >
-        <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+        <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
           <For each={props.page().salaries}>
             {(salary) => {
               const account = () => props.vm.accountNamed(salary.accountId);
               return (
-                <li class="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-(--ui-background)/70">
+                <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4 sm:py-3.5">
                   <AccountBadge
                     preset={account()?.preset}
                     icon={account()?.icon ?? 'wallet'}
@@ -166,7 +166,7 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
                     <MenuTrigger
                       aria-label={`Actions for ${salary.name}`}
                       disabled={props.vm.pending()}
-                      class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                      class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                     >
                       <MoreHorizontalIcon class="size-4" />
                     </MenuTrigger>

@@ -98,7 +98,7 @@ export function SalarySheet(props: {
           label="End date (optional)"
           defaultValue={props.vm.edited()?.end ?? ''}
         />
-        <Label class="flex items-center justify-between gap-3 rounded-xl bg-(--ui-background) px-3.5 py-2.5 text-sm">
+        <Label class="finn-inset flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
           If on a weekend, move to the Friday before
           <Switch checked={props.vm.moveWeekend()} onCheckedChange={props.vm.setMoveWeekend}>
             <SwitchThumb />

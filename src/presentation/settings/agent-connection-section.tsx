@@ -38,7 +38,7 @@ export function AgentConnectionSection(props: { mcpUrl: string }) {
     );
 
   return (
-    <section class="flex flex-col gap-4" aria-labelledby="agent-heading">
+    <section class="flex min-w-0 flex-col gap-4" aria-labelledby="agent-heading">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 id="agent-heading" class="text-base font-semibold">
           Connect an agent (MCP)
@@ -71,12 +71,12 @@ export function AgentConnectionSection(props: { mcpUrl: string }) {
               </div>
             </div>
 
-            <div class="flex flex-col gap-2">
+            <div class="flex min-w-0 flex-col gap-2">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-sm font-medium">MCP client config</h3>
                 <CopyButton value={authedConfig()} label="Copy authenticated MCP config" />
               </div>
-              <pre class="max-w-full overflow-x-auto rounded-lg border border-(--ui-border) bg-(--ui-muted) p-3 text-xs">
+              <pre class="max-w-full overflow-x-auto rounded-xl border border-(--ui-border) bg-(--ui-muted) p-3.5 text-xs">
                 <code>{authedConfig()}</code>
               </pre>
               <p class="text-sm text-(--ui-muted-foreground)">
@@ -87,12 +87,12 @@ export function AgentConnectionSection(props: { mcpUrl: string }) {
           </div>
         }
       >
-        <div class="flex flex-col gap-2">
+        <div class="flex min-w-0 flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-medium">Copy this prompt into your agent</h3>
             <CopyButton value={agentPrompt()} label="Copy agent setup prompt" />
           </div>
-          <pre class="max-w-full overflow-x-auto rounded-lg border border-(--ui-border) bg-(--ui-muted) p-3 text-xs whitespace-pre-wrap break-words">
+          <pre class="max-w-full overflow-x-auto rounded-xl border border-(--ui-border) bg-(--ui-muted) p-3.5 text-xs whitespace-pre-wrap break-words">
             <code>{agentPrompt()}</code>
           </pre>
           <p class="text-xs text-(--ui-muted-foreground)">

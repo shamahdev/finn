@@ -112,7 +112,7 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
           onValueChange={props.vm.setStart}
         />
 
-        <div class="flex flex-col gap-3 rounded-2xl bg-(--ui-background) p-4">
+        <div class="finn-inset flex flex-col gap-3 p-4">
           <SegmentedControl
             aria-label="Repayment"
             disabled={props.vm.hasPayments()}
@@ -170,7 +170,7 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
               </div>
             }
           >
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 items-end gap-3">
               <Field>
                 <FieldLabel>Number of months</FieldLabel>
                 <NumberInput

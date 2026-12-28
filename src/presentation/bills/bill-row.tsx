@@ -29,7 +29,7 @@ export function BillRow(props: { bill: BillItem; onManage: () => void }) {
   const badge = () => statusBadge(props.bill.status);
 
   return (
-    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-(--ui-background)/70">
+    <li class="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4 sm:py-3.5">
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <div class="flex flex-wrap items-center gap-2">
           <span class="truncate text-sm font-semibold">{props.bill.title}</span>
@@ -45,7 +45,7 @@ export function BillRow(props: { bill: BillItem; onManage: () => void }) {
           type="button"
           aria-label={`Manage ${props.bill.title}`}
           onClick={() => props.onManage()}
-          class="inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+          class="-me-1.5 inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) active:scale-95"
         >
           <ArrowRightIcon class="size-4" />
         </button>

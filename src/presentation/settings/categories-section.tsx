@@ -47,7 +47,7 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
     Boolean(vm.deleting() || vm.renaming() || vm.addingUnder() || vm.moving());
 
   return (
-    <div class="flex flex-col gap-8">
+    <div class="flex flex-col gap-6">
       <FormMessage error={dialogOpen() ? '' : vm.error()} />
       <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="max-w-xl text-sm text-(--ui-muted-foreground)">

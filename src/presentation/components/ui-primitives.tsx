@@ -38,12 +38,12 @@ export function PageHeader(props: {
   actions?: UiSlot;
 }) {
   return (
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-3">
-      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-2.5 sm:gap-y-3">
+      <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <Show when={props.heading}>
-          <p class="text-lg font-semibold tracking-tight">{props.heading}</p>
+          <p class="truncate text-lg font-semibold tracking-tight">{props.heading}</p>
         </Show>
-        <div class="flex min-w-0 items-center gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
           <Show when={props.detail}>
             <p class="text-sm text-(--ui-muted-foreground)">{props.detail}</p>
           </Show>
@@ -69,7 +69,7 @@ export function EmptyState(props: {
 }) {
   return (
     <div
-      class={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface) px-6 py-10 text-center ${props.class ?? ''}`}
+      class={`flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-(--ui-border) bg-(--ui-surface) px-4 py-8 text-center sm:px-6 sm:py-10 ${props.class ?? ''}`}
     >
       <div class="flex size-11 items-center justify-center rounded-full bg-(--ui-muted) text-(--ui-foreground)">
         {props.icon}

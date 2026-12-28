@@ -301,7 +301,7 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
               </div>
 
               <div class="flex flex-col gap-2">
-                <Label class="flex items-center justify-between gap-3 rounded-xl bg-(--ui-background) px-3.5 py-2.5 text-sm">
+                <Label class="finn-inset flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
                   <span class="flex flex-col">
                     <span class="font-medium text-(--ui-foreground)">Default expense</span>
                     <span class="text-xs text-(--ui-muted-foreground)">
@@ -315,7 +315,7 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                     <SwitchThumb />
                   </Switch>
                 </Label>
-                <Label class="flex items-center justify-between gap-3 rounded-xl bg-(--ui-background) px-3.5 py-2.5 text-sm">
+                <Label class="finn-inset flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
                   <span class="flex flex-col">
                     <span class="font-medium text-(--ui-foreground)">Default income</span>
                     <span class="text-xs text-(--ui-muted-foreground)">

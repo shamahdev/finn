@@ -131,7 +131,7 @@ function BudgetRow(props: {
   const pace = () => paceMeta(props.item.paceStatus);
 
   return (
-    <div class={props.indented ? 'flex flex-col gap-2 ps-6' : 'flex flex-col gap-2'}>
+    <div class={props.indented ? 'flex flex-col gap-2 ps-4 sm:ps-6' : 'flex flex-col gap-2'}>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-1.5">
           <Show when={props.indented}>
@@ -154,7 +154,7 @@ function BudgetRow(props: {
           </Show>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <Show when={pace()}>
             {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
           </Show>
@@ -167,7 +167,7 @@ function BudgetRow(props: {
               <MenuTrigger
                 aria-label={`Actions for ${props.item.name}`}
                 disabled={props.pending}
-                class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
               >
                 <MoreHorizontalIcon class="size-4" />
               </MenuTrigger>
@@ -196,6 +196,7 @@ function BudgetRow(props: {
         min={0}
         max={props.item.limit}
         format={() => spentText()}
+        class="max-sm:grid-cols-1"
       >
         <MeterLabel class="text-xs text-(--ui-muted-foreground)">
           <Show when={props.item.remaining !== null} fallback="Exchange rate unavailable">
@@ -297,7 +298,7 @@ function BudgetsPage() {
         navigation={
           <Toolbar
             aria-label="Period navigation"
-            class="flex h-9 items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
+            class="flex items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface) p-0.5"
           >
             <ToolbarButton
               aria-label="Previous period"
@@ -342,7 +343,7 @@ function BudgetsPage() {
       <Show when={view().branches.length > 0}>
         <section
           aria-labelledby="budget-summary-heading"
-          class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+          class="finn-card flex flex-col gap-5 p-4 sm:p-5"
         >
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="budget-summary-heading" class="text-base font-semibold">
@@ -358,27 +359,27 @@ function BudgetsPage() {
             </Link>
           </div>
 
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+            <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4">
               <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
-              <span class="money text-lg">
+              <span class="money truncate text-base sm:text-lg">
                 {view().totalBudgeted === null
                   ? 'Unavailable'
                   : privacy.money(view().totalBudgeted ?? 0, view().defaultCurrency)}
               </span>
             </div>
-            <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
+            <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4">
               <span class="text-xs text-(--ui-muted-foreground)">Spent in budgeted</span>
-              <span class="money text-lg">
+              <span class="money truncate text-base sm:text-lg">
                 {view().totalSpent === null
                   ? 'Unavailable'
                   : privacy.money(view().totalSpent ?? 0, view().defaultCurrency)}
               </span>
             </div>
-            <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-background) px-4 py-3">
+            <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4">
               <span class="text-xs text-(--ui-muted-foreground)">Remaining</span>
               <span
-                class={`money text-lg ${
+                class={`money truncate text-base sm:text-lg ${
                   (view().totalRemaining ?? 0) < 0
                     ? 'text-(--finn-danger)'
                     : 'text-(--finn-positive)'
@@ -389,13 +390,13 @@ function BudgetsPage() {
                   : privacy.money(view().totalRemaining ?? 0, view().defaultCurrency)}
               </span>
             </div>
-            <div class="flex flex-col gap-0.5 rounded-xl bg-(--ui-muted)/70 px-4 py-3">
-              <span class="text-xs font-medium text-(--ui-muted-foreground)">
+            <div class="flex min-w-0 flex-col gap-0.5 rounded-xl border border-(--ui-border) bg-(--ui-muted)/70 px-3.5 py-3 sm:px-4">
+              <span class="truncate text-xs font-medium text-(--ui-muted-foreground)">
                 {view().isCurrentPeriod
                   ? `Safe to spend (${view().daysRemaining}d left)`
                   : 'Daily allowance'}
               </span>
-              <span class="money text-lg text-(--ui-foreground)">
+              <span class="money truncate text-base text-(--ui-foreground) sm:text-lg">
                 {view().totalDailySafeToSpend === null
                   ? 'Not active'
                   : `${privacy.money(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
@@ -466,7 +467,7 @@ function BudgetsPage() {
           <div class="flex flex-col gap-3">
             <For each={view().branches}>
               {(branch) => (
-                <div class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs">
+                <div class="finn-card flex flex-col gap-4 p-4 sm:p-5">
                   <Show
                     when={branch.parentBudget}
                     fallback={
@@ -542,11 +543,11 @@ function BudgetsPage() {
           <h2 id="unbudgeted-heading" class="text-base font-semibold">
             Unbudgeted spending
           </h2>
-          <ul class="divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+          <ul class="finn-card divide-y divide-(--ui-border) overflow-hidden">
             <For each={view().unbudgeted}>
               {(item) => (
-                <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <span class="min-w-0 truncate font-medium">
+                <li class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-sm sm:gap-3 sm:px-4">
+                  <span class="min-w-0 flex-1 truncate font-medium">
                     {item.parentName ? `${item.parentName} / ${item.name}` : item.name}
                   </span>
                   <div class="flex items-center gap-3">

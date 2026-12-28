@@ -15,8 +15,8 @@ export const Route = createFileRoute('/_auth')({
 
 function AuthLayout() {
   return (
-    <div class="flex min-h-dvh flex-col bg-(--ui-background)">
-      <header class="mx-auto flex h-14 w-full max-w-5xl items-center px-6">
+    <div class="flex min-h-dvh flex-col overflow-x-clip bg-(--ui-background)">
+      <header class="mx-auto flex h-14 w-full max-w-5xl items-center ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pt-[env(safe-area-inset-top,0px)] sm:px-6">
         <Link
           to="/sign-in"
           aria-label="Finn"
@@ -26,7 +26,7 @@ function AuthLayout() {
         </Link>
       </header>
       <main class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 pb-[max(3rem,env(safe-area-inset-bottom,0px))]">
-        <div class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-6 shadow-xs sm:p-7">
+        <div class="finn-card flex flex-col gap-5 p-5 sm:p-7">
           <Outlet />
         </div>
         <p class="mt-5 text-center text-xs text-(--ui-muted-foreground)">

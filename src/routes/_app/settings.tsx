@@ -89,12 +89,12 @@ function Settings() {
           <TabsTab value="security">Security</TabsTab>
         </TabsList>
 
-        <TabsPanel value="profile" class="pt-6">
+        <TabsPanel value="profile" class="pt-5">
           <div class="flex flex-col gap-5">
             <FormMessage error={vm.error() || sessionVm.error()} />
 
             <section
-              class="flex flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+              class="finn-card flex flex-col gap-4 p-4 sm:p-5"
               aria-labelledby="account-heading"
             >
               <div class="flex flex-wrap items-center justify-between gap-3">
@@ -121,7 +121,7 @@ function Settings() {
             <Link
               to="/budgets"
               search={{}}
-              class="flex items-center justify-between gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 text-(--ui-foreground) no-underline shadow-2xs transition-colors hover:border-(--ui-input) hover:bg-(--ui-background)/60"
+              class="finn-card flex items-center justify-between gap-4 p-4 text-(--ui-foreground) no-underline transition-colors hover:border-(--ui-input) hover:bg-(--ui-background)/60 active:scale-[0.99] sm:p-5"
             >
               <div class="flex min-w-0 items-center gap-3.5">
                 <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--ui-muted) text-(--ui-foreground)">
@@ -138,7 +138,7 @@ function Settings() {
             </Link>
 
             <section
-              class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+              class="finn-card flex flex-col gap-5 p-4 sm:p-5"
               aria-labelledby="preferences-heading"
             >
               <h2 id="preferences-heading" class="text-base font-semibold">
@@ -248,7 +248,7 @@ function Settings() {
             </section>
 
             <section
-              class="flex flex-col gap-2 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs"
+              class="finn-card flex flex-col gap-2 p-4 sm:p-5"
               aria-labelledby="rate-heading"
             >
               <div class="flex items-center gap-1.5">
@@ -282,19 +282,19 @@ function Settings() {
           </div>
         </TabsPanel>
 
-        <TabsPanel value="categories" class="pt-6">
+        <TabsPanel value="categories" class="pt-5">
           <CategoriesSection categories={data().categories} />
         </TabsPanel>
 
-        <TabsPanel value="security" class="pt-6">
-          <div class="flex flex-col gap-5">
-            <div class="rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs">
+        <TabsPanel value="security" class="pt-5">
+          <div class="flex min-w-0 flex-col gap-5">
+            <div class="finn-card min-w-0 p-4 sm:p-5">
               <PasskeysSection passkeys={data().passkeys} />
             </div>
-            <div class="rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs">
+            <div class="finn-card min-w-0 p-4 sm:p-5">
               <PersonalKeysSection keys={data().keys} />
             </div>
-            <div class="rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs">
+            <div class="finn-card min-w-0 p-4 sm:p-5">
               <AgentConnectionSection mcpUrl={settings().mcpUrl} />
             </div>
           </div>

@@ -272,8 +272,8 @@ function Home() {
               </Menu>
             </div>
           </div>
-          <div class="pointer-events-none relative z-10 flex flex-col gap-2">
-            <span class="money truncate text-2xl tracking-tight">
+          <div class="pointer-events-none relative z-10 flex flex-col gap-1.5">
+            <span class="money truncate text-xl tracking-tight sm:text-2xl">
               {privacy.money(account.balance, account.currency)}
             </span>
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -369,7 +369,7 @@ function Home() {
   };
 
   return (
-    <div class="flex flex-col gap-7">
+    <div class="flex flex-col gap-6">
       <FormMessage
         error={
           accountVm.editing() || accountVm.removing() || accountVm.adjusting()
@@ -380,7 +380,7 @@ function Home() {
 
       <section
         aria-labelledby="hero-balance-heading"
-        class="flex flex-col gap-5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs sm:p-6"
+        class="finn-card flex flex-col gap-5 p-4 sm:p-6"
       >
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center gap-1.5">
@@ -400,8 +400,8 @@ function Home() {
             </Link>
           </div>
 
-          <div class="flex items-center gap-2">
-            <p class="money text-3xl tracking-tight sm:text-4xl">
+          <div class="flex min-w-0 items-center gap-2">
+            <p class="money min-w-0 truncate text-[clamp(1.625rem,7vw,2.25rem)] leading-tight tracking-tight">
               <Show
                 when={home().totalBalance !== null}
                 fallback={<span class="text-(--ui-muted-foreground)">Unavailable</span>}
@@ -513,14 +513,14 @@ function Home() {
             Add account
           </Button>
         </div>
-        <div class="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:items-start sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+        <div class="scrollbar-none -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:items-start sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
           <For each={stackAccounts(home().accounts)}>
             {(stack) => {
               const front = () =>
                 stack.accounts.find((account) => account.id === frontAccounts()[stack.key]) ??
                 stack.accounts[0];
               return (
-                <div class="flex w-[82%] shrink-0 snap-start flex-col sm:w-auto">
+                <div class="flex w-[84%] max-w-80 shrink-0 snap-start flex-col sm:w-auto sm:max-w-none">
                   <For each={stack.accounts.filter((account) => account.id !== front()?.id)}>
                     {(account) => {
                       const theme = () => accountBrandTheme(account.preset, account.color);
@@ -572,10 +572,10 @@ function Home() {
               <ChevronDownIcon class="size-3.5 transition-transform group-data-open:rotate-180" />
             </CollapsibleTrigger>
             <CollapsiblePanel>
-              <ul class="mt-2 flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs">
+              <ul class="finn-card mt-2 flex flex-col divide-y divide-(--ui-border) overflow-hidden">
                 <For each={home().archivedAccounts}>
                   {(account) => (
-                    <li class="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <li class="flex flex-wrap items-center gap-3 px-3.5 py-3 sm:px-4">
                       <AccountBadge
                         preset={account.preset}
                         icon={account.icon}
@@ -764,7 +764,7 @@ function Home() {
             >
               <ul
                 aria-label={`Bills on ${compactDate(date())}`}
-                class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) shadow-2xs"
+                class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden"
               >
                 <For each={pickedBills()}>
                   {(bill) => (

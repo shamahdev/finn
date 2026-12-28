@@ -15,7 +15,7 @@ export function SectionCard(
 ) {
   return (
     <section
-      class={`flex min-w-0 flex-col gap-4 rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-5 shadow-2xs ${props.class ?? ''}`}
+      class={`finn-card flex min-w-0 flex-col gap-4 p-4 sm:p-5 ${props.class ?? ''}`}
       aria-labelledby={props.id}
     >
       <div class="flex items-center justify-between gap-2">

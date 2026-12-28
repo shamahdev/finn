@@ -6,6 +6,7 @@ import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel } from '../../domain/period/period';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
+import { ArrowRightIcon } from '../../presentation/components/icons';
 import { NetWorthChart } from '../../presentation/components/net-worth-chart';
 import { usePrivacy } from '../../presentation/components/privacy-context';
 import { SectionCard } from '../../presentation/components/section-card';
@@ -37,7 +38,7 @@ const formatTotals = (items: ReadonlyArray<{ currency: Currency; total: number }
 };
 
 const tileClass =
-  'flex min-w-0 flex-col gap-0.5 rounded-2xl border border-(--ui-border) bg-(--ui-surface) px-4 py-3.5 text-inherit no-underline shadow-2xs transition-colors hover:border-(--ui-input)';
+  'finn-card group flex min-w-0 flex-col gap-0.5 px-3.5 py-3 text-inherit no-underline transition-colors hover:border-(--ui-input) active:scale-[0.99] sm:px-4 sm:py-3.5';
 
 function Stats() {
   const data = Route.useLoaderData();
@@ -68,10 +69,15 @@ function Stats() {
         detail={`${compactDate(data().period.start)} to ${compactDate(data().period.end)}`}
       />
 
-      <div class="grid gap-3 sm:grid-cols-3">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Link to="/transactions" search={{ kind: 'expense' }} class={tileClass}>
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Spent</span>
-          <span class="money truncate text-lg">{privacy.mask(formatTotals(expenses()))}</span>
+          <span class="flex items-center justify-between gap-1 text-xs font-medium text-(--ui-muted-foreground)">
+            <span>Spent</span>
+            <ArrowRightIcon class="size-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
+          </span>
+          <span class="money truncate text-base sm:text-lg">
+            {privacy.mask(formatTotals(expenses()))}
+          </span>
           <Show when={data().spendingComparison.deltaPercent !== null}>
             <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
               <span
@@ -91,16 +97,20 @@ function Stats() {
           </Show>
         </Link>
         <Link to="/transactions" search={{ kind: 'income' }} class={tileClass}>
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
-          <span class="money truncate text-lg text-(--finn-positive)">
+          <span class="flex items-center justify-between gap-1 text-xs font-medium text-(--ui-muted-foreground)">
+            <span>Income</span>
+            <ArrowRightIcon class="size-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
+          </span>
+          <span class="money truncate text-base text-(--finn-positive) sm:text-lg">
             {privacy.mask(formatTotals(incomes()))}
           </span>
         </Link>
-        <Link to="/budgets" search={{}} class={tileClass}>
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">
-            {budgets().totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgets'}
+        <Link to="/budgets" search={{}} class={`${tileClass} col-span-2 sm:col-span-1`}>
+          <span class="flex items-center justify-between gap-1 text-xs font-medium text-(--ui-muted-foreground)">
+            <span>{budgets().totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgets'}</span>
+            <ArrowRightIcon class="size-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
           </span>
-          <span class="money truncate text-lg">{budgetValue()}</span>
+          <span class="money truncate text-base sm:text-lg">{budgetValue()}</span>
           <Show when={budgets().totalDailySafeToSpend !== null}>
             <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
               {privacy.mask(`${budgets().totalPercent ?? 0}%`, '••%')} used ·{' '}
@@ -123,14 +133,14 @@ function Stats() {
             <TabsTab value="expense">Spending</TabsTab>
             <TabsTab value="income">Income</TabsTab>
           </TabsList>
-          <TabsPanel value="expense" class="pt-3">
+          <TabsPanel value="expense" class="pt-4">
             <CategoryBreakdown
               items={expenses()}
               categories={data().categories}
               emptyText="No spending this period."
             />
           </TabsPanel>
-          <TabsPanel value="income" class="pt-3">
+          <TabsPanel value="income" class="pt-4">
             <CategoryBreakdown
               items={incomes()}
               categories={data().categories}

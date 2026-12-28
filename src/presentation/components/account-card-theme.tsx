@@ -129,7 +129,7 @@ export function AccountCardSurface(
   return (
     <div
       style={{ 'background-color': theme().background }}
-      class={`relative aspect-[1.586/1] w-full overflow-hidden rounded-2xl shadow-sm ring-1 ring-inset ${
+      class={`relative aspect-[1.586/1] min-h-44 w-full overflow-hidden rounded-2xl shadow-sm ring-1 ring-inset ${
         theme().ink === 'dark' ? 'ring-black/10' : 'ring-white/15'
       } ${inkClass()} ${props.class ?? ''}`}
     >

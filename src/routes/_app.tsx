@@ -11,18 +11,12 @@ import { CommandPalette } from '../presentation/components/command-palette';
 import { getCachedSessionUser } from '../presentation/components/invalidate-data';
 import {
   ArrowLeftRightIcon,
-  ArrowLeftRightBoldIcon,
   CalendarIcon,
-  CalendarFilledIcon,
   ChartBarIcon,
-  ChartBarFilledIcon,
   HomeIcon,
-  HomeFilledIcon,
   PlusIcon,
   SettingsIcon,
-  SettingsFilledIcon,
   TargetIcon,
-  TargetFilledIcon,
 } from '../presentation/components/icons';
 import { PrivacyProvider } from '../presentation/components/privacy-context';
 import { AppToastRegion } from '../presentation/components/ui-primitives';
@@ -41,31 +35,16 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-type NavIconComponent = typeof HomeIcon;
-
-// Both icons render and CSS picks one from the link's active state, so the server
-// and client markup match. The parent link needs the `group/nav` class.
-function NavIcon(props: { icon: NavIconComponent; activeIcon: NavIconComponent; class: string }) {
-  return (
-    <>
-      <props.icon class={`${props.class} shrink-0 group-data-[status=active]/nav:hidden`} />
-      <props.activeIcon
-        class={`${props.class} hidden shrink-0 group-data-[status=active]/nav:block`}
-      />
-    </>
-  );
-}
-
 function TopBar() {
   const title = useRouterState({
     select: (state) => state.matches.at(-1)?.staticData.title,
   });
   const iconClass =
-    'group/nav inline-flex size-10 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)';
+    'inline-flex size-10 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)';
 
   return (
-    <header class="sticky top-0 z-30 bg-(--ui-background)/95 px-4 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md sm:px-6 lg:px-8">
-      <div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-1 sm:gap-3">
+    <header class="sticky top-0 z-30 border-b border-(--ui-border)/60 bg-(--ui-background)/95 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pt-[env(safe-area-inset-top,0px)] backdrop-blur-md sm:px-6 lg:px-8">
+      <div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 sm:gap-3">
         <div class="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
             to="/"
@@ -86,7 +65,7 @@ function TopBar() {
             title="Stats"
             class={`${iconClass} data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)`}
           >
-            <NavIcon icon={ChartBarIcon} activeIcon={ChartBarFilledIcon} class="size-5" />
+            <ChartBarIcon class="size-5 shrink-0" />
           </Link>
           <Link
             to="/settings"
@@ -95,7 +74,7 @@ function TopBar() {
             title="Settings"
             class={`${iconClass} data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)`}
           >
-            <NavIcon icon={SettingsIcon} activeIcon={SettingsFilledIcon} class="size-5" />
+            <SettingsIcon class="size-5 shrink-0" />
           </Link>
         </div>
       </div>
@@ -111,23 +90,23 @@ function FloatingBottomBar() {
   };
 
   const desktopItemClass =
-    'group/nav inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted)/70 hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)';
+    'inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted)/70 hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:font-semibold data-[status=active]:text-(--ui-foreground)';
 
   const mobileItemClass =
-    'group/nav flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[10px] font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:text-(--ui-foreground) data-[status=active]:bg-(--ui-muted) data-[status=active]:text-(--ui-foreground)';
+    'flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 text-[10px] leading-tight font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:text-(--ui-foreground) active:scale-95 data-[status=active]:bg-(--ui-muted) data-[status=active]:font-semibold data-[status=active]:text-(--ui-foreground)';
 
   return (
     <nav
       aria-label="Main navigation"
-      class="pointer-events-none fixed inset-x-0 bottom-[max(0.875rem,env(safe-area-inset-bottom,0px))] z-40 px-3"
+      class="pointer-events-none fixed inset-x-0 bottom-[max(0.875rem,env(safe-area-inset-bottom,0px))] z-40 ps-[max(0.75rem,env(safe-area-inset-left,0px))] pe-[max(0.75rem,env(safe-area-inset-right,0px))]"
     >
-      <div class="pointer-events-auto mx-auto hidden w-fit max-w-full items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface)/95 p-1.5 shadow-lg backdrop-blur-md md:flex">
+      <div class="pointer-events-auto mx-auto hidden w-fit max-w-full items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface)/95 p-1.5 shadow-(--finn-shadow-float) backdrop-blur-md md:flex">
         <Link to="/" activeOptions={{ exact: true }} class={desktopItemClass}>
-          <NavIcon icon={HomeIcon} activeIcon={HomeFilledIcon} class="size-4" />
+          <HomeIcon class="size-4 shrink-0" />
           <span>Home</span>
         </Link>
         <Link to="/transactions" search={{}} class={desktopItemClass}>
-          <NavIcon icon={ArrowLeftRightIcon} activeIcon={ArrowLeftRightBoldIcon} class="size-4" />
+          <ArrowLeftRightIcon class="size-4 shrink-0" />
           <span>Transactions</span>
         </Link>
 
@@ -142,23 +121,23 @@ function FloatingBottomBar() {
         </Button>
 
         <Link to="/budgets" search={{}} class={desktopItemClass}>
-          <NavIcon icon={TargetIcon} activeIcon={TargetFilledIcon} class="size-4" />
+          <TargetIcon class="size-4 shrink-0" />
           <span>Budgets</span>
         </Link>
         <Link to="/bills" search={{}} class={desktopItemClass}>
-          <NavIcon icon={CalendarIcon} activeIcon={CalendarFilledIcon} class="size-4" />
+          <CalendarIcon class="size-4 shrink-0" />
           <span>Bills</span>
         </Link>
       </div>
 
-      <div class="pointer-events-auto mx-auto grid w-full max-w-md grid-cols-[1fr_1fr_auto_1fr_1fr] items-center gap-1 rounded-full border border-(--ui-border) bg-(--ui-surface)/95 p-1.5 shadow-lg backdrop-blur-md md:hidden">
+      <div class="pointer-events-auto mx-auto grid w-full max-w-md grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5 rounded-full border border-(--ui-border) bg-(--ui-surface)/95 p-1.5 shadow-(--finn-shadow-float) backdrop-blur-md md:hidden">
         <Link to="/" activeOptions={{ exact: true }} class={mobileItemClass}>
-          <NavIcon icon={HomeIcon} activeIcon={HomeFilledIcon} class="size-4" />
-          <span class="truncate">Home</span>
+          <HomeIcon class="size-4 shrink-0" />
+          <span class="max-w-full truncate">Home</span>
         </Link>
         <Link to="/transactions" search={{}} class={mobileItemClass}>
-          <NavIcon icon={ArrowLeftRightIcon} activeIcon={ArrowLeftRightBoldIcon} class="size-4" />
-          <span class="truncate">Transactions</span>
+          <ArrowLeftRightIcon class="size-4 shrink-0" />
+          <span class="max-w-full truncate">Transactions</span>
         </Link>
 
         <Button
@@ -171,12 +150,12 @@ function FloatingBottomBar() {
         </Button>
 
         <Link to="/budgets" search={{}} class={mobileItemClass}>
-          <NavIcon icon={TargetIcon} activeIcon={TargetFilledIcon} class="size-4" />
-          <span class="truncate">Budgets</span>
+          <TargetIcon class="size-4 shrink-0" />
+          <span class="max-w-full truncate">Budgets</span>
         </Link>
         <Link to="/bills" search={{}} class={mobileItemClass}>
-          <NavIcon icon={CalendarIcon} activeIcon={CalendarFilledIcon} class="size-4" />
-          <span class="truncate">Bills</span>
+          <CalendarIcon class="size-4 shrink-0" />
+          <span class="max-w-full truncate">Bills</span>
         </Link>
       </div>
     </nav>
@@ -190,7 +169,7 @@ function AppLayout() {
   return (
     <PrivacyProvider>
       <ActionSheetsProvider>
-        <div class="flex min-h-dvh flex-col bg-(--ui-background) text-(--ui-foreground)">
+        <div class="flex min-h-dvh flex-col overflow-x-clip bg-(--ui-background) text-(--ui-foreground)">
           <a
             href="#main-content"
             class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-(--ui-primary) focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:text-(--ui-primary-foreground) focus:shadow-md focus:outline-2 focus:outline-offset-2 focus:outline-(--ui-ring-border)"
@@ -211,7 +190,7 @@ function AppLayout() {
           <main
             id="main-content"
             tabindex={-1}
-            class="min-w-0 flex-1 px-4 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-5 lg:px-8"
+            class="min-w-0 flex-1 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-6 lg:px-8"
           >
             <div class="mx-auto flex max-w-5xl flex-col gap-4">
               <Outlet />

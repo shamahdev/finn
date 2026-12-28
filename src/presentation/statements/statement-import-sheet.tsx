@@ -56,7 +56,7 @@ function ChooseFile(props: { vm: StatementImportViewModel }) {
         void vm().openFile(vm().file(), vm().password());
       }}
     >
-      <div class="flex flex-col gap-2 rounded-xl bg-(--ui-background) px-3.5 py-3 text-sm">
+      <div class="finn-inset flex flex-col gap-2 px-3.5 py-3 text-sm">
         <span class="font-medium">Where to get the file</span>
         <ul class="flex list-disc flex-col gap-1 ps-4 text-(--ui-muted-foreground)">
           <For each={vm().importer()?.sources ?? []}>{(source) => <li>{source}</li>}</For>
@@ -93,7 +93,7 @@ function ChooseFile(props: { vm: StatementImportViewModel }) {
       </Show>
 
       <FormMessage error={vm().error()} />
-      <div class="flex justify-end gap-2 pt-1">
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
         <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
         <Show when={vm().needsPassword()}>
           <Button
@@ -342,7 +342,7 @@ function ReviewRows(props: {
         </ul>
       </Show>
 
-      <div class="flex flex-col gap-2 rounded-xl bg-(--ui-background) px-3.5 py-3 text-sm">
+      <div class="finn-inset flex flex-col gap-2 px-3.5 py-3 text-sm">
         <div class="flex justify-between gap-3">
           <span class="text-(--ui-muted-foreground)">Balance in the file</span>
           <span class="money">{privacy.money(closingBalance(), 'IDR')}</span>
@@ -367,7 +367,7 @@ function ReviewRows(props: {
       </div>
 
       <FormMessage error={vm().error()} />
-      <div class="flex justify-end gap-2 pt-1">
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
         <Button
           class="h-9 rounded-full px-4"
           disabled={vm().pending()}
