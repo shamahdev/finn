@@ -1,0 +1,21 @@
+{
+  "unauthenticated": {
+    "mcpServers": {
+      "finn": {
+        "type": "http",
+        "url": "https://<finn-host>/mcp"
+      }
+    }
+  },
+  "authenticated": {
+    "mcpServers": {
+      "finn": {
+        "type": "http",
+        "url": "https://<finn-host>/mcp",
+        "headers": {
+          "x-api-key": "finn_..."
+        }
+      }
+    }
+  }
+}
