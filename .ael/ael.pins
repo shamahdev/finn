@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "invariant.active_cash_account_present": {
+      "verifier_symbols": {
+        "src::application::account::manage-accounts.test::accounts::protects_the_last_active_cash_account_from_removal_or_renaming": {
+          "file": "src/application/account/manage-accounts.test.ts",
+          "body_hash": "e28c761fa35b60760a3bed49350845bf53cb3fb0c73cb3413c1bb381401314ff"
+        }
+      }
+    },
+    "invariant.bounded_external_fx_timeout": {
+      "verifier_symbols": {
+        "src::application::exchange-rate::exchange-rates.test::exchange_rates::aborts_stalled_upstream_exchange_rate_fetches_at_the_configured_timeout": {
+          "file": "src/application/exchange-rate/exchange-rates.test.ts",
+          "body_hash": "1e541e4c78a871fd7a8c6d516c39347f1aae593e967b3e340370fd065f947a8b"
+        }
+      }
+    },
+    "invariant.debts_excluded_from_cash_flow": {
+      "verifier_symbols": {
+        "src::application::debt::manage-debts.test::debts::records_the_disbursement_as_an_income_and_counts_the_debt_in_net_worth": {
+          "file": "src/application/debt/manage-debts.test.ts",
+          "body_hash": "b3e3e881c54c9434d529b545724d3d471f6139f817adb82cf4badaed5e89a607"
+        }
+      }
+    },
+    "invariant.derived_account_balances": {
+      "verifier_symbols": {
+        "src::application::account::manage-accounts.test::accounts::derives_each_balance_from_the_starting_balance_and_transactions": {
+          "file": "src/application/account/manage-accounts.test.ts",
+          "body_hash": "d1880f01b3392f54a92e8bd899ce52340992fccc7cb0c81079ec3488bbf34e3f"
+        }
+      }
+    },
+    "invariant.home_query_budget": {
+      "verifier_symbols": {
+        "src::application::home::home-view.test::home::shows_the_same_figures_as_each_detail_screen": {
+          "file": "src/application/home/home-view.test.ts",
+          "body_hash": "954c1277de48722de01a445bd0959c903a7f4c967ff5993eb9fcb200b7f6f41c"
+        }
+      }
+    },
+    "invariant.idempotent_schedule_posting": {
+      "verifier_symbols": {
+        "src::application::subscription::manage-subscriptions.test::subscriptions::posts_once_when_the_cron_runs_twice_on_one_day": {
+          "file": "src/application/subscription/manage-subscriptions.test.ts",
+          "body_hash": "11c0801dc7b549deb373fdef2ef9890b937997d6ced45ec2d75b8b32006d9138"
+        }
+      }
+    },
+    "invariant.past_budget_periods_immutable": {
+      "verifier_symbols": {
+        "src::application::budget::manage-budgets.test::budgets::rejects_past_periods_income_categories_and_non_positive_amounts": {
+          "file": "src/application/budget/manage-budgets.test.ts",
+          "body_hash": "656573f0e10e98ad9f069f25fcba654ebb2e65092150475805bf31c38eebf8dd"
+        }
+      }
+    },
+    "invariant.per_user_data_isolation": {
+      "verifier_symbols": {
+        "src::application::account::manage-accounts.test::accounts::cannot_change_or_see_another_user_s_account": {
+          "file": "src/application/account/manage-accounts.test.ts",
+          "body_hash": "6813d61cb036acd0c960a69140d5a0dab7eec2ea599ecdcf4d9918ab670ebc2a"
+        },
+        "src::application::category::manage-categories.test::categories::cannot_change_another_user_s_category": {
+          "file": "src/application/category/manage-categories.test.ts",
+          "body_hash": "528147c8cc76d703f3ddfca7ec9a2ffcf7f02f7d394dd7a130d3238d06e720a1"
+        }
+      }
+    },
+    "operation.application::add_debt": {
+      "signatures": {
+        "src::application::debt::manage-debts::addDebt": {
+          "file": "src/application/debt/manage-debts.ts",
+          "signature_hash": "78e4fe959c85953f869cb4b612551039b293a3a9f8bbbb038387d75fcdfd2961"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::debt::manage-debts.test::debts::records_the_disbursement_as_an_income_and_counts_the_debt_in_net_worth": {
+          "file": "src/application/debt/manage-debts.test.ts",
+          "body_hash": "b3e3e881c54c9434d529b545724d3d471f6139f817adb82cf4badaed5e89a607"
+        }
+      }
+    },
+    "operation.application::adjust_balance": {
+      "signatures": {
+        "src::application::transaction::manage-transactions::adjustBalance": {
+          "file": "src/application/transaction/manage-transactions.ts",
+          "signature_hash": "57bdbac2a7fc320b3756bda6f74e2ced6a6f874c888a1a9167d1bef395d9acd9"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::transaction::manage-transactions.test::transactions::records_an_adjustment_that_changes_the_balance_but_not_period_totals": {
+          "file": "src/application/transaction/manage-transactions.test.ts",
+          "body_hash": "7696f0c373ff7efdd5e6838a6a0039a366af16ce32a1566de91d355c5a7e79dd"
+        }
+      }
+    },
+    "operation.application::home_view": {
+      "signatures": {
+        "src::application::home::home-view::homeView": {
+          "file": "src/application/home/home-view.ts",
+          "signature_hash": "692bd673a41f10b685b948acfc5f348fe45442fc16c5aa51c7b76a9ccbed9eaf"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::home::home-view.test::home::shows_the_same_figures_as_each_detail_screen": {
+          "file": "src/application/home/home-view.test.ts",
+          "body_hash": "954c1277de48722de01a445bd0959c903a7f4c967ff5993eb9fcb200b7f6f41c"
+        }
+      }
+    },
+    "operation.application::list_accounts": {
+      "signatures": {
+        "src::application::account::manage-accounts::listAccounts": {
+          "file": "src/application/account/manage-accounts.ts",
+          "signature_hash": "78706ae9ac403e1e4cf52a1639d4dfafdadb38be4d454b69fca95ed4cf9cd50d"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::account::manage-accounts.test::accounts::cannot_change_or_see_another_user_s_account": {
+          "file": "src/application/account/manage-accounts.test.ts",
+          "body_hash": "6813d61cb036acd0c960a69140d5a0dab7eec2ea599ecdcf4d9918ab670ebc2a"
+        },
+        "src::application::account::manage-accounts.test::accounts::creates_only_one_cash_account_under_concurrent_listaccounts_calls": {
+          "file": "src/application/account/manage-accounts.test.ts",
+          "body_hash": "324cf58c80af645672ab60c984ba9d1c518ab05d8055b6294114b0caee7f3edc"
+        },
+        "src::application::account::manage-accounts.test::accounts::derives_each_balance_from_the_starting_balance_and_transactions": {
+          "file": "src/application/account/manage-accounts.test.ts",
+          "body_hash": "d1880f01b3392f54a92e8bd899ce52340992fccc7cb0c81079ec3488bbf34e3f"
+        }
+      }
+    },
+    "operation.application::pay_installment": {
+      "signatures": {
+        "src::application::debt::manage-debts::payInstallment": {
+          "file": "src/application/debt/manage-debts.ts",
+          "signature_hash": "26eddb7a3621b9f2f0b5395222385fc1ca85d7ec223e54428227e4d6bbcbef35"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::debt::manage-debts.test::debts::returns_the_remaining_debt_to_its_earlier_value_when_the_payment_is_deleted": {
+          "file": "src/application/debt/manage-debts.test.ts",
+          "body_hash": "7bdcf3ce2d8699edc074b4c035a2c8f93af012407453d3f49fb2ea7a23a7eada"
+        }
+      }
+    },
+    "operation.application::post_due_salaries": {
+      "signatures": {
+        "src::application::salary::manage-salaries::postDueSalaries": {
+          "file": "src/application/salary/manage-salaries.ts",
+          "signature_hash": "39f6a85513c5c047f9401ef3a382856fab9a2ac851edf01880bfb102cd726e72"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::salary::manage-salaries.test::salaries::posts_a_payday_that_falls_on_a_saturday_on_the_friday_before": {
+          "file": "src/application/salary/manage-salaries.test.ts",
+          "body_hash": "69b10e4c98736f466afa87a7a04e113f01421647fcc2a70397bf9b3aea309d3a"
+        }
+      }
+    },
+    "operation.application::post_due_subscriptions": {
+      "signatures": {
+        "src::application::subscription::manage-subscriptions::postDueSubscriptions": {
+          "file": "src/application/subscription/manage-subscriptions.ts",
+          "signature_hash": "9ed5f6038ee2b52b975b08a0987c906c1daa455dd1620acfa5308bf9605178b2"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::subscription::manage-subscriptions.test::subscriptions::catches_up_every_due_date_after_three_missed_days": {
+          "file": "src/application/subscription/manage-subscriptions.test.ts",
+          "body_hash": "8927b158634cc6006e9a59d18d0de8861e955bd4aadb0004acbddef293a56540"
+        },
+        "src::application::subscription::manage-subscriptions.test::subscriptions::converts_a_usd_price_at_the_exchange_rate_in_use_on_each_due_date": {
+          "file": "src/application/subscription/manage-subscriptions.test.ts",
+          "body_hash": "a89acd090a5700ba1b8920994c7247d624ee4bee16f33eaad9db80282700d0ce"
+        },
+        "src::application::subscription::manage-subscriptions.test::subscriptions::posts_once_when_the_cron_runs_twice_on_one_day": {
+          "file": "src/application/subscription/manage-subscriptions.test.ts",
+          "body_hash": "11c0801dc7b549deb373fdef2ef9890b937997d6ced45ec2d75b8b32006d9138"
+        }
+      }
+    },
+    "operation.application::record_transaction": {
+      "signatures": {
+        "src::application::transaction::manage-transactions::recordTransaction": {
+          "file": "src/application/transaction/manage-transactions.ts",
+          "signature_hash": "7cb6273354cab7ff0942edd1c1ffebca3983529420b77b54fe021a3624cfdb43"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::transaction::manage-transactions.test::transactions::moves_both_sides_of_a_cross_currency_transfer_and_charges_its_fee": {
+          "file": "src/application/transaction/manage-transactions.test.ts",
+          "body_hash": "c07a754ff2b2eed0505135b6876f4ffe24c5741ba2c17b9667d9937ee2ec7cd0"
+        },
+        "src::application::transaction::manage-transactions.test::transactions::refuses_an_archived_account_a_category_of_the_other_kind_and_one_account_twice": {
+          "file": "src/application/transaction/manage-transactions.test.ts",
+          "body_hash": "c1f56a060ce0996ec5a69436af3ead9a4d1327921804f5f9e3b39fc017b49fb2"
+        }
+      }
+    },
+    "operation.application::refresh_exchange_rate": {
+      "signatures": {
+        "src::application::exchange-rate::exchange-rates::refreshExchangeRate": {
+          "file": "src/application/exchange-rate/exchange-rates.ts",
+          "signature_hash": "e913b9c61ad4860ea99071b95e4cd33b560ef00bc4543e154719b889ddbb6cc5"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::exchange-rate::exchange-rates.test::exchange_rates::keeps_the_previous_rate_and_logs_the_error_when_a_fetch_fails": {
+          "file": "src/application/exchange-rate/exchange-rates.test.ts",
+          "body_hash": "5a3c6c579fe4ab97da67bef33a0103ad4e3fe68a339a735ca7250d8729e08540"
+        },
+        "src::application::exchange-rate::exchange-rates.test::exchange_rates::stores_the_fetched_rate_once_per_date": {
+          "file": "src/application/exchange-rate/exchange-rates.test.ts",
+          "body_hash": "014b9b1a68ad025b2074904a210da24de71526e3263e9fd6a1448240fde7f4cc"
+        }
+      }
+    },
+    "operation.application::remove_account": {
+      "signatures": {
+        "src::application::account::manage-accounts::removeAccount": {
+          "file": "src/application/account/manage-accounts.ts",
+          "signature_hash": "61e39fa3b6b88e00313e648322f1d383a1bb393c8f20ae7eb48ff263b8dc1141"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::account::manage-accounts.test::accounts::archives_an_account_removed_without_its_transactions_and_restores_it": {
+          "file": "src/application/account/manage-accounts.test.ts",
+          "body_hash": "c9cc0901760b621b8d72d1dd144123eaf37ae7847ec153ed0198bee8f9690eed"
+        },
+        "src::application::account::manage-accounts.test::accounts::deletes_an_account_with_its_transactions_and_keeps_other_balances": {
+          "file": "src/application/account/manage-accounts.test.ts",
+          "body_hash": "d1e1106a45d7808e21044e3c30e12bee7fe652bab322e3b07b93a9d342656951"
+        },
+        "src::application::account::manage-accounts.test::accounts::protects_the_last_active_cash_account_from_removal_or_renaming": {
+          "file": "src/application/account/manage-accounts.test.ts",
+          "body_hash": "e28c761fa35b60760a3bed49350845bf53cb3fb0c73cb3413c1bb381401314ff"
+        }
+      }
+    },
+    "operation.application::remove_budget": {
+      "signatures": {
+        "src::application::budget::manage-budgets::removeBudget": {
+          "file": "src/application/budget/manage-budgets.ts",
+          "signature_hash": "5357f2e87d2defa22f1e6f76872ec3223fc5b24f2393e7134ca2649bdb3632c3"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::budget::manage-budgets.test::budgets::carries_forward_from_effectivefrom_preserves_past_periods_and_supports_removal": {
+          "file": "src/application/budget/manage-budgets.test.ts",
+          "body_hash": "9b5ef8c01fd42e9ee8dbe5da99a9ccaf4b301bb22184f54dbabb14e16b067715"
+        }
+      }
+    },
+    "operation.application::set_budget": {
+      "signatures": {
+        "src::application::budget::manage-budgets::setBudget": {
+          "file": "src/application/budget/manage-budgets.ts",
+          "signature_hash": "66df862960da7bb5f1bfdd81d5c8d64e2f434fafd036ca6ad077223c88c88235"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::budget::manage-budgets.test::budgets::carries_forward_from_effectivefrom_preserves_past_periods_and_supports_removal": {
+          "file": "src/application/budget/manage-budgets.test.ts",
+          "body_hash": "9b5ef8c01fd42e9ee8dbe5da99a9ccaf4b301bb22184f54dbabb14e16b067715"
+        },
+        "src::application::budget::manage-budgets.test::budgets::rejects_past_periods_income_categories_and_non_positive_amounts": {
+          "file": "src/application/budget/manage-budgets.test.ts",
+          "body_hash": "656573f0e10e98ad9f069f25fcba654ebb2e65092150475805bf31c38eebf8dd"
+        },
+        "src::application::budget::manage-budgets.test::budgets::rolls_up_parent_spend_without_double_counting_totals_and_flags_child_over_allocation": {
+          "file": "src/application/budget/manage-budgets.test.ts",
+          "body_hash": "3fc013176455ad6350012adb4ce3662a5de2c05253b8955658d104c9c6c83e17"
+        }
+      }
+    },
+    "operation.application::set_up_new_user": {
+      "signatures": {
+        "src::application::user::set-up-new-user::setUpNewUser": {
+          "file": "src/application/user/set-up-new-user.ts",
+          "signature_hash": "fac10cc25eced51c58512763cac8eaf4afeb9542fffdc1083f9caf2a36046f78"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::user::set-up-new-user.test::setupnewuser::gives_a_new_user_an_active_cash_account_so_nothing_is_blocked": {
+          "file": "src/application/user/set-up-new-user.test.ts",
+          "body_hash": "6c8805b5808e0710d339796140c497c67ab565660969f9674fa75c4bb0e9ea1f"
+        },
+        "src::application::user::set-up-new-user.test::setupnewuser::gives_a_new_user_every_system_category": {
+          "file": "src/application/user/set-up-new-user.test.ts",
+          "body_hash": "ce14c281601707045c80f1b1acac85728f369e677e117ed7e79245f5aaa560db"
+        },
+        "src::application::user::set-up-new-user.test::setupnewuser::gives_a_new_user_idr_and_a_period_that_starts_on_day_1": {
+          "file": "src/application/user/set-up-new-user.test.ts",
+          "body_hash": "fc6d8c859f4f9092bd93771e0ee280bf5d5124f880a000f303a727ef3a4d5aea"
+        }
+      }
+    },
+    "operation.auth::create_auth": {
+      "signatures": {
+        "src::infrastructure::auth::auth::createAuth": {
+          "file": "src/infrastructure/auth/auth.ts",
+          "signature_hash": "ca72ebaf40bedd703ab6f4a4627f2699610c3719378b10ca9b4e32397e70f3f9"
+        }
+      }
+    },
+    "operation.cron::run_daily_jobs": {
+      "signatures": {
+        "src::infrastructure::cron::daily-jobs::runDailyJobs": {
+          "file": "src/infrastructure/cron/daily-jobs.ts",
+          "signature_hash": "90ca56b1d9327fc2daa8552d570e0e36e081469c24e21599e36e54ee0ab51cb4"
+        }
+      }
+    },
+    "operation.exchange_rate_client::fetch_frankfurter_rate": {
+      "signatures": {
+        "src::infrastructure::exchange-rate::frankfurter::makeFrankfurterExchangeRateSource": {
+          "file": "src/infrastructure/exchange-rate/frankfurter.ts",
+          "signature_hash": "49e6009b5adaba653c2f3bae896bb8aa36cbc677d6e50cdd5509fe7af8d38c0c"
+        }
+      },
+      "verifier_symbols": {
+        "src::application::exchange-rate::exchange-rates.test::exchange_rates::aborts_stalled_upstream_exchange_rate_fetches_at_the_configured_timeout": {
+          "file": "src/application/exchange-rate/exchange-rates.test.ts",
+          "body_hash": "1e541e4c78a871fd7a8c6d516c39347f1aae593e967b3e340370fd065f947a8b"
+        }
+      }
+    },
+    "operation.mcp::serve_agent_discovery": {
+      "signatures": {
+        "src::infrastructure::mcp::discovery::serveAgentDiscovery": {
+          "file": "src/infrastructure/mcp/discovery.ts",
+          "signature_hash": "dfae946776ad200559fdfa797cee92eb105ff6176abd3b21450d969dc35ea212"
+        }
+      },
+      "verifier_symbols": {
+        "src::infrastructure::mcp::discovery.test::agent_discovery::ignores_non_discovery_paths_and_post_requests": {
+          "file": "src/infrastructure/mcp/discovery.test.ts",
+          "body_hash": "f2a1b4e9f6eccd9ae1704ef765836b5e360153eefca81beb0f7ed2c5cca6c273"
+        },
+        "src::infrastructure::mcp::discovery.test::agent_discovery::serves_llms_txt_as_markdown_with_mcp_connection_instructions": {
+          "file": "src/infrastructure/mcp/discovery.test.ts",
+          "body_hash": "399e1402942cbb8e2539f28049ae24234fe90a149c67b27c2c0948e4eb840d1c"
+        },
+        "src::infrastructure::mcp::discovery.test::agent_discovery::serves_well_known_mcp_json_with_the_stateless_mcp_endpoint": {
+          "file": "src/infrastructure/mcp/discovery.test.ts",
+          "body_hash": "0a080a3d0e751b00e3b229df917697918cfe56537fb0b84a68a34b33c584e0be"
+        }
+      }
+    },
+    "operation.mcp::serve_mcp": {
+      "signatures": {
+        "src::infrastructure::mcp::finn-mcp::serveMcp": {
+          "file": "src/infrastructure/mcp/finn-mcp.ts",
+          "signature_hash": "a0388ff44bf1b6e75e28ae68a3819c9dfddb5fdb0a2f872989286d05c83ea7e2"
+        }
+      }
+    },
+    "operation.presentation_server::require_user_id": {
+      "signatures": {
+        "src::presentation::server::current-user::requireUserId": {
+          "file": "src/presentation/server/current-user.ts",
+          "signature_hash": "9a2f6052483178a060758a6b832fcaf577f0c91a13783d4e2250a63f6bcd84d3"
+        }
+      }
+    }
+  }
+}
