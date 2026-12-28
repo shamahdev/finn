@@ -105,7 +105,7 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Estimated monthly take-home
             </span>
-            <span class="money truncate text-base text-(--finn-positive) sm:text-lg">
+            <span class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
               {privacy.mask(summary().totalText)}
             </span>
           </div>

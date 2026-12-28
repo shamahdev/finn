@@ -20,7 +20,6 @@ import {
 import {
   ArrowDownLeftIcon,
   ArrowLeftRightIcon,
-  ArrowRightIcon,
   ArrowUpRightIcon,
   CheckIcon,
   CopyIcon,
@@ -269,7 +268,7 @@ export function AccountDetailSheet(props: {
                 >
                   {(num) => (
                     <Button
-                      class="h-8 shrink-0 rounded-full px-3 text-xs font-medium"
+                      class="h-8 min-w-21 shrink-0 justify-center rounded-full px-3 text-xs font-medium"
                       aria-label={`Copy ${account().name} account number`}
                       onClick={() => copyNumber(num())}
                     >
@@ -288,7 +287,7 @@ export function AccountDetailSheet(props: {
                   onClick={() => props.onRecordTransaction(account(), 'expense')}
                   class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
                 >
-                  <span class="flex size-11 items-center justify-center rounded-full bg-(--ui-primary) text-(--ui-primary-foreground) shadow-2xs transition-transform group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none">
+                  <span class="flex size-11 items-center justify-center rounded-full bg-(--ui-primary) text-(--ui-primary-foreground) shadow-2xs transition-transform group-active:scale-95 motion-reduce:transition-none">
                     <PlusIcon class="size-4.5" />
                   </span>
                   <span class="text-xs font-medium text-(--ui-foreground)">Record</span>
@@ -298,7 +297,7 @@ export function AccountDetailSheet(props: {
                   onClick={() => props.onRecordTransaction(account(), 'transfer')}
                   class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
                 >
-                  <span class="flex size-11 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted)">
+                  <span class="flex size-11 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-[transform,background-color] duration-150 ease-(--ease-out) group-hover:bg-(--ui-muted) group-active:scale-95 motion-reduce:transition-colors">
                     <ArrowLeftRightIcon class="size-4.5" />
                   </span>
                   <span class="text-xs font-medium text-(--ui-foreground)">Transfer</span>
@@ -308,7 +307,7 @@ export function AccountDetailSheet(props: {
                   onClick={() => props.onAdjustBalance(account())}
                   class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
                 >
-                  <span class="flex size-11 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted)">
+                  <span class="flex size-11 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-[transform,background-color] duration-150 ease-(--ease-out) group-hover:bg-(--ui-muted) group-active:scale-95 motion-reduce:transition-colors">
                     <SlidersHorizontalIcon class="size-4.5" />
                   </span>
                   <span class="text-xs font-medium text-(--ui-foreground)">Adjust</span>
@@ -319,7 +318,7 @@ export function AccountDetailSheet(props: {
                     onClick={() => props.onImportStatement(account())}
                     class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
                   >
-                    <span class="flex size-11 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted)">
+                    <span class="flex size-11 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-[transform,background-color] duration-150 ease-(--ease-out) group-hover:bg-(--ui-muted) group-active:scale-95 motion-reduce:transition-colors">
                       <UploadIcon class="size-4.5" />
                     </span>
                     <span class="text-xs font-medium text-(--ui-foreground)">Import</span>
@@ -330,7 +329,7 @@ export function AccountDetailSheet(props: {
                   onClick={() => props.onEditAccount(account())}
                   class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
                 >
-                  <span class="flex size-11 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted)">
+                  <span class="flex size-11 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-[transform,background-color] duration-150 ease-(--ease-out) group-hover:bg-(--ui-muted) group-active:scale-95 motion-reduce:transition-colors">
                     <PencilIcon class="size-4.5" />
                   </span>
                   <span class="text-xs font-medium text-(--ui-foreground)">Edit</span>
@@ -346,10 +345,9 @@ export function AccountDetailSheet(props: {
                     to="/transactions"
                     search={{ account: account().id }}
                     onClick={() => props.onOpenChange(false)}
-                    class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                    class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                   >
-                    <span>See all</span>
-                    <ArrowRightIcon class="size-3.5" />
+                    See all
                   </Link>
                 </div>
 

@@ -38,6 +38,10 @@ function SignUp() {
           <Input
             type="email"
             autocomplete="email"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck={false}
+            enterkeyhint="send"
             placeholder="you@example.com"
             pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
             required

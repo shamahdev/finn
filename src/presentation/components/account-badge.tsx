@@ -160,7 +160,15 @@ function BrandBadge(props: {
         <span
           class={`relative inline-flex shrink-0 overflow-hidden rounded-full after:absolute after:inset-0 after:rounded-full after:ring-1 after:ring-inset ${dims().rim} ${dims().box}`}
         >
-          <img src={src()} alt="" aria-hidden="true" class="size-full object-cover" />
+          <img
+            src={src()}
+            alt=""
+            aria-hidden="true"
+            width={40}
+            height={40}
+            decoding="async"
+            class="size-full object-cover"
+          />
         </span>
       )}
     </Show>

@@ -133,7 +133,7 @@ export function CategoryCard(props: {
           <AccordionHeader class="min-w-0 flex-1">
             <AccordionTrigger class="group gap-2">
               {title()}
-              <ChevronDownIcon class="size-4 shrink-0 text-(--ui-muted-foreground) transition-transform group-data-open:rotate-180" />
+              <ChevronDownIcon class="size-4 shrink-0 text-(--ui-muted-foreground) transition-transform duration-150 ease-(--ease-out) group-data-open:rotate-180 motion-reduce:transition-none" />
             </AccordionTrigger>
           </AccordionHeader>
         </Show>

@@ -114,9 +114,11 @@ export function CategoryBreakdown(props: {
                 when={group.children.length > 0}
                 fallback={
                   props.compact ? (
-                    <div class="flex justify-between gap-4">
-                      <span>{group.name}</span>
-                      <span class="money">{privacy.money(group.total, group.currency)}</span>
+                    <div class="flex items-start justify-between gap-4">
+                      <span class="min-w-0 wrap-anywhere">{group.name}</span>
+                      <span class="money shrink-0">
+                        {privacy.money(group.total, group.currency)}
+                      </span>
                     </div>
                   ) : (
                     <Meter
@@ -148,7 +150,7 @@ export function CategoryBreakdown(props: {
                           <MeterLabel>
                             <CollapsibleTrigger class="inline-flex items-center gap-1 border-0 bg-transparent p-0 text-inherit hover:underline">
                               <span>{group.name}</span>
-                              <ChevronDownIcon class="size-3.5 text-(--ui-muted-foreground) transition-transform data-open:rotate-180" />
+                              <ChevronDownIcon class="size-3.5 text-(--ui-muted-foreground) transition-transform duration-150 ease-(--ease-out) data-open:rotate-180 motion-reduce:transition-none" />
                             </CollapsibleTrigger>
                           </MeterLabel>
                           <MeterValue class="money" />
@@ -158,35 +160,37 @@ export function CategoryBreakdown(props: {
                         </Meter>
                       }
                     >
-                      <div class="flex items-center justify-between gap-4">
-                        <CollapsibleTrigger class="inline-flex items-center gap-1 border-0 bg-transparent p-0 text-inherit hover:underline">
-                          <span>{group.name}</span>
-                          <ChevronDownIcon class="size-3.5 text-(--ui-muted-foreground) transition-transform data-open:rotate-180" />
+                      <div class="flex items-start justify-between gap-4">
+                        <CollapsibleTrigger class="inline-flex min-w-0 items-center gap-1 border-0 bg-transparent p-0 text-start text-inherit hover:underline">
+                          <span class="min-w-0 wrap-anywhere">{group.name}</span>
+                          <ChevronDownIcon class="size-3.5 shrink-0 text-(--ui-muted-foreground) transition-transform duration-150 ease-(--ease-out) data-open:rotate-180 motion-reduce:transition-none" />
                         </CollapsibleTrigger>
-                        <span class="money">{privacy.money(group.total, group.currency)}</span>
+                        <span class="money shrink-0">
+                          {privacy.money(group.total, group.currency)}
+                        </span>
                       </div>
                     </Show>
                     <CollapsiblePanel>
                       <ul class="mt-1 flex flex-col gap-1 ps-4 text-xs text-(--ui-muted-foreground)">
                         <Show when={group.directTotal > 0}>
-                          <li class="flex items-center justify-between gap-4">
-                            <span class="flex items-center gap-1.5">
+                          <li class="flex items-start justify-between gap-4">
+                            <span class="flex min-w-0 items-center gap-1.5">
                               <CornerDownRightIcon class="size-3 shrink-0" />
-                              Direct ({group.name})
+                              <span class="min-w-0 wrap-anywhere">Direct ({group.name})</span>
                             </span>
-                            <span class="money">
+                            <span class="money shrink-0">
                               {privacy.money(group.directTotal, group.currency)}
                             </span>
                           </li>
                         </Show>
                         <For each={group.children}>
                           {(child) => (
-                            <li class="flex items-center justify-between gap-4">
-                              <span class="flex items-center gap-1.5">
+                            <li class="flex items-start justify-between gap-4">
+                              <span class="flex min-w-0 items-center gap-1.5">
                                 <CornerDownRightIcon class="size-3 shrink-0" />
-                                {child.name}
+                                <span class="min-w-0 wrap-anywhere">{child.name}</span>
                               </span>
-                              <span class="money">
+                              <span class="money shrink-0">
                                 {privacy.money(child.total, group.currency)}
                               </span>
                             </li>

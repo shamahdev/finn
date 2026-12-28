@@ -123,7 +123,7 @@ export function DebtsTab(props: {
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 sm:px-4 sm:py-3.5">
             <span class="text-xs font-medium text-(--ui-muted-foreground)">Remaining debt</span>
-            <span class="money truncate text-base sm:text-lg">
+            <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
               {privacy.mask(summary().remainingText)}
             </span>
           </div>
@@ -227,7 +227,7 @@ export function DebtsTab(props: {
                   <Collapsible>
                     <CollapsibleTrigger class="group flex w-full items-center justify-between gap-2 text-sm font-medium text-(--ui-muted-foreground) hover:text-(--ui-foreground)">
                       Installments ({paidCount(debt())} of {debt().installments.length} paid)
-                      <ChevronDownIcon class="size-4 shrink-0 transition-transform group-data-open:rotate-180" />
+                      <ChevronDownIcon class="size-4 shrink-0 transition-transform duration-150 ease-(--ease-out) group-data-open:rotate-180 motion-reduce:transition-none" />
                     </CollapsibleTrigger>
                     <CollapsiblePanel>
                       <ul class="flex flex-col divide-y divide-(--ui-border) text-xs text-(--ui-foreground) sm:text-sm">

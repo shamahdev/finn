@@ -70,7 +70,7 @@ export function SpendingHeatmap(props: {
           <p class="text-xs text-(--ui-muted-foreground)">
             {props.heatmap.activeDays === 0
               ? 'No expenses recorded in this Period.'
-              : `${props.heatmap.activeDays} active days`}
+              : `${props.heatmap.activeDays} active ${props.heatmap.activeDays === 1 ? 'day' : 'days'}`}
             <Show when={props.heatmap.activeDays > 0}>
               <Show when={props.heatmap.peakDay}>
                 {(peak) => (
@@ -83,7 +83,6 @@ export function SpendingHeatmap(props: {
                   </>
                 )}
               </Show>
-              . Click a day to filter.
             </Show>
           </p>
         </div>
@@ -107,7 +106,7 @@ export function SpendingHeatmap(props: {
                 title={`${shortDate(day.date)}: ${privacy.money(day.amount, props.heatmap.currency)}`}
                 aria-label={`${shortDate(day.date)}, ${privacy.money(day.amount, props.heatmap.currency)}`}
                 aria-pressed={isPicked() ? 'true' : 'false'}
-                class={`flex h-11 flex-col items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-transform hover:scale-[1.03] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) sm:h-9 ${cellClass(day.level)} ${
+                class={`flex h-11 flex-col items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-[transform,background-color,color] duration-150 ease-(--ease-out) active:scale-97 motion-reduce:transition-colors motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) sm:h-9 ${cellClass(day.level)} ${
                   isPicked() ? 'ring-2 ring-(--ui-foreground) ring-offset-1' : ''
                 }`}
               >

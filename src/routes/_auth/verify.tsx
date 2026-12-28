@@ -83,7 +83,7 @@ function Verify() {
         </Button>
         <Button
           type="button"
-          class="h-10 rounded-full"
+          class="h-10 rounded-full tabular-nums"
           disabled={vm.pending() || cooldown() > 0}
           onClick={handleResend}
         >

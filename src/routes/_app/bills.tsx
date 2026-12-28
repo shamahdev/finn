@@ -180,19 +180,6 @@ function BillsPage() {
     }
   };
 
-  const detail = () => {
-    switch (activeTab()) {
-      case 'calendar':
-        return undefined;
-      case 'subscriptions':
-        return 'Recurring expenses posted automatically on each due date.';
-      case 'debts':
-        return 'Loans, paylater plans, and the Installments left on each.';
-      case 'salaries':
-        return 'Scheduled take-home pay posted automatically on each Payday.';
-    }
-  };
-
   return (
     <div class="flex flex-col gap-6">
       <PageHeader
@@ -202,7 +189,6 @@ function BillsPage() {
           </Show>
         }
         heading={activeTab() === 'calendar' ? calendar().label : undefined}
-        detail={detail()}
         navigation={
           <Show when={activeTab() === 'calendar'}>
             <Toolbar
@@ -326,19 +312,19 @@ function BillsPage() {
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">
                   Total this month
                 </span>
-                <p class="money truncate text-base sm:text-lg">
+                <p class="money text-base leading-snug wrap-anywhere sm:text-lg">
                   {privacy.mask(formatTotals(calendar().summary.totalByCurrency))}
                 </p>
               </div>
               <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">Paid</span>
-                <p class="money truncate text-base text-(--finn-positive) sm:text-lg">
+                <p class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
                   {privacy.mask(formatTotals(calendar().summary.paidByCurrency))}
                 </p>
               </div>
               <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">Left to pay</span>
-                <p class="money truncate text-base sm:text-lg">
+                <p class="money text-base leading-snug wrap-anywhere sm:text-lg">
                   {privacy.mask(formatTotals(calendar().summary.remainingByCurrency))}
                 </p>
               </div>
@@ -353,10 +339,8 @@ function BillsPage() {
               >
                 <span class="flex items-center justify-between gap-1 text-xs font-medium text-(--ui-muted-foreground)">
                   <span>Overdue</span>
-                  <Show when={calendar().summary.overdueCount > 0}>
-                    <span class="text-[11px] font-medium text-(--finn-danger)">
-                      {overdueOnly() ? 'Filtered' : 'Filter'}
-                    </span>
+                  <Show when={overdueOnly()}>
+                    <span class="text-[11px] font-medium text-(--finn-danger)">Filtered</span>
                   </Show>
                 </span>
                 <p

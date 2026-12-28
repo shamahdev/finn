@@ -98,7 +98,7 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="flex flex-col gap-0.5">
           <h2 id="net-worth-trend-heading" class="text-base font-semibold">
-            Net worth trend
+            Net worth
           </h2>
           <Show when={activePoint()}>
             {(point) => (
@@ -140,14 +140,8 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
               aria-label="Net worth over the last 6 Periods"
               class="h-auto w-full overflow-visible text-(--ui-foreground)"
             >
-              <defs>
-                <linearGradient id="finn-nw-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="currentColor" stop-opacity="0.14" />
-                  <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
-                </linearGradient>
-              </defs>
               <Show when={geo().coords.length > 1}>
-                <path d={geo().areaPath} fill="url(#finn-nw-fill)" />
+                <path d={geo().areaPath} fill="currentColor" fill-opacity="0.06" />
                 <path
                   d={geo().linePath}
                   fill="none"
@@ -168,8 +162,8 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                         r={isActive() ? 4.5 : 3}
                         class={
                           isActive()
-                            ? 'fill-(--ui-foreground) stroke-(--ui-foreground) transition-all'
-                            : 'fill-(--ui-surface) stroke-(--ui-foreground) transition-all'
+                            ? 'fill-(--ui-foreground) stroke-(--ui-foreground)'
+                            : 'fill-(--ui-surface) stroke-(--ui-foreground)'
                         }
                         stroke-width="2"
                       />
@@ -203,9 +197,9 @@ export function NetWorthChart(props: { history: NetWorthHistoryView }) {
                     onFocus={() => setHoveredKey(pt.key)}
                     onBlur={() => setHoveredKey(null)}
                     onClick={() => setHoveredKey((prev) => (prev === pt.key ? null : pt.key))}
-                    class={`min-h-8 truncate rounded-full px-0.5 py-1 transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) ${
+                    class={`min-h-8 truncate rounded-full px-0.5 py-1 font-medium transition-[transform,background-color,color] duration-150 ease-(--ease-out) active:scale-97 motion-reduce:transition-colors motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) ${
                       activePoint()?.key === pt.key
-                        ? 'bg-(--ui-muted) font-semibold text-(--ui-foreground)'
+                        ? 'bg-(--ui-muted) text-(--ui-foreground)'
                         : 'hover:text-(--ui-foreground)'
                     }`}
                   >

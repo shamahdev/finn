@@ -23,7 +23,7 @@ import { For, Show, createSignal } from 'solid-js';
 import { currencies, formatMoney } from '../../domain/money/amounts';
 import { FormMessage } from '../../presentation/components/form-message';
 import { FieldLabelWithHelp, HelpTooltip } from '../../presentation/components/help-tooltip';
-import { ArrowRightIcon, LogOutIcon, TargetIcon } from '../../presentation/components/icons';
+import { ChevronRightIcon, LogOutIcon } from '../../presentation/components/icons';
 import { TemplateCombobox } from '../../presentation/components/template-combobox';
 import { createHomeViewModel } from '../../presentation/home/home.view-model';
 import { AgentConnectionSection } from '../../presentation/settings/agent-connection-section';
@@ -112,29 +112,19 @@ function Settings() {
               </div>
               <dl class="grid max-w-md grid-cols-[auto_1fr] gap-x-8 gap-y-2.5 text-sm">
                 <dt class="text-(--ui-muted-foreground)">Name</dt>
-                <dd class="min-w-0 font-medium break-words">{context().user.name}</dd>
+                <dd class="min-w-0 font-medium wrap-anywhere">{context().user.name}</dd>
                 <dt class="text-(--ui-muted-foreground)">Email</dt>
-                <dd class="min-w-0 font-medium break-all">{context().user.email}</dd>
+                <dd class="min-w-0 font-medium wrap-anywhere">{context().user.email}</dd>
               </dl>
             </section>
 
             <Link
               to="/budgets"
               search={{}}
-              class="finn-card flex items-center justify-between gap-4 p-4 text-(--ui-foreground) no-underline transition-colors hover:border-(--ui-input) hover:bg-(--ui-background)/60 active:scale-[0.99] sm:p-5"
+              class="finn-card flex items-center justify-between gap-4 px-4 py-3.5 text-(--ui-foreground) no-underline transition-[transform,border-color,background-color] duration-150 ease-(--ease-out) hover:border-(--ui-input) hover:bg-(--ui-background)/60 active:scale-[0.985] motion-reduce:transition-colors motion-reduce:active:scale-100 sm:px-5"
             >
-              <div class="flex min-w-0 items-center gap-3.5">
-                <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--ui-muted) text-(--ui-foreground)">
-                  <TargetIcon class="size-5" />
-                </div>
-                <div class="flex min-w-0 flex-col gap-0.5">
-                  <span class="text-sm font-semibold">Budgets</span>
-                  <span class="text-xs text-(--ui-muted-foreground)">
-                    Set spending limits by category and track period progress.
-                  </span>
-                </div>
-              </div>
-              <ArrowRightIcon class="size-4 shrink-0 text-(--ui-muted-foreground)" />
+              <span class="text-sm font-semibold">Budgets</span>
+              <ChevronRightIcon class="size-4 shrink-0 text-(--ui-muted-foreground)" />
             </Link>
 
             <section

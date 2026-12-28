@@ -6,7 +6,6 @@ import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { periodLabel } from '../../domain/period/period';
 import { CategoryBreakdown } from '../../presentation/components/category-breakdown';
-import { ArrowRightIcon } from '../../presentation/components/icons';
 import { NetWorthChart } from '../../presentation/components/net-worth-chart';
 import { usePrivacy } from '../../presentation/components/privacy-context';
 import { SectionCard } from '../../presentation/components/section-card';
@@ -38,7 +37,7 @@ const formatTotals = (items: ReadonlyArray<{ currency: Currency; total: number }
 };
 
 const tileClass =
-  'finn-card group flex min-w-0 flex-col gap-0.5 px-3.5 py-3 text-inherit no-underline transition-colors hover:border-(--ui-input) active:scale-[0.99] sm:px-4 sm:py-3.5';
+  'finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 text-inherit no-underline transition-[transform,border-color] duration-150 ease-(--ease-out) hover:border-(--ui-input) active:scale-[0.985] motion-reduce:transition-colors motion-reduce:active:scale-100 sm:px-4 sm:py-3.5';
 
 function Stats() {
   const data = Route.useLoaderData();
@@ -71,11 +70,8 @@ function Stats() {
 
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Link to="/transactions" search={{ kind: 'expense' }} class={tileClass}>
-          <span class="flex items-center justify-between gap-1 text-xs font-medium text-(--ui-muted-foreground)">
-            <span>Spent</span>
-            <ArrowRightIcon class="size-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
-          </span>
-          <span class="money truncate text-base sm:text-lg">
+          <span class="text-xs font-medium text-(--ui-muted-foreground)">Spent</span>
+          <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
             {privacy.mask(formatTotals(expenses()))}
           </span>
           <Show when={data().spendingComparison.deltaPercent !== null}>
@@ -97,20 +93,16 @@ function Stats() {
           </Show>
         </Link>
         <Link to="/transactions" search={{ kind: 'income' }} class={tileClass}>
-          <span class="flex items-center justify-between gap-1 text-xs font-medium text-(--ui-muted-foreground)">
-            <span>Income</span>
-            <ArrowRightIcon class="size-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
-          </span>
-          <span class="money truncate text-base text-(--finn-positive) sm:text-lg">
+          <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
+          <span class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
             {privacy.mask(formatTotals(incomes()))}
           </span>
         </Link>
         <Link to="/budgets" search={{}} class={`${tileClass} col-span-2 sm:col-span-1`}>
-          <span class="flex items-center justify-between gap-1 text-xs font-medium text-(--ui-muted-foreground)">
-            <span>{budgets().totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgets'}</span>
-            <ArrowRightIcon class="size-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
+          <span class="text-xs font-medium text-(--ui-muted-foreground)">
+            {budgets().totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgets'}
           </span>
-          <span class="money truncate text-base sm:text-lg">{budgetValue()}</span>
+          <span class="money text-base leading-snug wrap-anywhere sm:text-lg">{budgetValue()}</span>
           <Show when={budgets().totalDailySafeToSpend !== null}>
             <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
               {privacy.mask(`${budgets().totalPercent ?? 0}%`, '••%')} used ·{' '}

@@ -52,6 +52,8 @@ export function MoneyInput(props: {
       <NumberInputGroup class="w-full">
         <NumberInputControl
           aria-label={props.ariaLabel}
+          inputmode={props.currency === 'IDR' ? 'numeric' : 'decimal'}
+          enterkeyhint="done"
           class={props.controlClass ?? 'w-full'}
           onInput={(event) => {
             if (event.isComposing) {

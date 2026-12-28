@@ -19,7 +19,7 @@ const toneClasses: Record<PillTone, string> = {
 export function StatusPill(props: ParentProps<{ tone?: PillTone; class?: string }>) {
   return (
     <span
-      class={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${toneClasses[props.tone ?? 'neutral']} ${props.class ?? ''}`}
+      class={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${toneClasses[props.tone ?? 'neutral']} ${props.class ?? ''}`}
     >
       {props.children}
     </span>

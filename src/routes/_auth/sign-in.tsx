@@ -51,6 +51,10 @@ function SignIn() {
                 <Input
                   type="email"
                   autocomplete="email"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  spellcheck={false}
+                  enterkeyhint="next"
                   placeholder="you@example.com"
                   pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
                   defaultValue={vm.email()}

@@ -314,8 +314,8 @@ export function CommandPalette(props: {
 
   return (
     <Dialog open={props.open()} onOpenChange={props.onOpenChange}>
-      <DialogBackdrop />
-      <DialogContent class="w-full max-w-lg overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-0 shadow-xl">
+      <DialogBackdrop class="animate-none transition-none" />
+      <DialogContent class="w-full max-w-lg animate-none overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-surface) p-0 shadow-xl transition-none">
         <DialogTitle class="sr-only">Command menu</DialogTitle>
         <Command onAction={handleAction} class="flex flex-col border-0 bg-transparent p-0">
           <div class="flex items-center gap-2.5 border-b border-(--ui-border) px-4 py-3">
@@ -335,7 +335,7 @@ export function CommandPalette(props: {
           </CommandEmpty>
           <CommandList class="max-h-80 overflow-y-auto overscroll-contain p-2">
             <CommandGroup>
-              <CommandGroupLabel class="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-(--ui-muted-foreground) uppercase">
+              <CommandGroupLabel class="px-2.5 py-1.5 text-xs font-medium text-(--ui-muted-foreground)">
                 Quick actions
               </CommandGroupLabel>
               <For each={quickActions}>
@@ -359,7 +359,7 @@ export function CommandPalette(props: {
             </CommandGroup>
             <CommandSeparator class="my-2 h-px bg-(--ui-border)" />
             <CommandGroup>
-              <CommandGroupLabel class="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-(--ui-muted-foreground) uppercase">
+              <CommandGroupLabel class="px-2.5 py-1.5 text-xs font-medium text-(--ui-muted-foreground)">
                 Pages
               </CommandGroupLabel>
               <For each={navActions}>

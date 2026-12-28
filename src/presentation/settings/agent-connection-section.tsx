@@ -76,7 +76,7 @@ export function AgentConnectionSection(props: { mcpUrl: string }) {
                 <h3 class="text-sm font-medium">MCP client config</h3>
                 <CopyButton value={authedConfig()} label="Copy authenticated MCP config" />
               </div>
-              <pre class="max-w-full overflow-x-auto rounded-xl border border-(--ui-border) bg-(--ui-muted) p-3.5 text-xs">
+              <pre class="max-w-full overflow-x-auto rounded-xl bg-(--ui-muted) p-3.5 text-xs">
                 <code>{authedConfig()}</code>
               </pre>
               <p class="text-sm text-(--ui-muted-foreground)">
@@ -92,7 +92,7 @@ export function AgentConnectionSection(props: { mcpUrl: string }) {
             <h3 class="text-sm font-medium">Copy this prompt into your agent</h3>
             <CopyButton value={agentPrompt()} label="Copy agent setup prompt" />
           </div>
-          <pre class="max-w-full overflow-x-auto rounded-xl border border-(--ui-border) bg-(--ui-muted) p-3.5 text-xs whitespace-pre-wrap break-words">
+          <pre class="max-w-full overflow-x-auto rounded-xl bg-(--ui-muted) p-3.5 text-xs whitespace-pre-wrap break-words">
             <code>{agentPrompt()}</code>
           </pre>
           <p class="text-xs text-(--ui-muted-foreground)">

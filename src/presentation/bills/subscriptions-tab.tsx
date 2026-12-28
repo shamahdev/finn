@@ -104,7 +104,7 @@ export function SubscriptionsTab(props: {
             <span class="text-xs font-medium text-(--ui-muted-foreground)">
               Estimated monthly total
             </span>
-            <span class="money truncate text-base sm:text-lg">
+            <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
               {privacy.mask(summary().monthlyText)}
             </span>
           </div>

@@ -45,7 +45,7 @@ export function BillRow(props: { bill: BillItem; onManage: () => void }) {
           type="button"
           aria-label={`Manage ${props.bill.title}`}
           onClick={() => props.onManage()}
-          class="-me-1.5 inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground) active:scale-95"
+          class="-me-1.5 inline-flex size-8 items-center justify-center rounded-full text-(--ui-muted-foreground) transition-[transform,background-color,color] duration-150 ease-(--ease-out) hover:bg-(--ui-muted) hover:text-(--ui-foreground) active:scale-97 motion-reduce:transition-colors motion-reduce:active:scale-100"
         >
           <ArrowRightIcon class="size-4" />
         </button>

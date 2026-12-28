@@ -29,9 +29,6 @@ function AuthLayout() {
         <div class="finn-card flex flex-col gap-5 p-5 sm:p-7">
           <Outlet />
         </div>
-        <p class="mt-5 text-center text-xs text-(--ui-muted-foreground)">
-          Private personal finance tracking for IDR and USD accounts.
-        </p>
       </main>
     </div>
   );

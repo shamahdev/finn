@@ -100,10 +100,6 @@ const paceMeta = (pace: BudgetPaceStatus | null) => {
   switch (pace) {
     case 'fast_pace':
       return { label: 'Spending fast', tone: 'warning' as const };
-    case 'under_pace':
-      return { label: 'Under pace', tone: 'positive' as const };
-    case 'on_pace':
-      return { label: 'On pace', tone: 'neutral' as const };
     default:
       return null;
   }
@@ -158,10 +154,21 @@ function BudgetRow(props: {
           <Show when={pace()}>
             {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
           </Show>
-          <StatusPill tone={status().tone}>
-            {status().label}
-            <Show when={props.item.percent !== null}> ({props.item.percent}%)</Show>
-          </StatusPill>
+          <Show
+            when={props.item.status !== 'on_track'}
+            fallback={
+              <Show when={props.item.percent !== null}>
+                <span class="money text-xs text-(--ui-muted-foreground)">
+                  {props.item.percent}%
+                </span>
+              </Show>
+            }
+          >
+            <StatusPill tone={status().tone}>
+              {status().label}
+              <Show when={props.item.percent !== null}> ({props.item.percent}%)</Show>
+            </StatusPill>
+          </Show>
           <Show when={!props.readOnly}>
             <Menu>
               <MenuTrigger
@@ -362,7 +369,7 @@ function BudgetsPage() {
           <div class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4">
               <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
-              <span class="money truncate text-base sm:text-lg">
+              <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
                 {view().totalBudgeted === null
                   ? 'Unavailable'
                   : privacy.money(view().totalBudgeted ?? 0, view().defaultCurrency)}
@@ -370,7 +377,7 @@ function BudgetsPage() {
             </div>
             <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4">
               <span class="text-xs text-(--ui-muted-foreground)">Spent in budgeted</span>
-              <span class="money truncate text-base sm:text-lg">
+              <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
                 {view().totalSpent === null
                   ? 'Unavailable'
                   : privacy.money(view().totalSpent ?? 0, view().defaultCurrency)}
@@ -379,7 +386,7 @@ function BudgetsPage() {
             <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4">
               <span class="text-xs text-(--ui-muted-foreground)">Remaining</span>
               <span
-                class={`money truncate text-base sm:text-lg ${
+                class={`money text-base leading-snug wrap-anywhere sm:text-lg ${
                   (view().totalRemaining ?? 0) < 0
                     ? 'text-(--finn-danger)'
                     : 'text-(--finn-positive)'
@@ -390,13 +397,13 @@ function BudgetsPage() {
                   : privacy.money(view().totalRemaining ?? 0, view().defaultCurrency)}
               </span>
             </div>
-            <div class="flex min-w-0 flex-col gap-0.5 rounded-xl border border-(--ui-border) bg-(--ui-muted)/70 px-3.5 py-3 sm:px-4">
+            <div class="flex min-w-0 flex-col gap-0.5 rounded-xl bg-(--ui-muted)/70 px-3.5 py-3 sm:px-4">
               <span class="truncate text-xs font-medium text-(--ui-muted-foreground)">
                 {view().isCurrentPeriod
                   ? `Safe to spend (${view().daysRemaining}d left)`
                   : 'Daily allowance'}
               </span>
-              <span class="money truncate text-base text-(--ui-foreground) sm:text-lg">
+              <span class="money text-base leading-snug text-(--ui-foreground) wrap-anywhere sm:text-lg">
                 {view().totalDailySafeToSpend === null
                   ? 'Not active'
                   : `${privacy.money(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}

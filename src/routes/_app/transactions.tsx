@@ -378,7 +378,7 @@ function Transactions() {
           <span class="text-xs font-medium text-(--ui-muted-foreground)">
             {hasFilters() ? 'Income (filtered)' : 'Income'}
           </span>
-          <span class="money truncate text-base text-(--finn-positive) sm:text-lg">
+          <span class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
             {privacy.mask(incomeSummary())}
           </span>
         </div>
@@ -386,7 +386,9 @@ function Transactions() {
           <span class="text-xs font-medium text-(--ui-muted-foreground)">
             {hasFilters() ? 'Spending (filtered)' : 'Spending'}
           </span>
-          <span class="money truncate text-base sm:text-lg">{privacy.mask(expenseSummary())}</span>
+          <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
+            {privacy.mask(expenseSummary())}
+          </span>
         </div>
         <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 sm:px-4 sm:py-3.5">
           <span class="text-xs font-medium text-(--ui-muted-foreground)">Transactions</span>
@@ -412,6 +414,9 @@ function Transactions() {
               <Input
                 aria-label="Search transactions"
                 placeholder="Search category, account, amount, or note..."
+                autocapitalize="none"
+                autocorrect="off"
+                enterkeyhint="search"
                 value={query()}
                 onValueChange={setQuery}
                 class="min-h-0 min-w-0"
@@ -513,7 +518,7 @@ function Transactions() {
             <For each={groupedByDate()}>
               {(group) => (
                 <div class="flex flex-col gap-2">
-                  <h3 class="px-1 text-xs font-semibold tracking-wide text-(--ui-muted-foreground) uppercase">
+                  <h3 class="px-1 text-xs font-medium text-(--ui-muted-foreground)">
                     {groupDateLabel(group.date, page().today)}
                   </h3>
                   <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">

@@ -204,9 +204,9 @@ export function ActionSheetsProvider(props: ParentProps) {
                 when={loadError()}
                 fallback={
                   <div class="flex flex-col gap-3 py-4">
-                    <div class="h-10 animate-pulse rounded-xl bg-(--ui-muted)" />
-                    <div class="h-10 animate-pulse rounded-xl bg-(--ui-muted)" />
-                    <div class="h-10 animate-pulse rounded-xl bg-(--ui-muted)" />
+                    <div class="h-10 animate-pulse rounded-xl bg-(--ui-muted) motion-reduce:animate-none" />
+                    <div class="h-10 animate-pulse rounded-xl bg-(--ui-muted) motion-reduce:animate-none" />
+                    <div class="h-10 animate-pulse rounded-xl bg-(--ui-muted) motion-reduce:animate-none" />
                   </div>
                 }
               >

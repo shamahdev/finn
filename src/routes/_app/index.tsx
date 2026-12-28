@@ -369,7 +369,7 @@ function Home() {
   };
 
   return (
-    <div class="flex flex-col gap-6">
+    <div class="flex min-w-0 flex-col gap-6">
       <FormMessage
         error={
           accountVm.editing() || accountVm.removing() || accountVm.adjusting()
@@ -380,7 +380,7 @@ function Home() {
 
       <section
         aria-labelledby="hero-balance-heading"
-        class="finn-card flex flex-col gap-5 p-4 sm:p-6"
+        class="finn-card flex min-w-0 flex-col gap-5 p-4 sm:p-6"
       >
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center gap-1.5">
@@ -393,15 +393,14 @@ function Home() {
             </HelpTooltip>
             <Link
               to="/stats"
-              class="ms-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+              class="ms-auto inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium text-(--ui-muted-foreground) no-underline transition-colors hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
             >
               View stats
-              <ArrowRightIcon class="size-3.5" />
             </Link>
           </div>
 
           <div class="flex min-w-0 items-center gap-2">
-            <p class="money min-w-0 truncate text-[clamp(1.625rem,7vw,2.25rem)] leading-tight tracking-tight">
+            <p class="money min-w-0 text-[clamp(1.625rem,7vw,2.25rem)] leading-tight tracking-tight wrap-anywhere">
               <Show
                 when={home().totalBalance !== null}
                 fallback={<span class="text-(--ui-muted-foreground)">Unavailable</span>}
@@ -460,7 +459,7 @@ function Home() {
             onClick={() => actions.openTransaction({ kind: 'expense' })}
             class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
           >
-            <span class="flex size-12 items-center justify-center rounded-full bg-(--ui-primary) text-(--ui-primary-foreground) shadow-2xs transition-transform group-hover:scale-105 group-active:scale-95 motion-reduce:transition-none">
+            <span class="flex size-12 items-center justify-center rounded-full bg-(--ui-primary) text-(--ui-primary-foreground) shadow-2xs transition-transform group-active:scale-95 motion-reduce:transition-none">
               <ArrowUpRightIcon class="size-5" />
             </span>
             <span class="text-xs font-medium text-(--ui-foreground)">Expense</span>
@@ -470,7 +469,7 @@ function Home() {
             onClick={() => actions.openTransaction({ kind: 'income' })}
             class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
           >
-            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted)">
+            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-[transform,background-color] duration-150 ease-(--ease-out) group-hover:bg-(--ui-muted) group-active:scale-95 motion-reduce:transition-colors">
               <ArrowDownLeftIcon class="size-5" />
             </span>
             <span class="text-xs font-medium text-(--ui-foreground)">Income</span>
@@ -480,7 +479,7 @@ function Home() {
             onClick={() => actions.openTransaction({ kind: 'transfer' })}
             class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border)"
           >
-            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted)">
+            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-[transform,background-color] duration-150 ease-(--ease-out) group-hover:bg-(--ui-muted) group-active:scale-95 motion-reduce:transition-colors">
               <ArrowLeftRightIcon class="size-5" />
             </span>
             <span class="text-xs font-medium text-(--ui-foreground)">Transfer</span>
@@ -491,7 +490,7 @@ function Home() {
             onClick={openHeroAdjust}
             class="group flex flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-colors group-hover:bg-(--ui-muted) group-disabled:group-hover:bg-(--ui-background)">
+            <span class="flex size-12 items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-background) text-(--ui-foreground) transition-[transform,background-color] duration-150 ease-(--ease-out) group-hover:bg-(--ui-muted) group-active:scale-95 group-disabled:group-hover:bg-(--ui-background) group-disabled:group-active:scale-100 motion-reduce:transition-colors">
               <SlidersHorizontalIcon class="size-5" />
             </span>
             <span class="text-xs font-medium text-(--ui-foreground)">Adjust</span>
@@ -499,7 +498,7 @@ function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="home-accounts-strip" class="flex flex-col gap-3">
+      <section aria-labelledby="home-accounts-strip" class="flex min-w-0 flex-col gap-3">
         <div class="flex items-center justify-between gap-2">
           <h2 id="home-accounts-strip" class="text-base font-semibold">
             Accounts
@@ -513,7 +512,7 @@ function Home() {
             Add account
           </Button>
         </div>
-        <div class="scrollbar-none -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:items-start sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+        <div class="scrollbar-none -mx-4 flex w-[calc(100%+2rem)] snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-2 sm:mx-0 sm:grid sm:w-auto sm:grid-cols-2 sm:items-start sm:overflow-visible sm:px-0 sm:pt-0 sm:pb-0 lg:grid-cols-3">
           <For each={stackAccounts(home().accounts)}>
             {(stack) => {
               const front = () =>
@@ -569,7 +568,7 @@ function Home() {
           <Collapsible>
             <CollapsibleTrigger class="group inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-(--ui-muted-foreground) hover:text-(--ui-foreground)">
               <span>Archived accounts ({home().archivedAccounts.length})</span>
-              <ChevronDownIcon class="size-3.5 transition-transform group-data-open:rotate-180" />
+              <ChevronDownIcon class="size-3.5 transition-transform duration-150 ease-(--ease-out) group-data-open:rotate-180 motion-reduce:transition-none" />
             </CollapsibleTrigger>
             <CollapsiblePanel>
               <ul class="finn-card mt-2 flex flex-col divide-y divide-(--ui-border) overflow-hidden">
@@ -643,7 +642,7 @@ function Home() {
                     <Link
                       to="/transactions"
                       search={{ account: tx.accountId }}
-                      class="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 text-inherit no-underline transition-colors hover:bg-(--ui-background)"
+                      class="-mx-2 flex min-w-0 items-center gap-2.5 rounded-xl px-2 py-2 text-inherit no-underline transition-colors hover:bg-(--ui-background) sm:gap-3"
                     >
                       <div class="relative shrink-0">
                         <AccountBadge
@@ -711,7 +710,7 @@ function Home() {
         </Show>
       </SectionCard>
 
-      <section aria-labelledby="home-calendar" class="flex flex-col gap-3">
+      <section aria-labelledby="home-calendar" class="flex min-w-0 flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 id="home-calendar" class="text-base font-semibold">
             Calendar
