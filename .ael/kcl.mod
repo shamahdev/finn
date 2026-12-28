@@ -11,7 +11,6 @@ packs = { path = ".gen/packs" }
 # Repository-relative globs excluded from source indexing.
 ignore = [
     "drizzle.config.ts",
-    "e2e.config.ts",
     "oxlint.config.ts",
     "vite.config.ts",
     "vitest.config.ts",
