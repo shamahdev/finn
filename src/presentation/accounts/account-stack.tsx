@@ -35,9 +35,11 @@ import {
   rubberBand,
 } from '../components/swipe';
 import {
-  DEFAULT_STRIP_STEP,
+  CARD_HOVER_LIFT_PX,
+  CARD_PEEK_PX,
   applyPersistentOrder,
   clampDragOffset,
+  computePeekOffset,
   computeSiblingShift,
   computeTargetSlot,
   moveItem,
@@ -47,7 +49,6 @@ import {
 import type { AccountView } from './accounts.view-model';
 
 const accountCardId = (id: string) => `account-card-${id}`;
-const accountStripId = (id: string) => `account-strip-${id}`;
 
 // Cards in a stack share one colour, so a shadow above each marks its edge.
 const stackedCardShadow = 'shadow-[0_-3px_10px_rgb(0_0_0/0.28)]';
@@ -60,6 +61,7 @@ const FLIP_DURATION_MS = 240;
 const SETTLE_DURATION_MS = 200;
 
 const DRAG_IGNORE_SELECTOR = '[data-drag-ignore], [data-slot="menu-trigger"], [role="menu"]';
+const OUTSIDE_IGNORE_SELECTOR = '[role="menu"], [data-slot="menu-content"], [role="dialog"]';
 
 const copyAccountNumber = (event: MouseEvent, value: string) => {
   event.preventDefault();
@@ -88,19 +90,27 @@ export function AccountStack(props: {
   const privacy = usePrivacy();
   const [containerEl, setContainerEl] = createSignal<HTMLDivElement | undefined>();
 
-  // Clicking a back strip only changes which card peeks in front for this visit.
-  // It never changes persistent account order.
-  const [frontAccountId, setFrontAccountId] = createSignal<string | null>(null);
+  // Clicking a back card hovers it up in its own slot so the full card is visible.
+  // It never moves the card to the front and never changes persistent order.
+  const [peekedAccountId, setPeekedAccountId] = createSignal<string | null>(null);
+  const [peekExpandGap, setPeekExpandGap] = createSignal(0);
   // Holds the dropped order immediately so the stack stays put while the server saves.
   const [optimisticOrder, setOptimisticOrder] = createSignal<ReadonlyArray<string> | null>(null);
 
   const persistentAccounts = createMemo(() =>
     applyPersistentOrder(props.accounts, optimisticOrder()),
   );
-  const visualAccounts = createMemo(() =>
-    stackDisplayOrder(persistentAccounts(), frontAccountId()),
-  );
+  const visualAccounts = createMemo(() => stackDisplayOrder(persistentAccounts()));
   const isStacked = () => visualAccounts().length > 1;
+
+  const peekedIndex = createMemo(() => {
+    const id = peekedAccountId();
+    if (!id) {
+      return -1;
+    }
+    const index = visualAccounts().findIndex((account) => account.id === id);
+    return index >= 0 && index < visualAccounts().length - 1 ? index : -1;
+  });
 
   // Drop optimisticOrder once the loader returns the saved order.
   createEffect(
@@ -113,6 +123,51 @@ export function AccountStack(props: {
       if (pendingOrder.join(',') === serverKey) {
         setOptimisticOrder(null);
       }
+    },
+  );
+
+  // Close peek when the peeked account is removed or becomes the front card.
+  createEffect(peekedIndex, (index) => {
+    if (index === -1 && peekedAccountId() !== null) {
+      setPeekedAccountId(null);
+      setPeekExpandGap(0);
+    }
+  });
+
+  const clearPeek = () => {
+    setPeekedAccountId(null);
+    setPeekExpandGap(0);
+  };
+
+  const onDocumentKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      clearPeek();
+    }
+  };
+
+  // Dismiss the peeked card when tapping outside the stack or pressing Escape.
+  createEffect(
+    () => (peekedIndex() >= 0 ? containerEl() : undefined),
+    (container) => {
+      if (!container) {
+        return;
+      }
+      const onDocumentPointerDown = (event: PointerEvent) => {
+        const target = event.target;
+        if (!isElementNode(target)) {
+          return;
+        }
+        if (container.contains(target) || target.closest(OUTSIDE_IGNORE_SELECTOR)) {
+          return;
+        }
+        clearPeek();
+      };
+      document.addEventListener('pointerdown', onDocumentPointerDown);
+      document.addEventListener('keydown', onDocumentKeyDown);
+      return () => {
+        document.removeEventListener('pointerdown', onDocumentPointerDown);
+        document.removeEventListener('keydown', onDocumentKeyDown);
+      };
     },
   );
 
@@ -134,7 +189,10 @@ export function AccountStack(props: {
     return tops;
   };
 
-  const animateFlip = (beforeTops: ReadonlyMap<string, number>) => {
+  const animateFlip = (
+    beforeTops: ReadonlyMap<string, number>,
+    options?: { readonly scaleFromById?: ReadonlyMap<string, number> },
+  ) => {
     if (prefersReducedMotion()) {
       return;
     }
@@ -149,48 +207,60 @@ export function AccountStack(props: {
           continue;
         }
         const deltaY = beforeTop - element.getBoundingClientRect().top;
-        if (Math.abs(deltaY) < 1) {
+        const startScale = options?.scaleFromById?.get(id) ?? 1;
+        if (Math.abs(deltaY) < 1 && Math.abs(startScale - 1) < 0.005) {
           continue;
         }
         animateElement(
           element,
-          [{ transform: `translate3d(0, ${deltaY}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+          [
+            { transform: `translate3d(0, ${deltaY}px, 0) scale(${startScale})` },
+            { transform: 'translate3d(0, 0, 0) scale(1)' },
+          ],
           { duration: FLIP_DURATION_MS, easing: SWIPE_EASING },
         );
       }
     });
   };
 
-  const bringToFront = (accountId: string) => {
-    const beforeTops = captureTops();
-    setFrontAccountId(accountId);
-    animateFlip(beforeTops);
-    // The pressed strip is replaced by the front card, so keep focus on that account.
-    requestAnimationFrame(() =>
-      document.getElementById(accountCardId(accountId))?.focus({ preventScroll: true }),
-    );
+  const openPeek = (accountId: string) => {
+    const container = containerEl();
+    const element = container?.querySelector<HTMLElement>(`[data-account-id="${accountId}"]`);
+    const cardHeight = element?.offsetHeight ?? 200;
+    const gap = Math.max(0, Math.round(cardHeight - CARD_PEEK_PX + 8));
+    setPeekExpandGap(gap);
+    setPeekedAccountId(accountId);
+  };
+
+  const handleCardPress = (accountId: AccountView['id'], isFront: boolean, isPeeked: boolean) => {
+    if (isFront || isPeeked) {
+      if (isFront) {
+        clearPeek();
+      }
+      props.onSelectDetail(accountId);
+      return;
+    }
+    openPeek(accountId);
   };
 
   const commitReorder = (
     nextVisualIds: ReadonlyArray<AccountView['id']>,
     beforeTopsOverride?: ReadonlyMap<string, number>,
+    scaleFromById?: ReadonlyMap<string, number>,
   ) => {
     const previousOrder = optimisticOrder();
-    const previousFront = frontAccountId();
     const beforeTops = beforeTopsOverride ?? captureTops();
     const nextPersistentIds = visualToPersistentOrder(nextVisualIds);
-    const newFrontId = nextVisualIds.at(-1) ?? null;
 
+    clearPeek();
     setOptimisticOrder(nextPersistentIds);
-    setFrontAccountId(newFrontId);
-    animateFlip(beforeTops);
+    animateFlip(beforeTops, { scaleFromById });
 
     void props.onReorder(nextPersistentIds).then(
       (result) => {
         if (!result.ok) {
           const rollbackTops = captureTops();
           setOptimisticOrder(previousOrder);
-          setFrontAccountId(previousFront);
           animateFlip(rollbackTops);
           toast.error(result.message ?? 'Could not save account order');
         }
@@ -198,7 +268,6 @@ export function AccountStack(props: {
       () => {
         const rollbackTops = captureTops();
         setOptimisticOrder(previousOrder);
-        setFrontAccountId(previousFront);
         animateFlip(rollbackTops);
         toast.error('Could not save account order');
       },
@@ -218,12 +287,12 @@ export function AccountStack(props: {
     let currentDy = 0;
     let fromIndex = -1;
     let targetIndex = -1;
-    let stripStep = DEFAULT_STRIP_STEP;
     let draggedElement: HTMLElement | null = null;
     let snapshotElements: Array<HTMLElement> = [];
     let snapshotIds: Array<AccountView['id']> = [];
     let active = false;
-    let armed = false;
+    let fromHold = false;
+    let hasMovedAfterPickup = false;
     let holdTimer: ReturnType<typeof setTimeout> | undefined;
     let suppressClickUntil = 0;
 
@@ -238,7 +307,7 @@ export function AccountStack(props: {
       delete container.dataset.stackDragging;
       for (const element of snapshotElements) {
         delete element.dataset.dragging;
-        delete element.dataset.dragArmed;
+        delete element.dataset.dragPickup;
         element.style.transform = '';
       }
     };
@@ -249,7 +318,7 @@ export function AccountStack(props: {
         if (i === fromIndex) {
           continue;
         }
-        const shift = computeSiblingShift(i, fromIndex, targetIndex, stripStep);
+        const shift = computeSiblingShift(i, fromIndex, targetIndex, CARD_PEEK_PX);
         snapshotElements[i].style.transform = shift === 0 ? '' : `translate3d(0, ${shift}px, 0)`;
       }
     };
@@ -258,37 +327,49 @@ export function AccountStack(props: {
       if (!draggedElement) {
         return;
       }
+      if (!hasMovedAfterPickup && Math.abs(rawDy) >= 2) {
+        hasMovedAfterPickup = true;
+        delete draggedElement.dataset.dragPickup;
+      }
       const clampedDy = clampDragOffset(
         rawDy,
         fromIndex,
         snapshotElements.length,
-        stripStep,
+        CARD_PEEK_PX,
         (overshoot) => rubberBand(overshoot, 42),
       );
       currentDy = clampedDy;
       const scale = prefersReducedMotion() ? 1 : 1.02;
       draggedElement.style.transform = `translate3d(0, ${clampedDy}px, 0) scale(${scale})`;
-      const nextTarget = computeTargetSlot(fromIndex, rawDy, stripStep, snapshotElements.length);
+      const nextTarget = computeTargetSlot(fromIndex, rawDy, CARD_PEEK_PX, snapshotElements.length);
       if (nextTarget !== targetIndex) {
         updateSiblingShifts(nextTarget);
       }
     };
 
-    const activateDrag = (id: number) => {
+    const activateDrag = (id: number, pickedUpByHold = false) => {
       if (!draggedElement || active) {
         return;
       }
       active = true;
-      armed = false;
+      fromHold = pickedUpByHold;
+      hasMovedAfterPickup = !pickedUpByHold;
       clearHoldTimer();
-      delete draggedElement.dataset.dragArmed;
+      clearPeek();
       container.dataset.stackDragging = 'true';
       draggedElement.dataset.dragging = 'true';
-      suppressClickUntil = performance.now() + 500;
-      try {
-        container.setPointerCapture(id);
-      } catch {
-        // Synthetic or cancelled pointer events may not allow capture.
+      const scale = prefersReducedMotion() ? 1 : 1.02;
+      if (pickedUpByHold) {
+        draggedElement.dataset.dragPickup = 'true';
+      }
+      draggedElement.style.transform = `translate3d(0, ${currentDy}px, 0) scale(${scale})`;
+      suppressClickUntil = performance.now() + 600;
+      if (!pickedUpByHold && pointerType === 'mouse') {
+        try {
+          container.setPointerCapture(id);
+        } catch {
+          // Synthetic or cancelled pointer events may not allow capture.
+        }
       }
     };
 
@@ -319,30 +400,30 @@ export function AccountStack(props: {
       targetIndex = -1;
       currentDy = 0;
       active = false;
-      armed = false;
+      fromHold = false;
+      hasMovedAfterPickup = false;
     };
 
     const settleInPlace = () => {
       const elements = snapshotElements;
       const dragged = draggedElement;
       const releasedDy = currentDy;
+      const wasActive = active;
       delete container.dataset.stackDragging;
-      if (dragged) {
-        delete dragged.dataset.dragArmed;
-      }
       for (let i = 0; i < elements.length; i++) {
         const element = elements[i];
         delete element.dataset.dragging;
+        delete element.dataset.dragPickup;
         const startTransform = element.style.transform;
         element.style.transform = '';
         if (
           !prefersReducedMotion() &&
           startTransform &&
-          (element !== dragged || Math.abs(releasedDy) > 0.5)
+          (wasActive || element !== dragged || Math.abs(releasedDy) > 0.5)
         ) {
           animateElement(
             element,
-            [{ transform: startTransform }, { transform: 'translate3d(0, 0, 0)' }],
+            [{ transform: startTransform }, { transform: 'translate3d(0, 0, 0) scale(1)' }],
             { duration: SETTLE_DURATION_MS, easing: SWIPE_EASING },
           );
         }
@@ -351,7 +432,7 @@ export function AccountStack(props: {
     };
 
     const cancelDrag = () => {
-      if (!active && !armed) {
+      if (!active) {
         clearDragVisuals();
         releaseState();
         return;
@@ -368,7 +449,7 @@ export function AccountStack(props: {
 
       if (!active) {
         const isTouchLike = pointerType === 'touch' || pointerType === 'pen';
-        if (isTouchLike && !fromHandle && !armed) {
+        if (isTouchLike && !fromHandle) {
           if (Math.hypot(dx, dy) >= TOUCH_CANCEL_SCROLL_PX) {
             cancelDrag();
           }
@@ -378,7 +459,7 @@ export function AccountStack(props: {
         if (Math.abs(dy) < threshold && Math.abs(dx) < threshold) {
           return;
         }
-        activateDrag(event.pointerId);
+        activateDrag(event.pointerId, false);
       }
 
       if (event.cancelable) {
@@ -392,15 +473,15 @@ export function AccountStack(props: {
         return;
       }
       if (!active) {
-        if (armed) {
-          suppressClickUntil = performance.now() + 300;
+        if (fromHandle) {
+          suppressClickUntil = performance.now() + 400;
         }
         clearDragVisuals();
         releaseState();
         return;
       }
 
-      suppressClickUntil = performance.now() + 500;
+      suppressClickUntil = performance.now() + 600;
       const nextIds =
         targetIndex !== fromIndex ? moveItem(snapshotIds, fromIndex, targetIndex) : null;
 
@@ -409,10 +490,15 @@ export function AccountStack(props: {
         return;
       }
 
+      const draggedId = snapshotIds[fromIndex];
       const beforeTops = captureTops();
+      const scaleFrom = new Map<string, number>();
+      if (draggedId && !prefersReducedMotion()) {
+        scaleFrom.set(draggedId, 1.02);
+      }
       clearDragVisuals();
       releaseState();
-      commitReorder(nextIds, beforeTops);
+      commitReorder(nextIds, beforeTops, scaleFrom);
     };
 
     const onPointerCancel = (event: PointerEvent) => {
@@ -423,9 +509,27 @@ export function AccountStack(props: {
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && (active || armed)) {
+      if (event.key === 'Escape' && active) {
         event.preventDefault();
         cancelDrag();
+      }
+    };
+
+    // WebKit/iOS Safari ignores pointermove.preventDefault() for gestures that began
+    // on a touch-action: pan-y surface. Blocking touchmove non-passively once drag
+    // activates (or from the grip handle) keeps scrolling locked during drag.
+    const onTouchMove = (event: TouchEvent) => {
+      if (!event.cancelable) {
+        return;
+      }
+      if (active || fromHold || (fromHandle && pointerId !== null)) {
+        event.preventDefault();
+      }
+    };
+
+    const onContextMenu = (event: Event) => {
+      if (active || (pointerId !== null && (pointerType === 'touch' || pointerType === 'pen'))) {
+        event.preventDefault();
       }
     };
 
@@ -457,11 +561,6 @@ export function AccountStack(props: {
         return;
       }
 
-      const firstRect = elements[0]?.getBoundingClientRect();
-      const secondRect = elements[1]?.getBoundingClientRect();
-      const measuredStep =
-        firstRect && secondRect ? secondRect.top - firstRect.top : DEFAULT_STRIP_STEP;
-
       pointerId = event.pointerId;
       pointerType = event.pointerType;
       fromHandle = target.closest('[data-drag-handle]') !== null;
@@ -470,12 +569,12 @@ export function AccountStack(props: {
       currentDy = 0;
       fromIndex = index;
       targetIndex = index;
-      stripStep = measuredStep > 20 ? measuredStep : DEFAULT_STRIP_STEP;
       draggedElement = item;
       snapshotElements = elements;
       snapshotIds = currentAccounts.map((account) => account.id);
       active = false;
-      armed = false;
+      fromHold = false;
+      hasMovedAfterPickup = false;
 
       if ((pointerType === 'touch' || pointerType === 'pen') && !fromHandle) {
         holdTimer = setTimeout(() => {
@@ -483,12 +582,10 @@ export function AccountStack(props: {
           if (pointerId === null || !draggedElement || active) {
             return;
           }
-          armed = true;
-          draggedElement.dataset.dragArmed = 'true';
           if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
             navigator.vibrate(10);
           }
-          activateDrag(pointerId);
+          activateDrag(pointerId, true);
         }, TOUCH_HOLD_MS);
       }
 
@@ -507,6 +604,8 @@ export function AccountStack(props: {
     };
 
     container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('touchmove', onTouchMove, { passive: false });
+    container.addEventListener('contextmenu', onContextMenu);
     container.addEventListener('click', onClickCapture, true);
 
     return () => {
@@ -514,6 +613,8 @@ export function AccountStack(props: {
       clearDragVisuals();
       releaseState();
       container.removeEventListener('pointerdown', onPointerDown);
+      container.removeEventListener('touchmove', onTouchMove);
+      container.removeEventListener('contextmenu', onContextMenu);
       container.removeEventListener('click', onClickCapture, true);
     };
   });
@@ -554,23 +655,25 @@ export function AccountStack(props: {
       toIndex,
     );
     commitReorder(nextIds);
-    requestAnimationFrame(() => {
-      const focusId =
-        toIndex === nextIds.length - 1 ? accountCardId(accountId) : accountStripId(accountId);
-      document.getElementById(focusId)?.focus({ preventScroll: true });
-    });
+    requestAnimationFrame(() =>
+      document.getElementById(accountCardId(accountId))?.focus({ preventScroll: true }),
+    );
   };
 
   return (
     <div
       ref={setContainerEl}
+      data-swipe-ignore
       onKeyDown={handleStackKeyDown}
-      class="account-stack flex min-w-0 flex-col"
+      style={{ 'padding-bottom': peekedIndex() >= 0 ? `${peekExpandGap()}px` : undefined }}
+      class="account-stack min-w-0"
     >
       <For each={visualAccounts()}>
         {(account, index) => {
           const isFront = () => index() === visualAccounts().length - 1;
           const isFirst = () => index() === 0;
+          const isPeeked = () => peekedIndex() === index();
+          const isFullyVisible = () => isFront() || isPeeked();
           const theme = () => accountBrandTheme(account.preset, account.color);
           const isDark = () => theme().ink === 'dark';
           const pillClass = () =>
@@ -582,90 +685,101 @@ export function AccountStack(props: {
               : '-me-1.5 flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-white/80 hover:bg-white/15 hover:text-white';
           const protectedCash = () => props.isProtectedCash(account);
 
+          const itemTransform = () => {
+            const offset = computePeekOffset(
+              index(),
+              peekedIndex(),
+              visualAccounts().length,
+              peekExpandGap(),
+              CARD_HOVER_LIFT_PX,
+            );
+            if (isPeeked()) {
+              const scale = prefersReducedMotion() ? 1 : 1.015;
+              return `translate3d(0, ${offset}px, 0) scale(${scale})`;
+            }
+            return offset === 0 ? undefined : `translate3d(0, ${offset}px, 0)`;
+          };
+
           return (
             <div
               data-account-id={account.id}
-              class={`account-stack-item ${isFront() ? '' : '-mb-5'}`}
+              data-front={isFront() ? 'true' : 'false'}
+              data-peeked={isPeeked() ? 'true' : 'false'}
+              data-single={isStacked() ? undefined : 'true'}
+              style={{
+                'margin-top': `${index() * CARD_PEEK_PX}px`,
+                transform: itemTransform(),
+              }}
+              class="account-stack-item"
             >
-              <Show
-                when={isFront()}
-                fallback={
+              <article class="relative min-w-0">
+                <AccountCardSurface
+                  preset={account.preset}
+                  color={account.color}
+                  class={`account-stack-card p-4 ${isFirst() ? 'shadow-none' : stackedCardShadow}`}
+                >
                   <button
                     type="button"
-                    id={accountStripId(account.id)}
-                    aria-label={`Bring ${account.name} to the front`}
-                    onClick={() => bringToFront(account.id)}
-                    style={{ 'background-color': theme().background }}
-                    class={`account-stack-strip flex h-19 w-full items-start justify-between gap-2 rounded-2xl border-0 px-4 pt-2.5 text-start ring-1 ring-inset focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current ${
-                      isFirst() ? 'shadow-none' : stackedCardShadow
-                    } ${isDark() ? 'text-[#191815] ring-black/10' : 'text-white ring-white/15'}`}
-                  >
-                    <span class="flex min-w-0 items-center gap-2">
+                    id={accountCardId(account.id)}
+                    aria-label={
+                      isFullyVisible()
+                        ? `View ${account.name} details`
+                        : `Peek ${account.name} card`
+                    }
+                    aria-expanded={isFront() ? undefined : isPeeked() ? 'true' : 'false'}
+                    onClick={() => handleCardPress(account.id, isFront(), isPeeked())}
+                    class="absolute -inset-4 z-0 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+                  />
+                  <div class="pointer-events-none relative z-10 flex items-start justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2.5">
                       <AccountBadge
                         preset={account.preset}
                         icon={account.icon}
                         color={account.color}
-                        size="md"
+                        size="lg"
                         onCard
                       />
-                      <span class="truncate text-sm font-semibold tracking-tight">
-                        {account.label ? `${account.name} · ${account.label}` : account.name}
-                      </span>
-                      <ImportMark account={account} class="opacity-75" />
-                    </span>
-                    <span class="flex h-9 shrink-0 items-center gap-1">
-                      <span class="money text-sm">
-                        {privacy.money(account.balance, account.currency)}
-                      </span>
-                      <span
-                        data-drag-handle
-                        aria-hidden="true"
-                        title="Drag to reorder"
-                        class={`account-stack-handle -me-2 inline-flex size-7 items-center justify-center rounded-full opacity-45 transition-opacity ${
-                          isDark() ? 'text-[#191815]' : 'text-white'
+                      <div class="flex min-w-0 flex-col">
+                        <span class="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight">
+                          <span class="truncate">{account.name}</span>
+                          <ImportMark account={account} class={mutedTextClass()} />
+                        </span>
+                        <span class={`truncate text-[11px] ${mutedTextClass()}`}>
+                          {account.label ?? theme().tagline}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="relative flex h-10 shrink-0 items-center justify-end">
+                      <div
+                        class={`account-stack-peek-balance flex items-center gap-1.5 ${
+                          isFullyVisible()
+                            ? 'pointer-events-none absolute end-0 top-1/2 -translate-y-1/2 opacity-0'
+                            : 'opacity-100'
                         }`}
                       >
-                        <GripVerticalIcon class="size-3.5" />
-                      </span>
-                    </span>
-                  </button>
-                }
-              >
-                <article class="relative min-w-0">
-                  <AccountCardSurface
-                    preset={account.preset}
-                    color={account.color}
-                    class={`account-stack-front p-4 ${
-                      isStacked() ? stackedCardShadow : 'account-stack-front-single'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      id={accountCardId(account.id)}
-                      aria-label={`View ${account.name} details`}
-                      onClick={() => props.onSelectDetail(account.id)}
-                      class="absolute -inset-4 z-0 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
-                    />
-                    <div class="pointer-events-none relative z-10 flex items-start justify-between gap-2">
-                      <div class="flex min-w-0 items-center gap-2.5">
-                        <AccountBadge
-                          preset={account.preset}
-                          icon={account.icon}
-                          color={account.color}
-                          size="lg"
-                          onCard
-                        />
-                        <div class="flex min-w-0 flex-col">
-                          <span class="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight">
-                            <span class="truncate">{account.name}</span>
-                            <ImportMark account={account} class={mutedTextClass()} />
+                        <span class="money text-sm">
+                          {privacy.money(account.balance, account.currency)}
+                        </span>
+                        <Show when={isStacked()}>
+                          <span
+                            data-drag-handle
+                            aria-hidden="true"
+                            title="Drag to reorder"
+                            class={`account-stack-handle -me-2 inline-flex size-8 items-center justify-center rounded-full opacity-45 transition-opacity ${
+                              isFullyVisible() ? 'pointer-events-none' : 'pointer-events-auto'
+                            } ${isDark() ? 'text-[#191815]' : 'text-white'}`}
+                          >
+                            <GripVerticalIcon class="size-3.5" />
                           </span>
-                          <span class={`truncate text-[11px] ${mutedTextClass()}`}>
-                            {account.label ?? theme().tagline}
-                          </span>
-                        </div>
+                        </Show>
                       </div>
-                      <div class="pointer-events-auto flex shrink-0 items-center gap-0.5">
+                      <div
+                        class={`account-stack-full-controls flex items-center gap-1.5 ${
+                          isFullyVisible()
+                            ? 'pointer-events-auto opacity-100'
+                            : 'pointer-events-none absolute end-0 top-1/2 -translate-y-1/2 opacity-0'
+                        }`}
+                      >
                         <span
                           class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pillClass()}`}
                         >
@@ -686,8 +800,9 @@ export function AccountStack(props: {
                         <Menu>
                           <MenuTrigger
                             aria-label={`Actions for ${account.name}`}
-                            disabled={props.pending}
-                            class={menuTriggerClass()}
+                            disabled={props.pending || !isFullyVisible()}
+                            tabindex={isFullyVisible() ? undefined : -1}
+                            class={`relative z-10 ${menuTriggerClass()}`}
                           >
                             <MoreHorizontalIcon class="size-4" />
                           </MenuTrigger>
@@ -758,49 +873,56 @@ export function AccountStack(props: {
                         </Menu>
                       </div>
                     </div>
-                    <div class="pointer-events-none relative z-10 flex flex-col gap-1.5">
-                      <span class="money truncate text-xl tracking-tight sm:text-2xl">
-                        {privacy.money(account.balance, account.currency)}
-                      </span>
-                      <div class="flex flex-wrap items-center justify-between gap-2">
-                        <Show when={account.accountNumber}>
-                          {(num) => (
-                            <button
-                              type="button"
-                              data-drag-ignore
-                              onClick={(event) => copyAccountNumber(event, num())}
-                              aria-label={`Copy ${account.name} account number`}
-                              title="Copy account number"
-                              class={`pointer-events-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] tracking-wider tabular-nums transition-colors ${pillClass()}`}
+                  </div>
+                  <div
+                    class={`account-stack-body pointer-events-none relative z-10 flex flex-col gap-1.5 ${
+                      isFullyVisible() ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  >
+                    <span class="money truncate text-xl tracking-tight sm:text-2xl">
+                      {privacy.money(account.balance, account.currency)}
+                    </span>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <Show when={account.accountNumber}>
+                        {(num) => (
+                          <button
+                            type="button"
+                            data-drag-ignore
+                            tabindex={isFullyVisible() ? undefined : -1}
+                            onClick={(event) => copyAccountNumber(event, num())}
+                            aria-label={`Copy ${account.name} account number`}
+                            title="Copy account number"
+                            class={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] tracking-wider tabular-nums transition-colors ${
+                              isFullyVisible() ? 'pointer-events-auto' : 'pointer-events-none'
+                            } ${pillClass()}`}
+                          >
+                            <span>{privacy.accountNumber(num())}</span>
+                            <CopyIcon class="size-3 opacity-80" />
+                          </button>
+                        )}
+                      </Show>
+                      <Show when={account.isDefaultExpense || account.isDefaultIncome}>
+                        <div class="flex flex-wrap items-center gap-1">
+                          <Show when={account.isDefaultExpense}>
+                            <span
+                              class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
                             >
-                              <span>{privacy.accountNumber(num())}</span>
-                              <CopyIcon class="size-3 opacity-80" />
-                            </button>
-                          )}
-                        </Show>
-                        <Show when={account.isDefaultExpense || account.isDefaultIncome}>
-                          <div class="flex flex-wrap items-center gap-1">
-                            <Show when={account.isDefaultExpense}>
-                              <span
-                                class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
-                              >
-                                Default expense
-                              </span>
-                            </Show>
-                            <Show when={account.isDefaultIncome}>
-                              <span
-                                class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
-                              >
-                                Default income
-                              </span>
-                            </Show>
-                          </div>
-                        </Show>
-                      </div>
+                              Default expense
+                            </span>
+                          </Show>
+                          <Show when={account.isDefaultIncome}>
+                            <span
+                              class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
+                            >
+                              Default income
+                            </span>
+                          </Show>
+                        </div>
+                      </Show>
                     </div>
-                  </AccountCardSurface>
-                </article>
-              </Show>
+                  </div>
+                </AccountCardSurface>
+              </article>
             </div>
           );
         }}

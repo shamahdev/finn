@@ -1,8 +1,9 @@
 // Pure ordering and slot math for the Home account card stack.
 // Persistent order lists sortOrder 0 first (front card, bottom of stack) down
-// to the backmost strip (top of stack).
+// to the backmost card (top of stack).
 
-export const DEFAULT_STRIP_STEP = 56;
+export const CARD_PEEK_PX = 64;
+export const CARD_HOVER_LIFT_PX = 8;
 
 export function applyPersistentOrder<T extends { readonly id: string }>(
   accounts: ReadonlyArray<T>,
@@ -29,26 +30,9 @@ export function applyPersistentOrder<T extends { readonly id: string }>(
   return result;
 }
 
-// Returns visual top-to-bottom order: back strips first, front card last.
-// Picking a temporary front account moves only that card to the bottom and
-// keeps every other card in its existing relative order.
-export function stackDisplayOrder<T extends { readonly id: string }>(
-  persistentAccounts: ReadonlyArray<T>,
-  frontAccountId: string | null,
-): ReadonlyArray<T> {
-  const reversed = [...persistentAccounts].reverse();
-  if (reversed.length <= 1 || !frontAccountId) {
-    return reversed;
-  }
-  const pickedIndex = reversed.findIndex((account) => account.id === frontAccountId);
-  if (pickedIndex === -1 || pickedIndex === reversed.length - 1) {
-    return reversed;
-  }
-  const [picked] = reversed.splice(pickedIndex, 1);
-  if (picked) {
-    reversed.push(picked);
-  }
-  return reversed;
+// Visual top-to-bottom order: backmost card first, front card (sortOrder 0) last.
+export function stackDisplayOrder<T>(persistentAccounts: ReadonlyArray<T>): Array<T> {
+  return [...persistentAccounts].reverse();
 }
 
 export function moveItem<T>(items: ReadonlyArray<T>, fromIndex: number, toIndex: number): Array<T> {
@@ -77,13 +61,13 @@ export function visualToPersistentOrder<T extends string>(visualIds: ReadonlyArr
 export function computeTargetSlot(
   fromIndex: number,
   dy: number,
-  stripStep: number,
+  step: number,
   count: number,
 ): number {
-  if (count <= 1 || stripStep <= 0) {
+  if (count <= 1 || step <= 0) {
     return Math.max(0, fromIndex);
   }
-  const raw = fromIndex + Math.round(dy / stripStep);
+  const raw = fromIndex + Math.round(dy / step);
   return Math.max(0, Math.min(count - 1, raw));
 }
 
@@ -91,16 +75,37 @@ export function computeSiblingShift(
   index: number,
   fromIndex: number,
   targetIndex: number,
-  stripStep: number,
+  step: number,
 ): number {
   if (index === fromIndex || fromIndex === targetIndex) {
     return 0;
   }
   if (fromIndex < targetIndex && index > fromIndex && index <= targetIndex) {
-    return -stripStep;
+    return -step;
   }
   if (targetIndex < fromIndex && index >= targetIndex && index < fromIndex) {
-    return stripStep;
+    return step;
+  }
+  return 0;
+}
+
+// When a back card is clicked, it hovers up slightly in its own slot while cards
+// in front of it slide down to uncover its full face. It never jumps to the front.
+export function computePeekOffset(
+  index: number,
+  peekedIndex: number,
+  count: number,
+  expandGap: number,
+  liftPx = CARD_HOVER_LIFT_PX,
+): number {
+  if (peekedIndex < 0 || peekedIndex >= count - 1) {
+    return 0;
+  }
+  if (index === peekedIndex) {
+    return -liftPx;
+  }
+  if (index > peekedIndex) {
+    return expandGap;
   }
   return 0;
 }
@@ -109,11 +114,11 @@ export function clampDragOffset(
   dy: number,
   fromIndex: number,
   count: number,
-  stripStep: number,
+  step: number,
   elastic: (overshoot: number) => number,
 ): number {
-  const minDy = -fromIndex * stripStep;
-  const maxDy = (count - 1 - fromIndex) * stripStep;
+  const minDy = -fromIndex * step;
+  const maxDy = (count - 1 - fromIndex) * step;
   if (dy < minDy) {
     return minDy + elastic(dy - minDy);
   }
