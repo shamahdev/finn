@@ -7,13 +7,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@ui-sdk/solid/dialog';
-import { Show } from 'solid-js';
+import { Show, createEffect, createSignal } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 
 import { FormMessage } from './form-message';
 import { XIcon } from './icons';
 
-// A centered dialog, or a bottom sheet on small touch screens.
+// A centered dialog that fills the screen on a phone.
 export function ActionSheet(
   props: ParentProps<{
     open: boolean;
@@ -24,22 +24,38 @@ export function ActionSheet(
     closeButton?: boolean;
   }>,
 ) {
+  const [scroller, setScroller] = createSignal<HTMLDivElement | null>(null);
+
+  // The keyboard shrinks the form, which can cover the field being typed in.
+  createEffect(scroller, (element) => {
+    if (!element) {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      const focused = document.activeElement;
+      if (focused?.matches('input, textarea') && element.contains(focused)) {
+        focused.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  });
+
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange} presentation="auto">
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogBackdrop />
       <DialogContent class={`action-sheet-content ${props.wide ? 'action-sheet-wide' : ''}`}>
         <div
-          aria-hidden="true"
-          class="mx-auto hidden h-1 w-10 shrink-0 rounded-full bg-(--ui-input) in-data-[presentation=sheet]:block"
-        />
-        <div class="min-h-0 flex-1 scroll-pt-14 scroll-pb-20 overflow-y-auto overscroll-contain">
+          ref={setScroller}
+          class="min-h-0 flex-1 scroll-pt-14 scroll-pb-20 overflow-y-auto overscroll-contain"
+        >
           {props.children}
         </div>
         {/* Last in the page, so opening the sheet focuses its first field instead. */}
         <Show when={props.closeButton !== false}>
           <DialogClose
             aria-label="Close"
-            class="absolute end-5 top-6 z-20 flex size-9 items-center justify-center rounded-full border-0 bg-(--ui-muted) p-0 text-(--ui-muted-foreground) hover:text-(--ui-foreground) in-data-[presentation=sheet]:top-7 sm:end-6"
+            class="absolute end-5 top-[max(1rem,env(safe-area-inset-top,0px))] z-20 flex size-9 items-center justify-center rounded-full border-0 bg-(--ui-muted) p-0 text-(--ui-muted-foreground) hover:text-(--ui-foreground) sm:end-6 sm:top-6"
           >
             <XIcon class="size-4" />
           </DialogClose>

@@ -421,19 +421,22 @@ button,
 }
 
 /*
- * On a phone it is docked to the bottom edge. Its spacing must not depend on the keyboard,
- * or the sheet jumps when a field takes focus.
+ * On a phone it fills the part of the screen above the keyboard. Its top edge stays put,
+ * so fields don't move when the keyboard opens.
  */
-[data-slot='dialog-content'].action-sheet-content[data-presentation='sheet'] {
-  inset: auto;
-  width: 100%;
-  max-width: 40rem;
-  max-height: calc(
-    min(100dvh, var(--available-height, 100dvh)) - 1rem - env(safe-area-inset-top, 0px)
-  );
-  padding: 0.75rem 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px));
-  border-width: 1px 0 0;
-  border-radius: 1.25rem 1.25rem 0 0;
+@media (width < 40rem) {
+  [data-slot='dialog-content'].action-sheet-content {
+    inset-block: var(--visual-viewport-top, 0px) var(--keyboard-inset, 0px);
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: max(1rem, env(safe-area-inset-top, 0px)) 1.25rem
+      max(1rem, env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 0;
+  }
 }
 
 [data-slot='menu-content'],
