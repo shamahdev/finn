@@ -22,6 +22,13 @@ import {
   addSubscription,
   listSubscriptions,
 } from '../../application/subscription/manage-subscriptions';
+import {
+  addTemplate,
+  deleteTemplate,
+  editTemplate,
+  listTemplates,
+  recordTemplate,
+} from '../../application/template/manage-templates';
 import { periodView, recordTransaction } from '../../application/transaction/manage-transactions';
 import { AccountId, defaultAccountForKind } from '../../domain/account/account';
 import {
@@ -37,12 +44,14 @@ import { SalaryNotFound } from '../../domain/salary/salary';
 import { currencies, toMinorUnits } from '../../domain/money/amounts';
 import { todayIn } from '../../domain/period/period';
 import { frequencyUnits } from '../../domain/schedule/recurrence';
+import { TemplateId } from '../../domain/template/template';
 import { UserId } from '../../domain/user/user';
 import type { AppServices } from '../../presentation/server/run-use-case';
 import { runUseCase } from '../../presentation/server/run-use-case';
 import { createAuth } from '../auth/auth';
 import { describeAuthError } from '../auth/auth-errors';
 import { resetMcpData } from './reset-tool';
+import { templateInputOf } from './template-tools';
 import { deleteMcpTransaction, editMcpTransaction } from './transaction-tools';
 
 type Access = 'read' | 'write';
@@ -421,6 +430,65 @@ const createFinnMcpServer = (caller: Caller) => {
     (userId, input) => deleteMcpTransaction(userId, input.id),
   );
 
+  const templateFields = {
+    name: z.string().trim().min(1).max(50),
+    kind: z.enum(['expense', 'income']),
+    accountId: z.string(),
+    categoryId: z.string().describe('A Category of the same kind.'),
+    amount: z.number().positive().describe("In the Account's currency."),
+    note: z.string().max(200).default(''),
+  };
+
+  authed(
+    'list_templates',
+    'Lists Templates: saved Expenses and Incomes that record_template records again. Amounts are in minor units of the Account currency.',
+    'read',
+    {},
+    (userId) => listTemplates(userId),
+  );
+
+  authed(
+    'add_template',
+    `Saves an Expense or Income as a Template. It records nothing by itself. ${amountNote}`,
+    'write',
+    templateFields,
+    (userId, input) =>
+      Effect.flatMap(templateInputOf(userId, input), (values) => addTemplate(userId, values)),
+  );
+
+  authed(
+    'edit_template',
+    `Replaces a Template: pass every field, not only the changed ones. Transactions already recorded from it stay as they are. ${amountNote}`,
+    'write',
+    { id: z.string().min(1).describe('Template ID from list_templates.'), ...templateFields },
+    (userId, input) =>
+      Effect.gen(function* () {
+        const values = yield* templateInputOf(userId, input);
+        yield* editTemplate(userId, TemplateId.make(input.id), values);
+        return { updated: true };
+      }),
+  );
+
+  authed(
+    'delete_template',
+    'Deletes a Template. Transactions recorded from it stay.',
+    'write',
+    { id: z.string().min(1).describe('Template ID from list_templates.') },
+    (userId, input) =>
+      deleteTemplate(userId, TemplateId.make(input.id)).pipe(Effect.as({ deleted: true })),
+  );
+
+  authed(
+    'record_template',
+    `Records a Template's Expense or Income once on each date. Pass several dates to record a repeated one in a single call. Calling it again records them again. ${timeZoneNote}`,
+    'write',
+    {
+      id: z.string().min(1).describe('Template ID from list_templates.'),
+      dates: z.array(z.iso.date()).min(1).max(366).optional().describe('Defaults to today.'),
+    },
+    (userId, input) => recordTemplate(userId, TemplateId.make(input.id), input.dates ?? [today()]),
+  );
+
   authed(
     'period_summary',
     `Shows one Period's Transactions and income and expense totals per Category. period is YYYY-MM (the month it ends in); omit it for the current Period.`,
@@ -765,7 +833,7 @@ const createFinnMcpServer = (caller: Caller) => {
 
   authed(
     'reset_data',
-    'Permanently deletes everything the User has recorded: Accounts, Transactions, Budgets, Subscriptions, Salaries, Debts and custom Categories, and restores default preferences. Sign-in details and Personal keys stay. Call it without confirmation first: it deletes nothing and returns what would be deleted plus a confirmation phrase. Show that to the User and pass the phrase back only after they explicitly agree.',
+    'Permanently deletes everything the User has recorded: Accounts, Transactions, Budgets, Subscriptions, Salaries, Debts, Templates and custom Categories, and restores default preferences. Sign-in details and Personal keys stay. Call it without confirmation first: it deletes nothing and returns what would be deleted plus a confirmation phrase. Show that to the User and pass the phrase back only after they explicitly agree.',
     'write',
     {
       confirmation: z

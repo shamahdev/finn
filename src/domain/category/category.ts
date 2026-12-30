@@ -136,7 +136,7 @@ export class ReplacementRequired extends Data.TaggedError('ReplacementRequired')
   readonly transactionCount: number;
 }> {
   override get message() {
-    return 'Transactions or Subscriptions use this Category. Choose a Category to move them to.';
+    return 'Transactions, Subscriptions or Templates use this Category. Choose a Category to move them to.';
   }
 }
 

@@ -17,6 +17,7 @@ All input amounts use **major units** (`45000` for Rp45.000, `12.5` for US$12.50
 - `list_budgets` (`period?`): Lists Budgets for `period` (`YYYY-MM`), including limits, spent, remaining, status, and unbudgeted spending in minor units. Omit `period` for the current Period.
 - `list_subscriptions` (): Lists Subscriptions with price and next due date.
 - `list_salaries` (): Lists Salaries with next Payday.
+- `list_templates` (): Lists Templates (saved Expenses and Incomes) with `amount` in minor units.
 - `list_debts` (): Lists Debts, Installments, Remaining debt, Overdue counts, Payday groupings, and Net worth.
 - `net_worth` (): Returns Total balance minus Remaining debt in `IDR` minor units, or `null` if an `IDR`/`USD` Exchange rate is missing.
 
@@ -46,6 +47,13 @@ All input amounts use **major units** (`45000` for Rp45.000, `12.5` for US$12.50
   - An `adjustment` only accepts `amount` (non-zero signed), `date`, and `note`.
   - Pass `fee: 0` on a Transfer to remove its fee.
 - `delete_transaction` (`id`): Deletes a Transaction by ID. Deleting a Transfer also removes its fee Expense. Deleting a Debt payment marks that Installment unpaid again.
+
+### Templates
+
+- `add_template` (`name`, `kind`, `accountId`, `categoryId`, `amount`, `note?`): Saves an `expense` or `income` to record again later. It records nothing by itself. `name`: up to 50 characters. `amount` is in the Account's currency.
+- `edit_template` (`id`, plus every `add_template` field): Full replacement. Transactions already recorded from the Template stay unchanged.
+- `delete_template` (`id`): Deletes a Template. Transactions recorded from it stay.
+- `record_template` (`id`, `dates?`): Records the Template once on each date and returns `recorded`, the number of Transactions. `dates` takes 1 to 366 dates and defaults to today. Calling it again records them again.
 
 ### Budgets
 

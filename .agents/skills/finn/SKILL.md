@@ -1,6 +1,6 @@
 ---
 name: finn
-description: Connects to and operates Finn through its stateless Streamable HTTP MCP server at /mcp using a Personal key. Covers browserless sign-up, email verification, Accounts, Categories and Subcategories, Budgets, Transactions, Subscriptions, Salaries, Debts, and Net worth. Use when registering on Finn, connecting with a Personal key, or querying, recording, editing, or deleting personal finance data. Do not use for editing Finn source code, running local repository tests, importing bank Statements in the browser, or managing unrelated finance apps.
+description: Connects to and operates Finn through its stateless Streamable HTTP MCP server at /mcp using a Personal key. Covers browserless sign-up, email verification, Accounts, Categories and Subcategories, Budgets, Transactions, Templates, Subscriptions, Salaries, Debts, and Net worth. Use when registering on Finn, connecting with a Personal key, or querying, recording, editing, or deleting personal finance data. Do not use for editing Finn source code, running local repository tests, importing bank Statements in the browser, or managing unrelated finance apps.
 ---
 
 # Operating Finn via MCP
@@ -25,7 +25,8 @@ Finn tracks where a User's money lives (Accounts), how it moves (Transactions, S
 **Step 2: Load Current IDs Before Writing**
 1. If the task only reads data, skip to Step 3.
 2. Call `list_accounts` and `list_categories` before creating or editing Transactions, Budgets, Subscriptions, Salaries, or Debts. Hidden Categories still appear in `list_categories`.
-3. Call `list_salaries`, `list_debts`, or `period_summary` when targeting an existing Salary, Debt, Installment, or Transaction ID. Never guess IDs.
+3. When the User repeats an Expense or Income, call `list_templates` first. If one matches, `record_template` records it on one or more dates.
+4. Call `list_salaries`, `list_debts`, or `period_summary` when targeting an existing Salary, Debt, Installment, or Transaction ID. Never guess IDs.
 
 **Step 3: Execute MCP Tools**
 1. Read `references/tools.md` for exact tool signatures, optional fields, Account presets, icons, colors, and Lender presets.

@@ -64,6 +64,13 @@
       "when": 1798285364481,
       "tag": "0008_statement_rows",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798601175462,
+      "tag": "0009_templates",
+      "breakpoints": true
     }
   ]
 }

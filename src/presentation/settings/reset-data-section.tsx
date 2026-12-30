@@ -59,9 +59,9 @@ export function ResetDataSection() {
           >
             <AlertDialogTitle>Reset all your data?</AlertDialogTitle>
             <AlertDialogDescription>
-              This deletes your Accounts, Transactions, Budgets, Subscriptions, Salaries, Debts and
-              custom Categories, and restores default preferences. Your profile, passkeys and
-              Personal keys stay. You cannot undo this.
+              This deletes your Accounts, Transactions, Budgets, Subscriptions, Salaries, Debts,
+              Templates and custom Categories, and restores default preferences. Your profile,
+              passkeys and Personal keys stay. You cannot undo this.
             </AlertDialogDescription>
             <Field>
               <FieldLabel>Type {resetConfirmation} to confirm</FieldLabel>

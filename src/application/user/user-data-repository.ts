@@ -10,6 +10,7 @@ export type UserDataCounts = {
   readonly subscriptions: number;
   readonly salaries: number;
   readonly debts: number;
+  readonly templates: number;
   readonly customCategories: number;
 };
 

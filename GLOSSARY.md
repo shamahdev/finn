@@ -56,6 +56,10 @@ _Avoid_: Incoming
 **Transfer**:
 A **Transaction** that moves money from one **Account** to another **Account** that belongs to the same **User**. It changes neither income nor spending.
 
+**Template**:
+A saved **Expense** or **Income** that a **User** records again by choosing one or more dates. It keeps a name, **Account**, **Category**, amount and note, and records nothing until it is used.
+_Avoid_: Preset, shortcut, favourite
+
 **Statement**:
 A file of past movements that a **User** downloads from their bank or e-wallet and imports into one **Account**. Finn reads it in the browser and does not keep it.
 _Avoid_: Mutation, export

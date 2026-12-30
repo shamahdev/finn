@@ -26,6 +26,7 @@ import { ExchangeRateRepository } from '../../application/exchange-rate/exchange
 import { SalaryRepository } from '../../application/salary/salary-repository';
 import { StatementRepository } from '../../application/statement/statement-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
+import { TemplateRepository } from '../../application/template/template-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserDataRepository } from '../../application/user/user-data-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
@@ -42,6 +43,8 @@ import type { NewSalary, Salary } from '../../domain/salary/salary';
 import { SubscriptionId } from '../../domain/subscription/subscription';
 import type { NewSubscription, Subscription } from '../../domain/subscription/subscription';
 import { TransactionId } from '../../domain/transaction/transaction';
+import { TemplateId } from '../../domain/template/template';
+import type { Template } from '../../domain/template/template';
 import type { NewTransaction, Posting, Transaction } from '../../domain/transaction/transaction';
 import { UserId } from '../../domain/user/user';
 import { defaultUserSettings } from '../../domain/user-settings/user-settings';
@@ -56,6 +59,7 @@ import {
   salary,
   statementRow,
   subscription,
+  template,
   transaction,
   userSettings,
 } from '../db/schema';
@@ -399,6 +403,17 @@ const toRow = (value: NewTransaction) => ({
   generated: (value.kind === 'expense' || value.kind === 'income') && value.generated,
 });
 
+// Selects rows from one JSON variable, in the order of the table's columns. A
+// Statement can hold hundreds of rows, and an insert of plain values fits five
+// Transactions under D1's variable limit.
+const selectJson = <T extends SQLiteTable>(
+  table: T,
+  rows: ReadonlyArray<Record<keyof T['$inferSelect'], string | number | boolean | null>>,
+) => {
+  const columns = Object.keys(getTableColumns(table)).map((name) => sql.raw(`value ->> '${name}'`));
+  return sql`select ${sql.join(columns, sql`, `)} from json_each(${JSON.stringify(rows)})`;
+};
+
 export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
   Effect.gen(function* () {
     const db = yield* Database;
@@ -418,6 +433,18 @@ export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
         Effect.promise(() => db.insert(transaction).values(toRow(added)).returning()).pipe(
           Effect.map(([row]) => toTransaction(row)),
         ),
+      addAll: (added) => {
+        const now = Date.now();
+        const rows = added.map((value) => ({
+          ...toRow(value),
+          id: crypto.randomUUID(),
+          createdAt: now,
+          updatedAt: now,
+        }));
+        return Effect.promise(() =>
+          db.insert(transaction).select(selectJson(transaction, rows)),
+        ).pipe(Effect.asVoid);
+      },
       addPosting: (added) =>
         Effect.promise(() =>
           db
@@ -475,17 +502,6 @@ export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
     };
   }),
 );
-
-// Selects rows from one JSON variable, in the order of the table's columns. A
-// Statement can hold hundreds of rows, and an insert of plain values fits five
-// Transactions under D1's variable limit.
-const selectJson = <T extends SQLiteTable>(
-  table: T,
-  rows: ReadonlyArray<Record<keyof T['$inferSelect'], string | number | boolean | null>>,
-) => {
-  const columns = Object.keys(getTableColumns(table)).map((name) => sql.raw(`value ->> '${name}'`));
-  return sql`select ${sql.join(columns, sql`, `)} from json_each(${JSON.stringify(rows)})`;
-};
 
 export const DrizzleStatementRepository = Layer.effect(StatementRepository)(
   Effect.gen(function* () {
@@ -671,6 +687,52 @@ export const DrizzleSalaryRepository = Layer.effect(SalaryRepository)(
   }),
 );
 
+const toTemplate = (row: typeof template.$inferSelect): Template => ({
+  id: TemplateId.make(row.id),
+  userId: UserId.make(row.userId),
+  name: row.name,
+  kind: row.kind,
+  accountId: AccountId.make(row.accountId),
+  categoryId: CategoryId.make(row.categoryId),
+  amount: row.amount,
+  note: row.note,
+});
+
+export const DrizzleTemplateRepository = Layer.effect(TemplateRepository)(
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const select = (where: ReturnType<typeof and>) =>
+      Effect.promise(() =>
+        db.select().from(template).where(where).orderBy(asc(template.name)),
+      ).pipe(Effect.map((rows) => rows.map(toTemplate)));
+    return {
+      add: (added) =>
+        Effect.promise(() => db.insert(template).values(added).returning()).pipe(
+          Effect.map(([row]) => toTemplate(row)),
+        ),
+      update: ({ id, ...values }) =>
+        Effect.promise(() => db.update(template).set(values).where(eq(template.id, id))).pipe(
+          Effect.asVoid,
+        ),
+      remove: (removed) =>
+        Effect.promise(() => db.delete(template).where(eq(template.id, removed.id))).pipe(
+          Effect.asVoid,
+        ),
+      find: (userId, id) =>
+        select(and(eq(template.userId, userId), eq(template.id, id))).pipe(
+          Effect.map((rows) => Option.fromNullishOr(rows[0])),
+        ),
+      listFor: (userId) => select(eq(template.userId, userId)),
+      countInCategory: (categoryId) =>
+        Effect.promise(() => db.$count(template, eq(template.categoryId, categoryId))),
+      moveToCategory: (from, to) =>
+        Effect.promise(() =>
+          db.update(template).set({ categoryId: to }).where(eq(template.categoryId, from)),
+        ).pipe(Effect.asVoid),
+    };
+  }),
+);
+
 const toInstallment = (row: typeof installment.$inferSelect): Installment => ({
   id: InstallmentId.make(row.id),
   debtId: DebtId.make(row.debtId),
@@ -796,7 +858,7 @@ export const DrizzleDebtRepository = Layer.effect(DebtRepository)(
 const customCategoriesOf = (userId: UserId) =>
   and(eq(category.userId, userId), eq(category.system, false));
 
-// Deletes run child first: a Subscription blocks deleting its Category, and a
+// Deletes run child first: a Subscription or Template blocks deleting its Category, and a
 // Category blocks deleting its parent. D1 runs a batch as one transaction.
 export const DrizzleUserDataRepository = Layer.effect(UserDataRepository)(
   Effect.gen(function* () {
@@ -811,6 +873,7 @@ export const DrizzleUserDataRepository = Layer.effect(UserDataRepository)(
             subscriptions,
             salaries,
             debts,
+            templates,
             customCategories,
           ] = await db.batch([
             db.select({ n: count() }).from(account).where(eq(account.userId, userId)),
@@ -819,6 +882,7 @@ export const DrizzleUserDataRepository = Layer.effect(UserDataRepository)(
             db.select({ n: count() }).from(subscription).where(eq(subscription.userId, userId)),
             db.select({ n: count() }).from(salary).where(eq(salary.userId, userId)),
             db.select({ n: count() }).from(debt).where(eq(debt.userId, userId)),
+            db.select({ n: count() }).from(template).where(eq(template.userId, userId)),
             db.select({ n: count() }).from(category).where(customCategoriesOf(userId)),
           ]);
           return {
@@ -828,6 +892,7 @@ export const DrizzleUserDataRepository = Layer.effect(UserDataRepository)(
             subscriptions: subscriptions[0].n,
             salaries: salaries[0].n,
             debts: debts[0].n,
+            templates: templates[0].n,
             customCategories: customCategories[0].n,
           };
         }),
@@ -838,6 +903,7 @@ export const DrizzleUserDataRepository = Layer.effect(UserDataRepository)(
             db.delete(transaction).where(eq(transaction.userId, userId)),
             db.delete(subscription).where(eq(subscription.userId, userId)),
             db.delete(salary).where(eq(salary.userId, userId)),
+            db.delete(template).where(eq(template.userId, userId)),
             db.delete(budget).where(eq(budget.userId, userId)),
             db.delete(account).where(eq(account.userId, userId)),
             db
@@ -864,5 +930,6 @@ export const DrizzleRepositories = (db: typeof Database.Service) =>
     DrizzleSubscriptionRepository,
     DrizzleSalaryRepository,
     DrizzleDebtRepository,
+    DrizzleTemplateRepository,
     DrizzleUserDataRepository,
   ).pipe(Layer.provide(Layer.succeed(Database, db)));
