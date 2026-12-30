@@ -1,4 +1,3 @@
-import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import {
@@ -10,9 +9,8 @@ import { Show } from 'solid-js';
 
 import type { Category } from '../../domain/category/category';
 import { AccountPicker } from '../components/account-picker';
-import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
+import { ActionSheet, ActionSheetHeader, ActionSheetSubmit } from '../components/action-sheet';
 import { CategorySelect } from '../components/category-select';
-import { FormMessage } from '../components/form-message';
 import { MoneyInput } from '../components/money-input';
 import type { TemplatesViewModel } from './templates.view-model';
 
@@ -38,7 +36,7 @@ export function TemplateSheet(props: {
           void props.vm.save(event.currentTarget);
         }}
       >
-        <ActionSheetTitle>{draft()?.id ? 'Edit template' : 'New template'}</ActionSheetTitle>
+        <ActionSheetHeader>{draft()?.id ? 'Edit template' : 'New template'}</ActionSheetHeader>
         <SegmentedControl
           aria-label="Template kind"
           value={props.vm.kind()}
@@ -102,18 +100,9 @@ export function TemplateSheet(props: {
           <FieldLabel>Note</FieldLabel>
           <Input maxlength={200} placeholder="Optional note" defaultValue={draft()?.note ?? ''} />
         </Field>
-        <FormMessage error={props.vm.error()} />
-        <div class="flex justify-end gap-2 pt-1">
-          <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-          <Button
-            type="submit"
-            data-variant="solid"
-            class="h-9 rounded-full px-4"
-            disabled={props.vm.pending()}
-          >
-            Save
-          </Button>
-        </div>
+        <ActionSheetSubmit error={props.vm.error()} disabled={props.vm.pending()}>
+          Save
+        </ActionSheetSubmit>
       </form>
     </ActionSheet>
   );

@@ -25,9 +25,9 @@ import { describeFrequency } from '../../domain/schedule/recurrence';
 import { AccountBadge } from '../components/account-badge';
 import {
   ActionSheet,
-  ActionSheetClose,
   ActionSheetDescription,
-  ActionSheetTitle,
+  ActionSheetHeader,
+  ActionSheetSubmit,
 } from '../components/action-sheet';
 import { FormMessage } from '../components/form-message';
 import {
@@ -225,7 +225,7 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
                 void props.vm.payEarly(event.currentTarget);
               }}
             >
-              <ActionSheetTitle>Pay {salary.name} early</ActionSheetTitle>
+              <ActionSheetHeader>Pay {salary.name} early</ActionSheetHeader>
               <ActionSheetDescription>
                 Records an Income today in place of the Payday of this month, or of the next Payday
                 if this month has none. A Salary can be paid once a month.
@@ -241,18 +241,9 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
                 />
                 <FieldError match="valueMissing">Enter an amount.</FieldError>
               </Field>
-              <FormMessage error={props.vm.error()} />
-              <div class="flex justify-end gap-2 pt-1">
-                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-                <Button
-                  type="submit"
-                  data-variant="solid"
-                  class="h-9 rounded-full px-4"
-                  disabled={props.vm.pending()}
-                >
-                  Record
-                </Button>
-              </div>
+              <ActionSheetSubmit error={props.vm.error()} disabled={props.vm.pending()}>
+                Record
+              </ActionSheetSubmit>
             </form>
           )}
         </Show>

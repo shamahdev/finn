@@ -13,6 +13,7 @@ import {
   deleteTransaction,
   editTransaction,
   periodView,
+  recentCategories,
   recordTransaction,
 } from './manage-transactions';
 
@@ -267,4 +268,31 @@ describe('Transactions', () => {
       }).pipe(Effect.provide(repositories.layer));
     },
   );
+
+  it.effect('lists recent Categories by use, without fees and old Transactions', () => {
+    const { repositories, category, expense } = setUp();
+    return Effect.gen(function* () {
+      const { cash, dollars } = yield* openAccounts;
+      yield* expense(cash.id, 'Shopping', 1000, '2026-08-01');
+      yield* expense(cash.id, 'Transport', 1000, '2026-11-01');
+      yield* expense(cash.id, 'Food & Drinks', 1000, '2026-11-02');
+      yield* expense(cash.id, 'Food & Drinks', 1000, '2026-11-03');
+      yield* recordTransaction(userId, {
+        kind: 'transfer',
+        accountId: cash.id,
+        toAccountId: dollars.id,
+        amount: 330_000,
+        toAmount: 2000,
+        fee: 6500,
+        date: '2026-11-30',
+        note: '',
+      });
+
+      expect(yield* recentCategories(userId, '2026-11-30')).toEqual([
+        category('Food & Drinks'),
+        category('Transport'),
+      ]);
+      expect(yield* recentCategories(UserId.make('user-2'), '2026-11-30')).toEqual([]);
+    }).pipe(Effect.provide(repositories.layer));
+  });
 });

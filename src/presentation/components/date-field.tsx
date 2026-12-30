@@ -9,6 +9,7 @@ import {
   DatePickerClear,
   DatePickerContent,
   DatePickerInput,
+  DatePickerPreset,
   DatePickerTrigger,
 } from '@ui-sdk/solid/date-picker';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
@@ -16,6 +17,7 @@ import { Label } from '@ui-sdk/solid/label';
 import { Switch, SwitchThumb } from '@ui-sdk/solid/switch';
 import { Show, createSignal } from 'solid-js';
 
+import { addDays } from '../../domain/schedule/recurrence';
 import { dragDays } from '../../domain/transaction/day-selection';
 import { FieldLabelWithHelp } from './help-tooltip';
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, XIcon } from './icons';
@@ -120,6 +122,8 @@ export function DateField(props: {
   days?: ReadonlyArray<string> | null;
   onSeveralChange?: (several: boolean) => void;
   onDaysChange?: (days: ReadonlyArray<string>) => void;
+  // Adds a shortcut for yesterday to the popup.
+  today?: string;
   class?: string;
 }) {
   const [open, setOpen] = createSignal(false);
@@ -178,18 +182,35 @@ export function DateField(props: {
                 />
               )}
             </Show>
-            <Show when={props.onSeveralChange}>
+            <Show when={props.onSeveralChange || props.today}>
               <div class="col-span-full flex h-11 items-center justify-between gap-3 border-t border-(--ui-border) pt-2">
-                <Label class="flex min-h-9 items-center gap-2.5 text-sm">
-                  <Switch
-                    checked={Boolean(props.days)}
-                    onCheckedChange={(several) => props.onSeveralChange?.(several)}
-                  >
-                    <SwitchThumb />
-                  </Switch>
-                  Several days
-                </Label>
-                <Show when={props.days}>
+                <Show when={props.onSeveralChange}>
+                  <Label class="flex min-h-9 items-center gap-2.5 text-sm">
+                    <Switch
+                      checked={Boolean(props.days)}
+                      onCheckedChange={(several) => props.onSeveralChange?.(several)}
+                    >
+                      <SwitchThumb />
+                    </Switch>
+                    Several days
+                  </Label>
+                </Show>
+                <Show
+                  when={props.days}
+                  fallback={
+                    <Show when={props.today}>
+                      {(today) => (
+                        <DatePickerPreset
+                          data-variant="ghost"
+                          value={addDays(today(), -1)}
+                          class="ms-auto h-9 min-h-9! rounded-full px-3 text-xs"
+                        >
+                          Yesterday
+                        </DatePickerPreset>
+                      )}
+                    </Show>
+                  }
+                >
                   <Button
                     type="button"
                     data-variant="solid"

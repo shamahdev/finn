@@ -11,12 +11,7 @@ import type { Currency } from '../../domain/money/amounts';
 import { statementImporterFor } from '../../domain/statement/statement-importers';
 import { AccountBadge } from '../components/account-badge';
 import { AccountCardSurface, accountBrandTheme } from '../components/account-card-theme';
-import {
-  ActionSheet,
-  ActionSheetClose,
-  ActionSheetDescription,
-  ActionSheetTitle,
-} from '../components/action-sheet';
+import { ActionSheet, ActionSheetDescription, ActionSheetTitle } from '../components/action-sheet';
 import {
   ArrowDownLeftIcon,
   ArrowLeftRightIcon,
@@ -27,7 +22,6 @@ import {
   PlusIcon,
   SlidersHorizontalIcon,
   UploadIcon,
-  XIcon,
 } from '../components/icons';
 import { ImportMark } from '../components/import-mark';
 import { usePrivacy } from '../components/privacy-context';
@@ -143,7 +137,7 @@ export function AccountDetailSheet(props: {
   };
 
   return (
-    <ActionSheet open={props.account !== null} onOpenChange={props.onOpenChange}>
+    <ActionSheet wide open={props.account !== null} onOpenChange={props.onOpenChange}>
       <Show when={props.account}>
         {(account) => {
           const theme = () => accountBrandTheme(account().preset, account().color);
@@ -154,21 +148,13 @@ export function AccountDetailSheet(props: {
 
           return (
             <div class="flex flex-col gap-5 pb-2">
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex min-w-0 flex-col gap-0.5">
-                  <ActionSheetTitle class="truncate text-lg font-semibold">
-                    {account().name}
-                  </ActionSheetTitle>
-                  <ActionSheetDescription class="truncate text-xs text-(--ui-muted-foreground)">
-                    {account().label ?? theme().tagline} · {account().currency}
-                  </ActionSheetDescription>
-                </div>
-                <ActionSheetClose
-                  aria-label="Close account details"
-                  class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-(--ui-muted) p-0 text-(--ui-muted-foreground) hover:text-(--ui-foreground)"
-                >
-                  <XIcon class="size-4" />
-                </ActionSheetClose>
+              <div class="flex min-w-0 flex-col gap-0.5 pe-12">
+                <ActionSheetTitle class="truncate text-lg font-semibold">
+                  {account().name}
+                </ActionSheetTitle>
+                <ActionSheetDescription class="truncate text-xs text-(--ui-muted-foreground)">
+                  {account().label ?? theme().tagline} · {account().currency}
+                </ActionSheetDescription>
               </div>
 
               <AccountCardSurface

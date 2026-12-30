@@ -1,4 +1,3 @@
-import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
@@ -14,13 +13,12 @@ import type { Category } from '../../domain/category/category';
 import { AccountPicker } from '../components/account-picker';
 import {
   ActionSheet,
-  ActionSheetClose,
   ActionSheetDescription,
-  ActionSheetTitle,
+  ActionSheetHeader,
+  ActionSheetSubmit,
 } from '../components/action-sheet';
 import { CategorySelect } from '../components/category-select';
 import { DateField } from '../components/date-field';
-import { FormMessage } from '../components/form-message';
 import { FrequencyField } from '../components/frequency-field';
 import { FieldLabelWithHelp } from '../components/help-tooltip';
 import { CurrencyMoneyInput, MoneyInput } from '../components/money-input';
@@ -47,9 +45,9 @@ export function SubscriptionSheet(props: {
           void props.vm.save(event.currentTarget);
         }}
       >
-        <ActionSheetTitle>
+        <ActionSheetHeader>
           {props.vm.edited() ? 'Edit subscription' : 'Add subscription'}
-        </ActionSheetTitle>
+        </ActionSheetHeader>
         <Show when={props.vm.edited()}>
           <ActionSheetDescription>
             Changes apply to the next postings. Expenses already recorded keep their amounts.
@@ -171,18 +169,9 @@ export function SubscriptionSheet(props: {
           label="End date (optional)"
           defaultValue={props.vm.edited()?.end ?? ''}
         />
-        <FormMessage error={props.vm.error()} />
-        <div class="flex justify-end gap-2 pt-1">
-          <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-          <Button
-            type="submit"
-            data-variant="solid"
-            class="h-9 rounded-full px-4"
-            disabled={props.vm.pending()}
-          >
-            Save
-          </Button>
-        </div>
+        <ActionSheetSubmit error={props.vm.error()} disabled={props.vm.pending()}>
+          Save
+        </ActionSheetSubmit>
       </form>
     </ActionSheet>
   );

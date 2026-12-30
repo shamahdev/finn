@@ -145,7 +145,7 @@ export function AmountField(props: { vm: TransactionFormViewModel; label: string
                 }
                 enterkeyhint="done"
                 value={text()}
-                class={`money h-16 min-h-0 w-full border-0 bg-transparent p-0 text-center outline-none ${textSize(text().length)}`}
+                class={`money h-16 min-h-0 w-full border-0 bg-transparent p-0 text-center outline-none transition-colors data-invalid:placeholder:text-(--finn-danger) ${vm().kind() === 'income' ? 'text-(--finn-positive)' : ''} ${textSize(text().length)}`}
                 onInput={type}
               />
             )}

@@ -19,9 +19,9 @@ import type { AccountView } from '../accounts/accounts.view-model';
 import { AccountPicker } from '../components/account-picker';
 import {
   ActionSheet,
-  ActionSheetClose,
   ActionSheetDescription,
-  ActionSheetTitle,
+  ActionSheetHeader,
+  ActionSheetSubmit,
 } from '../components/action-sheet';
 import { CategorySelect } from '../components/category-select';
 import { FormMessage } from '../components/form-message';
@@ -92,20 +92,11 @@ function ChooseFile(props: { vm: StatementImportViewModel }) {
         </Field>
       </Show>
 
-      <FormMessage error={vm().error()} />
-      <div class="flex flex-wrap justify-end gap-2 pt-1">
-        <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-        <Show when={vm().needsPassword()}>
-          <Button
-            type="submit"
-            data-variant="solid"
-            class="h-9 rounded-full px-4"
-            disabled={vm().pending()}
-          >
-            {vm().pending() ? 'Opening...' : 'Open file'}
-          </Button>
-        </Show>
-      </div>
+      <Show when={vm().needsPassword()} fallback={<FormMessage error={vm().error()} />}>
+        <ActionSheetSubmit error={vm().error()} disabled={vm().pending()}>
+          {vm().pending() ? 'Opening...' : 'Open file'}
+        </ActionSheetSubmit>
+      </Show>
     </form>
   );
 }
@@ -399,6 +390,7 @@ export function StatementImportSheet(props: {
 }) {
   return (
     <ActionSheet
+      wide
       open={props.vm.account() !== null}
       onOpenChange={(open) => {
         if (!open) {
@@ -410,7 +402,7 @@ export function StatementImportSheet(props: {
         {(account) => (
           <div class="flex flex-col gap-4 pb-2">
             <div class="flex flex-col gap-2">
-              <ActionSheetTitle>Import history</ActionSheetTitle>
+              <ActionSheetHeader>Import history</ActionSheetHeader>
               <ActionSheetDescription class="text-xs text-(--ui-muted-foreground)">
                 Add transactions to {account().name} from a file you downloaded.
               </ActionSheetDescription>

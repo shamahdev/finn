@@ -145,6 +145,7 @@ export function PersonalKeysSection(props: { keys: ReadonlyArray<PersonalKey> })
       <FormMessage error={vm.created() || vm.rolling() || vm.revoking() ? '' : vm.error()} />
 
       <ActionSheet
+        closeButton={false}
         open={vm.created() !== null}
         onOpenChange={(open) => {
           if (!open) {

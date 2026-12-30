@@ -12,6 +12,7 @@ import {
   isNull,
   lt,
   lte,
+  max,
   or,
   sql,
 } from 'drizzle-orm';
@@ -491,6 +492,27 @@ export const DrizzleTransactionRepository = Layer.effect(TransactionRepository)(
           Effect.map(
             (rows) =>
               new Map(rows.map((row) => [AccountId.make(row.account_id), Number(row.total)])),
+          ),
+        ),
+      categoriesByUse: (userId, from) =>
+        Effect.promise(() =>
+          db
+            .select({ id: transaction.categoryId })
+            .from(transaction)
+            .where(
+              and(
+                eq(transaction.userId, userId),
+                gte(transaction.date, from),
+                eq(transaction.generated, false),
+                isNull(transaction.transferId),
+                isNotNull(transaction.categoryId),
+              ),
+            )
+            .groupBy(transaction.categoryId)
+            .orderBy(desc(count()), desc(max(transaction.date))),
+        ).pipe(
+          Effect.map((rows) =>
+            rows.flatMap(({ id }) => (id === null ? [] : [CategoryId.make(id)])),
           ),
         ),
       countInCategory: (categoryId) =>

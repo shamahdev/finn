@@ -34,8 +34,8 @@ import { getBudgetsPage } from '../../presentation/budgets/budgets.functions';
 import { createBudgetsViewModel } from '../../presentation/budgets/budgets.view-model';
 import {
   ActionSheet,
-  ActionSheetClose,
-  ActionSheetTitle,
+  ActionSheetHeader,
+  ActionSheetSubmit,
 } from '../../presentation/components/action-sheet';
 import { CategorySelect } from '../../presentation/components/category-select';
 import { FormMessage } from '../../presentation/components/form-message';
@@ -607,9 +607,9 @@ function BudgetsPage() {
                 handleSave(event.currentTarget);
               }}
             >
-              <ActionSheetTitle>
+              <ActionSheetHeader>
                 {ed().amount !== undefined ? 'Edit budget' : 'Set budget'}
-              </ActionSheetTitle>
+              </ActionSheetHeader>
               <p class="text-sm text-(--ui-muted-foreground)">
                 Applies from {periodLabel(view().period)} onward without changing past periods.
               </p>
@@ -658,18 +658,9 @@ function BudgetsPage() {
                 min={0.01}
                 required
               />
-              <FormMessage error={vm.error()} />
-              <div class="flex justify-end gap-2 pt-1">
-                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-                <Button
-                  type="submit"
-                  data-variant="solid"
-                  class="h-9 rounded-full px-4"
-                  disabled={vm.pending()}
-                >
-                  Save
-                </Button>
-              </div>
+              <ActionSheetSubmit error={vm.error()} disabled={vm.pending()}>
+                Save
+              </ActionSheetSubmit>
             </form>
           )}
         </Show>

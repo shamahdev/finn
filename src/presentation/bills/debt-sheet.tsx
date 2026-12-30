@@ -1,4 +1,3 @@
-import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { NumberInput, NumberInputControl, NumberInputGroup } from '@ui-sdk/solid/number-input';
@@ -15,12 +14,11 @@ import { LenderBadge } from '../components/account-badge';
 import { AccountPicker } from '../components/account-picker';
 import {
   ActionSheet,
-  ActionSheetClose,
   ActionSheetDescription,
-  ActionSheetTitle,
+  ActionSheetHeader,
+  ActionSheetSubmit,
 } from '../components/action-sheet';
 import { DateField } from '../components/date-field';
-import { FormMessage } from '../components/form-message';
 import { FieldLabelWithHelp } from '../components/help-tooltip';
 import { CurrencyMoneyInput, MoneyInput } from '../components/money-input';
 import { TemplateCombobox } from '../components/template-combobox';
@@ -68,7 +66,7 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
           void props.vm.save(event.currentTarget);
         }}
       >
-        <ActionSheetTitle>{props.vm.edited() ? 'Edit debt' : 'Add debt'}</ActionSheetTitle>
+        <ActionSheetHeader>{props.vm.edited() ? 'Edit debt' : 'Add debt'}</ActionSheetHeader>
         <Show when={props.vm.hasPayments()}>
           <ActionSheetDescription>
             Payments already recorded stay as they are. Changes apply to what is left.
@@ -234,18 +232,9 @@ export function DebtSheet(props: { vm: ReturnType<typeof createDebtsViewModel> }
           </Field>
         </Show>
 
-        <FormMessage error={props.vm.error()} />
-        <div class="flex justify-end gap-2 pt-1">
-          <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-          <Button
-            type="submit"
-            data-variant="solid"
-            class="h-9 rounded-full px-4"
-            disabled={props.vm.pending()}
-          >
-            Save
-          </Button>
-        </div>
+        <ActionSheetSubmit error={props.vm.error()} disabled={props.vm.pending()}>
+          Save
+        </ActionSheetSubmit>
       </form>
     </ActionSheet>
   );

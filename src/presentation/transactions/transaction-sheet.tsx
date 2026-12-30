@@ -2,15 +2,14 @@ import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { Tabs, TabsList, TabsPanel, TabsTab, TabsTabIcon } from '@ui-sdk/solid/tabs';
-import { Show } from 'solid-js';
+import { For, Show, createSignal, untrack } from 'solid-js';
 
 import type { Category } from '../../domain/category/category';
 import { formatMoney } from '../../domain/money/amounts';
 import { AccountPicker } from '../components/account-picker';
-import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
+import { ActionSheet, ActionSheetHeader, ActionSheetSubmit } from '../components/action-sheet';
 import { CategorySelect } from '../components/category-select';
 import { DateField } from '../components/date-field';
-import { FormMessage } from '../components/form-message';
 import { FieldLabelWithHelp } from '../components/help-tooltip';
 import {
   ArrowDownLeftIcon,
@@ -24,6 +23,50 @@ import type { RecordKind, TransactionFormViewModel } from './transactions.view-m
 
 const parseNewKind = (value: unknown): RecordKind | undefined =>
   value === 'expense' || value === 'income' || value === 'transfer' ? value : undefined;
+
+// A Category picker with the most used Categories one tap away.
+function CategoryField(props: {
+  vm: TransactionFormViewModel;
+  categories: ReadonlyArray<Category>;
+  kind: 'expense' | 'income';
+  initial: string | null;
+}) {
+  const [value, setValue] = createSignal(untrack(() => props.initial));
+
+  return (
+    <div class="flex flex-col gap-2">
+      <Field>
+        <FieldLabel>Category</FieldLabel>
+        <CategorySelect
+          categories={props.categories}
+          kind={props.kind}
+          name="categoryId"
+          required
+          includeId={props.initial}
+          value={value()}
+          onValueChange={setValue}
+        />
+        <FieldError match="valueMissing">Choose a Category.</FieldError>
+      </Field>
+      <Show when={props.vm.frequentCategories().length > 0}>
+        <div role="group" aria-label="Most used categories" class="flex flex-wrap gap-1.5">
+          <For each={props.vm.frequentCategories()}>
+            {(category) => (
+              <button
+                type="button"
+                aria-pressed={value() === category.id ? 'true' : 'false'}
+                class="min-h-9 max-w-full truncate rounded-full bg-(--ui-muted) px-3.5 text-xs font-medium text-(--ui-muted-foreground) transition-colors hover:text-(--ui-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ui-ring-border) aria-pressed:bg-(--ui-primary) aria-pressed:text-(--ui-primary-foreground)"
+                onClick={() => setValue(category.id)}
+              >
+                {category.name}
+              </button>
+            )}
+          </For>
+        </div>
+      </Show>
+    </div>
+  );
+}
 
 export function TransactionSheet(props: {
   vm: TransactionFormViewModel;
@@ -59,26 +102,21 @@ export function TransactionSheet(props: {
   );
 
   const renderCategoryField = (kind: 'expense' | 'income') => (
-    <Field>
-      <FieldLabel>Category</FieldLabel>
-      <Show when={vm().prefill()} keyed>
-        {({ template }) => (
-          <CategorySelect
+    <Show when={vm().prefill()} keyed>
+      {({ template }) => {
+        const source = template ?? vm().editedTransaction();
+        return (
+          <CategoryField
+            vm={vm()}
             categories={props.categories}
             kind={kind}
-            name="categoryId"
-            required
-            defaultValue={(() => {
-              const source = template ?? vm().editedTransaction();
-              return source && 'categoryId' in source && source.kind === kind
-                ? source.categoryId
-                : undefined;
-            })()}
+            initial={
+              source && 'categoryId' in source && source.kind === kind ? source.categoryId : null
+            }
           />
-        )}
-      </Show>
-      <FieldError match="valueMissing">Choose a Category.</FieldError>
-    </Field>
+        );
+      }}
+    </Show>
   );
 
   return (
@@ -100,9 +138,9 @@ export function TransactionSheet(props: {
           void vm().save(event.currentTarget);
         }}
       >
-        <ActionSheetTitle>
+        <ActionSheetHeader>
           {vm().editedTransaction() ? 'Edit transaction' : 'Record transaction'}
-        </ActionSheetTitle>
+        </ActionSheetHeader>
 
         <Show
           when={vm().editedTransaction()?.kind !== 'adjustment'}
@@ -166,12 +204,10 @@ export function TransactionSheet(props: {
 
             <TabsPanel value="expense" class="flex flex-col gap-4 pt-4">
               {renderCategoryField('expense')}
-              {renderAccountSelect('Account', vm().accountId, vm().setAccountId)}
             </TabsPanel>
 
             <TabsPanel value="income" class="flex flex-col gap-4 pt-4">
               {renderCategoryField('income')}
-              {renderAccountSelect('Account', vm().accountId, vm().setAccountId)}
             </TabsPanel>
 
             <TabsPanel value="transfer" class="flex flex-col gap-4 pt-4">
@@ -203,8 +239,10 @@ export function TransactionSheet(props: {
                   </div>
                 }
               >
-                {renderAccountSelect('From', vm().accountId, vm().setAccountId)}
-                {renderAccountSelect('To', vm().toAccountId, vm().setToAccountId)}
+                <div class="grid gap-4 sm:grid-cols-2">
+                  {renderAccountSelect('From', vm().accountId, vm().setAccountId)}
+                  {renderAccountSelect('To', vm().toAccountId, vm().setToAccountId)}
+                </div>
 
                 <Show when={vm().crossCurrency()}>
                   <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-background) p-3.5">
@@ -265,20 +303,26 @@ export function TransactionSheet(props: {
           </Tabs>
 
           <Show when={!showTransferEmpty()}>
-            <DateField
-              name="date"
-              label="Date"
-              required
-              value={date()}
-              onValueChange={vm().setDate}
-              days={vm().days()}
-              onDaysChange={vm().setDays}
-              onSeveralChange={
-                vm().editing() === 'new' && vm().kind() !== 'transfer'
-                  ? (several) => vm().pickSeveralDays(several, date())
-                  : undefined
-              }
-            />
+            <div class={`grid gap-4 ${vm().kind() === 'transfer' ? '' : 'sm:grid-cols-[3fr_2fr]'}`}>
+              <Show when={vm().kind() !== 'transfer'}>
+                {renderAccountSelect('Account', vm().accountId, vm().setAccountId)}
+              </Show>
+              <DateField
+                name="date"
+                label="Date"
+                required
+                today={props.today}
+                value={date()}
+                onValueChange={vm().setDate}
+                days={vm().days()}
+                onDaysChange={vm().setDays}
+                onSeveralChange={
+                  vm().editing() === 'new' && vm().kind() !== 'transfer'
+                    ? (several) => vm().pickSeveralDays(several, date())
+                    : undefined
+                }
+              />
+            </div>
             <Field name="note">
               <FieldLabel>Note</FieldLabel>
               <Show when={vm().prefill()} keyed>
@@ -292,18 +336,12 @@ export function TransactionSheet(props: {
               </Show>
             </Field>
 
-            <FormMessage error={vm().error()} />
-            <div class="flex justify-end gap-2 pt-1">
-              <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-              <Button
-                type="submit"
-                data-variant="solid"
-                class="h-9 rounded-full px-4"
-                disabled={vm().pending() || vm().days()?.length === 0}
-              >
-                {(vm().days()?.length ?? 0) > 1 ? `Save on ${vm().days()?.length} days` : 'Save'}
-              </Button>
-            </div>
+            <ActionSheetSubmit
+              error={vm().error()}
+              disabled={vm().pending() || vm().days()?.length === 0}
+            >
+              {(vm().days()?.length ?? 0) > 1 ? `Save on ${vm().days()?.length} days` : 'Save'}
+            </ActionSheetSubmit>
           </Show>
         </Show>
 
@@ -318,18 +356,9 @@ export function TransactionSheet(props: {
             <FieldLabel>Note</FieldLabel>
             <Input maxlength={200} defaultValue={vm().editedTransaction()?.note ?? ''} />
           </Field>
-          <FormMessage error={vm().error()} />
-          <div class="flex justify-end gap-2 pt-1">
-            <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-            <Button
-              type="submit"
-              data-variant="solid"
-              class="h-9 rounded-full px-4"
-              disabled={vm().pending()}
-            >
-              Save
-            </Button>
-          </div>
+          <ActionSheetSubmit error={vm().error()} disabled={vm().pending()}>
+            Save
+          </ActionSheetSubmit>
         </Show>
       </form>
     </ActionSheet>

@@ -16,7 +16,7 @@ import type { CategoryKind } from '../../domain/category/category';
 import { buildCategoryTree } from '../../domain/category/category-tree';
 import { createCategoriesViewModel } from '../categories/categories.view-model';
 import type { CategoryView } from '../categories/categories.view-model';
-import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
+import { ActionSheet, ActionSheetHeader, ActionSheetSubmit } from '../components/action-sheet';
 import { CategorySelect } from '../components/category-select';
 import { FormMessage } from '../components/form-message';
 import { TemplateCombobox } from '../components/template-combobox';
@@ -134,7 +134,7 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                 );
               }}
             >
-              <ActionSheetTitle>Add subcategory under {parent.name}</ActionSheetTitle>
+              <ActionSheetHeader>Add subcategory under {parent.name}</ActionSheetHeader>
               <Show when={vm.suggestions().length > 0}>
                 <div
                   role="group"
@@ -168,18 +168,9 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                 <Input required maxlength={50} placeholder="e.g. Coffee" />
                 <FieldError match="valueMissing">Enter a name.</FieldError>
               </Field>
-              <FormMessage error={vm.error()} />
-              <div class="flex justify-end gap-2 pt-1">
-                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-                <Button
-                  type="submit"
-                  data-variant="solid"
-                  class="h-9 rounded-full px-4"
-                  disabled={vm.pending()}
-                >
-                  Add
-                </Button>
-              </div>
+              <ActionSheetSubmit error={vm.error()} disabled={vm.pending()}>
+                Add
+              </ActionSheetSubmit>
             </form>
           )}
         </Show>
@@ -201,7 +192,7 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
             void vm.confirmMove(nextParent);
           }}
         >
-          <ActionSheetTitle>Move {vm.moving()?.name}</ActionSheetTitle>
+          <ActionSheetHeader>Move {vm.moving()?.name}</ActionSheetHeader>
           <Field>
             <FieldLabel>Parent Category</FieldLabel>
             <TemplateCombobox
@@ -224,18 +215,9 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
               ]}
             />
           </Field>
-          <FormMessage error={vm.error()} />
-          <div class="flex justify-end gap-2 pt-1">
-            <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-            <Button
-              type="submit"
-              data-variant="solid"
-              class="h-9 rounded-full px-4"
-              disabled={vm.pending()}
-            >
-              Save
-            </Button>
-          </div>
+          <ActionSheetSubmit error={vm.error()} disabled={vm.pending()}>
+            Save
+          </ActionSheetSubmit>
         </form>
       </ActionSheet>
 
@@ -256,24 +238,15 @@ export function CategoriesSection(props: { categories: ReadonlyArray<CategoryVie
                 void vm.confirmRename(String(new FormData(event.currentTarget).get('name')));
               }}
             >
-              <ActionSheetTitle>Rename {category.name}</ActionSheetTitle>
+              <ActionSheetHeader>Rename {category.name}</ActionSheetHeader>
               <Field name="name">
                 <FieldLabel>Name</FieldLabel>
                 <Input required maxlength={50} defaultValue={category.name} />
                 <FieldError match="valueMissing">Enter a name.</FieldError>
               </Field>
-              <FormMessage error={vm.error()} />
-              <div class="flex justify-end gap-2 pt-1">
-                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-                <Button
-                  type="submit"
-                  data-variant="solid"
-                  class="h-9 rounded-full px-4"
-                  disabled={vm.pending()}
-                >
-                  Save
-                </Button>
-              </div>
+              <ActionSheetSubmit error={vm.error()} disabled={vm.pending()}>
+                Save
+              </ActionSheetSubmit>
             </form>
           )}
         </Show>

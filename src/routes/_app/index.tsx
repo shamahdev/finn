@@ -29,7 +29,6 @@ import {
 } from '../../presentation/components/account-card-theme';
 import {
   ActionSheet,
-  ActionSheetClose,
   ActionSheetDescription,
   ActionSheetTitle,
 } from '../../presentation/components/action-sheet';
@@ -51,7 +50,6 @@ import {
   SlidersHorizontalIcon,
   TrashIcon,
   UploadIcon,
-  XIcon,
   EyeIcon,
   EyeOffIcon,
 } from '../../presentation/components/icons';
@@ -844,19 +842,11 @@ function Home() {
         onOpenChange={(open) => setPickingAdjustAccount(open)}
       >
         <div class="flex flex-col gap-4 pb-2">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex flex-col gap-0.5">
-              <ActionSheetTitle class="text-lg font-semibold">Adjust balance</ActionSheetTitle>
-              <ActionSheetDescription class="text-xs text-(--ui-muted-foreground)">
-                Choose an account to reconcile its current balance.
-              </ActionSheetDescription>
-            </div>
-            <ActionSheetClose
-              aria-label="Close adjust balance picker"
-              class="flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-(--ui-muted) p-0 text-(--ui-muted-foreground) hover:text-(--ui-foreground)"
-            >
-              <XIcon class="size-4" />
-            </ActionSheetClose>
+          <div class="flex flex-col gap-0.5 pe-12">
+            <ActionSheetTitle class="text-lg font-semibold">Adjust balance</ActionSheetTitle>
+            <ActionSheetDescription class="text-xs text-(--ui-muted-foreground)">
+              Choose an account to reconcile its current balance.
+            </ActionSheetDescription>
           </div>
           <ul class="flex flex-col divide-y divide-(--ui-border) overflow-hidden rounded-2xl border border-(--ui-border) bg-(--ui-background)">
             <For each={home().accounts}>

@@ -263,6 +263,22 @@ export const makeInMemoryRepositories = () => {
           reads.totalsByAccount += 1;
           return totalsByAccount(transactions.filter((t) => t.userId === userId));
         }),
+      categoriesByUse: (userId, from) =>
+        Effect.sync(() => {
+          const uses = new Map<CategoryId, number>();
+          for (const t of transactions) {
+            if (
+              (t.kind === 'expense' || t.kind === 'income') &&
+              t.userId === userId &&
+              t.date >= from &&
+              !t.generated &&
+              t.transferId === null
+            ) {
+              uses.set(t.categoryId, (uses.get(t.categoryId) ?? 0) + 1);
+            }
+          }
+          return [...uses].sort(([, a], [, b]) => b - a).map(([id]) => id);
+        }),
       countInCategory: (categoryId) =>
         Effect.sync(
           () =>

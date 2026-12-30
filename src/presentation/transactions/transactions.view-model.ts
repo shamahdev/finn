@@ -27,7 +27,7 @@ type CategoryView = Page['categories'][number];
 
 export type TransactionFormContext = Pick<
   Page,
-  'accounts' | 'categories' | 'templates' | 'rate'
+  'accounts' | 'categories' | 'recentCategories' | 'templates' | 'rate'
 > & {
   defaultCurrency?: Currency;
   feeOf?: (transfer: TransactionView) => number;
@@ -84,6 +84,14 @@ export function createTransactionFormViewModel(
     const edited = editedTransaction();
     const keep = edited && 'categoryId' in edited ? edited.categoryId : '';
     return data().categories.filter((c) => c.kind === kind() && (!c.hidden || c.id === keep));
+  };
+
+  // One-tap choices for the current kind.
+  const frequentCategories = () => {
+    const choices = new Map<string, CategoryView>(categoryChoices().map((c) => [c.id, c]));
+    return data()
+      .recentCategories.flatMap((id) => choices.get(id) ?? [])
+      .slice(0, 4);
   };
 
   const currencyOf = (id: string | null): Currency =>
@@ -295,6 +303,7 @@ export function createTransactionFormViewModel(
     accountChoices,
     activeAccountCount,
     categoryChoices,
+    frequentCategories,
     currencyOf,
     crossCurrency,
     receivedDefault,
@@ -340,6 +349,7 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
   const form = createTransactionFormViewModel(() => ({
     accounts: page().accounts,
     categories: page().categories,
+    recentCategories: page().recentCategories,
     templates: page().templates,
     rate: page().rate,
     defaultCurrency: page().view.defaultCurrency,

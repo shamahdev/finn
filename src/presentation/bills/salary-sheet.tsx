@@ -1,4 +1,3 @@
-import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { Label } from '@ui-sdk/solid/label';
@@ -9,12 +8,11 @@ import { defaultAccountForKind } from '../../domain/account/account';
 import { AccountPicker } from '../components/account-picker';
 import {
   ActionSheet,
-  ActionSheetClose,
   ActionSheetDescription,
-  ActionSheetTitle,
+  ActionSheetHeader,
+  ActionSheetSubmit,
 } from '../components/action-sheet';
 import { DateField } from '../components/date-field';
-import { FormMessage } from '../components/form-message';
 import { FrequencyField } from '../components/frequency-field';
 import { CurrencyMoneyInput } from '../components/money-input';
 import type { createSalariesViewModel } from '../salaries/salaries.view-model';
@@ -39,7 +37,7 @@ export function SalarySheet(props: {
           void props.vm.save(event.currentTarget);
         }}
       >
-        <ActionSheetTitle>{props.vm.edited() ? 'Edit salary' : 'Add salary'}</ActionSheetTitle>
+        <ActionSheetHeader>{props.vm.edited() ? 'Edit salary' : 'Add salary'}</ActionSheetHeader>
         <Show when={props.vm.edited()}>
           <ActionSheetDescription>
             Changes apply to the next Paydays. Incomes already recorded keep their dates and
@@ -104,18 +102,9 @@ export function SalarySheet(props: {
             <SwitchThumb />
           </Switch>
         </Label>
-        <FormMessage error={props.vm.error()} />
-        <div class="flex justify-end gap-2 pt-1">
-          <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-          <Button
-            type="submit"
-            data-variant="solid"
-            class="h-9 rounded-full px-4"
-            disabled={props.vm.pending()}
-          >
-            Save
-          </Button>
-        </div>
+        <ActionSheetSubmit error={props.vm.error()} disabled={props.vm.pending()}>
+          Save
+        </ActionSheetSubmit>
       </form>
     </ActionSheet>
   );

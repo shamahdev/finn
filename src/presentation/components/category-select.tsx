@@ -69,7 +69,7 @@ export function CategorySelect(props: {
       placeholder={props.placeholder ?? 'Search categories...'}
       ariaLabel={props.ariaLabel}
       triggerLabel="Show categories"
-      columnsClass="grid-cols-2 sm:grid-cols-4 lg:grid-cols-6"
+      columnsClass="grid-cols-2 @sm:grid-cols-3 @lg:grid-cols-4 @2xl:grid-cols-6"
       emptyTitle="No matching category."
     />
   );

@@ -134,7 +134,7 @@ export function TemplateCombobox<T extends string>(props: {
       <ComboboxContent
         anchor={anchor()}
         sideOffset={6}
-        class="max-h-[min(22rem,var(--available-height))] w-(--anchor-width) overflow-y-auto p-2"
+        class="max-h-[min(22rem,var(--available-height))] w-(--anchor-width) min-w-[min(20rem,var(--available-width))] overflow-y-auto p-2"
       >
         <ComboboxEmpty class="empty:p-0 flex flex-col items-center gap-2.5 px-3 py-5 text-center text-sm text-(--ui-muted-foreground)">
           <span>{props.emptyTitle ?? 'No matching templates.'}</span>
@@ -155,11 +155,11 @@ export function TemplateCombobox<T extends string>(props: {
             </Button>
           </Show>
         </ComboboxEmpty>
-        <ComboboxList class="flex flex-col gap-2">
+        <ComboboxList class="@container flex flex-col gap-2">
           <For each={props.groups}>
             {(group) => (
               <ComboboxGroup
-                class={`grid gap-1.5 ${props.columnsClass ?? 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-6'}`}
+                class={`grid gap-1.5 ${props.columnsClass ?? 'grid-cols-3 @sm:grid-cols-4 @2xl:grid-cols-6'}`}
               >
                 <ComboboxGroupLabel class="col-span-full px-1 pt-1 text-xs font-medium text-(--ui-muted-foreground)">
                   {group.label}

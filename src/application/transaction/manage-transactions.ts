@@ -3,6 +3,7 @@ import { Effect, Option } from 'effect';
 import type { AccountId } from '../../domain/account/account';
 import type { CategoryId } from '../../domain/category/category';
 import { periodNamed, periodOf } from '../../domain/period/period';
+import { addDays } from '../../domain/schedule/recurrence';
 import { summarizePeriod } from '../../domain/transaction/period-summary';
 import { InvalidTransaction, TransactionNotFound } from '../../domain/transaction/transaction';
 import type { Transaction, TransactionId } from '../../domain/transaction/transaction';
@@ -316,4 +317,13 @@ export const periodView = Effect.fn('periodView')(function* (
     transactions: inPeriod,
     totals: summarizePeriod(inPeriod, currencyOf),
   };
+});
+
+// Categories the User picked in the last 90 days, most used first.
+export const recentCategories = Effect.fn('recentCategories')(function* (
+  userId: UserId,
+  today: string,
+) {
+  const transactions = yield* TransactionRepository;
+  return yield* transactions.categoriesByUse(userId, addDays(today, -90));
 });

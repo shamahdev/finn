@@ -27,9 +27,9 @@ import { LenderBadge } from '../components/account-badge';
 import { AccountPicker } from '../components/account-picker';
 import {
   ActionSheet,
-  ActionSheetClose,
   ActionSheetDescription,
-  ActionSheetTitle,
+  ActionSheetHeader,
+  ActionSheetSubmit,
 } from '../components/action-sheet';
 import { DateField } from '../components/date-field';
 import { FormMessage } from '../components/form-message';
@@ -391,10 +391,10 @@ export function DebtsTab(props: {
                 void props.vm.pay(event.currentTarget);
               }}
             >
-              <ActionSheetTitle>
+              <ActionSheetHeader>
                 Pay {debtTitle(current.debt)}
                 {current.debt.tenor > 1 ? ` installment ${current.installment.number}` : ''}
-              </ActionSheetTitle>
+              </ActionSheetHeader>
               <ActionSheetDescription>
                 <span class="money">
                   {privacy.money(current.installment.amount, current.debt.currency)}
@@ -452,18 +452,9 @@ export function DebtsTab(props: {
                 <FieldError match="valueMissing">Choose an Account.</FieldError>
               </Field>
               <DateField name="date" label="Paid on" required defaultValue={props.page().today} />
-              <FormMessage error={props.vm.error()} />
-              <div class="flex justify-end gap-2 pt-1">
-                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-                <Button
-                  type="submit"
-                  data-variant="solid"
-                  class="h-9 rounded-full px-4"
-                  disabled={props.vm.pending()}
-                >
-                  Pay
-                </Button>
-              </div>
+              <ActionSheetSubmit error={props.vm.error()} disabled={props.vm.pending()}>
+                Pay
+              </ActionSheetSubmit>
             </form>
           )}
         </Show>

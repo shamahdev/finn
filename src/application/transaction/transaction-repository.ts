@@ -33,6 +33,12 @@ export class TransactionRepository extends Context.Service<
     readonly listForAccount: (accountId: AccountId) => Effect.Effect<ReadonlyArray<Transaction>>;
     // The net effect of each Account's Transactions, as `totalsByAccount` defines it.
     readonly totalsByAccount: (userId: UserId) => Effect.Effect<ReadonlyMap<AccountId, number>>;
+    // Categories of the Transactions the User recorded since `from`, most used
+    // first. Scheduled postings and Transfer fees do not count.
+    readonly categoriesByUse: (
+      userId: UserId,
+      from: string,
+    ) => Effect.Effect<ReadonlyArray<CategoryId>>;
     readonly countInCategory: (categoryId: CategoryId) => Effect.Effect<number>;
     readonly moveToCategory: (from: CategoryId, to: CategoryId) => Effect.Effect<void>;
   }

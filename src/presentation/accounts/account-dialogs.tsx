@@ -33,7 +33,7 @@ import type { AccountPresetId } from '../../domain/account/account-presets';
 import { formatMoney } from '../../domain/money/amounts';
 import { AccountBadge, AccountIconGlyph } from '../components/account-badge';
 import { AccountCardPreview, accountBrandTheme } from '../components/account-card-theme';
-import { ActionSheet, ActionSheetClose, ActionSheetTitle } from '../components/action-sheet';
+import { ActionSheet, ActionSheetHeader, ActionSheetSubmit } from '../components/action-sheet';
 import { DateField } from '../components/date-field';
 import { FormMessage } from '../components/form-message';
 import { FieldLabelWithHelp } from '../components/help-tooltip';
@@ -137,9 +137,9 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                 void vm().save(event.currentTarget);
               }}
             >
-              <ActionSheetTitle>
+              <ActionSheetHeader>
                 {vm().editedAccount() ? 'Edit account' : 'Add account'}
-              </ActionSheetTitle>
+              </ActionSheetHeader>
               <Show
                 when={(() => {
                   const edited = vm().editedAccount();
@@ -331,22 +331,13 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                 </Label>
               </div>
 
-              <FormMessage error={vm().error()} />
-              <div class="flex justify-end gap-2 pt-1">
-                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-                <Button
-                  type="submit"
-                  data-variant="solid"
-                  class="h-9 rounded-full px-4"
-                  disabled={vm().pending()}
-                >
-                  {vm().pending()
-                    ? 'Saving...'
-                    : vm().editedAccount()
-                      ? 'Save changes'
-                      : 'Add account'}
-                </Button>
-              </div>
+              <ActionSheetSubmit error={vm().error()} disabled={vm().pending()}>
+                {vm().pending()
+                  ? 'Saving...'
+                  : vm().editedAccount()
+                    ? 'Save changes'
+                    : 'Add account'}
+              </ActionSheetSubmit>
             </form>
           )}
         </Show>
@@ -369,7 +360,7 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                 void vm().adjust(event.currentTarget);
               }}
             >
-              <ActionSheetTitle>Adjust {account.name}</ActionSheetTitle>
+              <ActionSheetHeader>Adjust {account.name}</ActionSheetHeader>
               <p class="-mt-2 text-xs text-(--ui-muted-foreground)">
                 Current balance:{' '}
                 <strong class="money text-(--ui-foreground)">
@@ -393,18 +384,9 @@ export function AccountDialogs(props: { vm: ReturnType<typeof createAccountsView
                 <FieldLabel>Note</FieldLabel>
                 <Input maxlength={200} placeholder="Optional note" />
               </Field>
-              <FormMessage error={vm().error()} />
-              <div class="flex justify-end gap-2 pt-1">
-                <ActionSheetClose class="h-9 rounded-full px-4">Cancel</ActionSheetClose>
-                <Button
-                  type="submit"
-                  data-variant="solid"
-                  class="h-9 rounded-full px-4"
-                  disabled={vm().pending()}
-                >
-                  {vm().pending() ? 'Saving...' : 'Save'}
-                </Button>
-              </div>
+              <ActionSheetSubmit error={vm().error()} disabled={vm().pending()}>
+                {vm().pending() ? 'Saving...' : 'Save'}
+              </ActionSheetSubmit>
             </form>
           )}
         </Show>

@@ -10,6 +10,7 @@ import {
   deleteTransaction,
   editTransaction,
   periodView,
+  recentCategories,
   recordOnDates,
   recordTransaction,
 } from '../../application/transaction/manage-transactions';
@@ -74,6 +75,7 @@ export const getTransactionsPage = createServerFn({ method: 'GET' })
           view: periodView(userId, data.period, today),
           accounts: listAccounts(userId),
           categories: listCategories(userId),
+          recentCategories: recentCategories(userId, today),
           templates: listTemplates(userId),
           rate: latestExchangeRate(),
         },

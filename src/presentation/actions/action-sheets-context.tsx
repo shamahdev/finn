@@ -5,7 +5,7 @@ import { AccountDialogs } from '../accounts/account-dialogs';
 import { createAccountsViewModel } from '../accounts/accounts.view-model';
 import { SalarySheet } from '../bills/salary-sheet';
 import { SubscriptionSheet } from '../bills/subscription-sheet';
-import { ActionSheet, ActionSheetTitle } from '../components/action-sheet';
+import { ActionSheet, ActionSheetHeader } from '../components/action-sheet';
 import { FormMessage } from '../components/form-message';
 import { onAppDataInvalidated } from '../components/invalidate-data';
 import { createSalariesViewModel } from '../salaries/salaries.view-model';
@@ -35,6 +35,7 @@ const ActionSheetsContext = createContext<ActionSheetsApi>();
 const emptyContext: ActionSheetContextData = {
   accounts: [],
   categories: [],
+  recentCategories: [],
   templates: [],
   defaultCurrency: 'IDR',
   rate: null,
@@ -94,6 +95,7 @@ export function ActionSheetsProvider(props: ParentProps) {
     () => ({
       accounts: data().accounts,
       categories: data().categories,
+      recentCategories: data().recentCategories,
       templates: data().templates,
       rate: data().rate,
       defaultCurrency: data().defaultCurrency,
@@ -201,7 +203,7 @@ export function ActionSheetsProvider(props: ParentProps) {
         <Show when={pendingAction()}>
           {(action) => (
             <div class="flex flex-col gap-4 pb-2">
-              <ActionSheetTitle>{pendingTitle(action())}</ActionSheetTitle>
+              <ActionSheetHeader>{pendingTitle(action())}</ActionSheetHeader>
               <Show
                 when={loadError()}
                 fallback={

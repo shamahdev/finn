@@ -13,6 +13,7 @@ import { addDebt, debtsView, editDebt, payInstallment } from '../../application/
 import {
   deleteTransaction,
   editTransaction,
+  recentCategories,
   recordTransaction,
 } from '../../application/transaction/manage-transactions';
 import { importStatement, reviewStatement } from '../../application/statement/import-statement';
@@ -268,6 +269,47 @@ describe('Drizzle repositories on D1', () => {
     await expect(run(recordTemplate(otherId, train.id, dates))).rejects.toThrow(
       'That Template no longer exists.',
     );
+  });
+
+  it('lists the Categories a User picked, most used first', async () => {
+    const userId = await signUp('regular');
+    const otherId = await signUp('newcomer');
+    const [cash] = await run(listAccounts(userId));
+    const usd = await run(
+      addAccount(userId, { look: { preset: 'cash' }, currency: 'USD', startingBalance: 0 }),
+    );
+    const food = systemCategoryId(userId, 'expense', 'Food & Drinks');
+    const transport = systemCategoryId(userId, 'expense', 'Transport');
+    const spend = (categoryId: typeof food, date: string) =>
+      run(
+        recordTransaction(userId, {
+          kind: 'expense',
+          accountId: cash.id,
+          categoryId,
+          amount: 1000,
+          date,
+          note: '',
+        }),
+      );
+    await spend(systemCategoryId(userId, 'expense', 'Shopping'), '2026-08-01');
+    await spend(transport, '2026-11-01');
+    await spend(food, '2026-11-02');
+    await spend(food, '2026-11-03');
+    await run(
+      recordTransaction(userId, {
+        kind: 'transfer',
+        accountId: cash.id,
+        toAccountId: usd.id,
+        amount: 330_000,
+        toAmount: 2000,
+        fee: 6500,
+        date: '2026-11-30',
+        note: '',
+      }),
+    );
+
+    expect(await run(recentCategories(userId, '2026-11-30'))).toEqual([food, transport]);
+    expect(await run(recentCategories(otherId, '2026-11-30'))).toEqual([]);
   });
 
   it('clears one User and leaves another untouched', async () => {
