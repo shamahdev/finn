@@ -297,6 +297,33 @@ button:not(:disabled) {
     white-space: nowrap;
   }
 
+  [data-slot='tabs-indicator'].transaction-tabs-indicator {
+    position: absolute;
+    bottom: -1px;
+    left: var(--active-tab-left);
+    width: var(--active-tab-width);
+    height: 2px;
+    background: var(--ui-foreground);
+    pointer-events: none;
+    transition:
+      left 200ms var(--ease-out),
+      width 200ms var(--ease-out);
+
+    &:not([data-visible]) {
+      opacity: 0;
+    }
+
+    &[data-activation-direction='none'] {
+      transition: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot='tabs-indicator'].transaction-tabs-indicator {
+      transition: none;
+    }
+  }
+
   [data-slot='segmented-control'] {
     max-width: 100%;
     overflow-x: auto;

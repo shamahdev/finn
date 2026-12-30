@@ -1,6 +1,14 @@
-import { Link, Outlet, createFileRoute, redirect, useRouterState } from '@tanstack/solid-router';
+import {
+  Link,
+  Outlet,
+  createFileRoute,
+  redirect,
+  useNavigate,
+  useRouter,
+  useRouterState,
+} from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
-import { Show, createSignal } from 'solid-js';
+import { Show, createEffect, createSignal } from 'solid-js';
 
 import {
   ActionSheetsProvider,
@@ -25,6 +33,17 @@ import {
   TargetFilledIcon,
 } from '../presentation/components/icons';
 import { PrivacyProvider } from '../presentation/components/privacy-context';
+import {
+  SWIPE_EASING,
+  adjacentAppView,
+  animateElement,
+  attachHorizontalSwipe,
+  clearSwipeStyles,
+  normalizePathname,
+  prefersReducedMotion,
+  readTranslateX,
+} from '../presentation/components/swipe';
+import type { AppViewPath, SwipeDirection } from '../presentation/components/swipe';
 import { AppToastRegion } from '../presentation/components/ui-primitives';
 
 export const Route = createFileRoute('/_app')({
@@ -183,9 +202,181 @@ function FloatingBottomBar() {
   );
 }
 
+const viewRouteOptions = (path: AppViewPath) => {
+  switch (path) {
+    case '/':
+      return { to: '/' as const };
+    case '/transactions':
+      return { to: '/transactions' as const, search: {} };
+    case '/budgets':
+      return { to: '/budgets' as const, search: {} };
+    case '/bills':
+      return { to: '/bills' as const, search: {} };
+  }
+};
+
 function AppLayout() {
+  const router = useRouter();
+  const navigate = useNavigate();
   const [commandOpen, setCommandOpen] = createSignal(false);
+  const [mainEl, setMainEl] = createSignal<HTMLElement | null>(null);
+  const [contentEl, setContentEl] = createSignal<HTMLDivElement | null>(null);
   const isLoading = useRouterState({ select: (state) => state.isLoading });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+
+  let activeAnimation: Animation | null = null;
+  let pendingSwipe: { from: string; target: AppViewPath; direction: SwipeDirection } | null = null;
+
+  const cancelAnimation = (el: HTMLElement) => {
+    if (activeAnimation) {
+      activeAnimation.cancel();
+      activeAnimation = null;
+    }
+    clearSwipeStyles(el);
+  };
+
+  const snapContentBack = (el: HTMLElement) => {
+    const startX = readTranslateX(el);
+    const startOpacity = window.getComputedStyle(el).opacity || '1';
+    cancelAnimation(el);
+    if (prefersReducedMotion()) {
+      clearSwipeStyles(el);
+      return;
+    }
+    el.style.willChange = 'transform, opacity';
+    activeAnimation = animateElement(
+      el,
+      [
+        { transform: `translate3d(${startX}px, 0, 0)`, opacity: startOpacity },
+        { transform: 'translate3d(0, 0, 0)', opacity: '1' },
+      ],
+      { duration: 220, easing: SWIPE_EASING },
+      () => {
+        activeAnimation = null;
+        clearSwipeStyles(el);
+      },
+    );
+  };
+
+  createEffect(mainEl, (main) => {
+    if (!main) {
+      return;
+    }
+    return attachHorizontalSwipe(main, {
+      ignorePopups: true,
+      ignoreHorizontalScroll: true,
+      edgeGuardPx: 20,
+      distanceThreshold: (width) => Math.min(width * 0.28, 110),
+      canGoPrevious: () => adjacentAppView(pathname(), 1) !== null,
+      canGoNext: () => adjacentAppView(pathname(), -1) !== null,
+      onStart: (direction) => {
+        const el = contentEl();
+        if (el) {
+          const currentX = readTranslateX(el);
+          cancelAnimation(el);
+          el.style.willChange = 'transform, opacity';
+          if (currentX !== 0) {
+            el.style.transform = `translate3d(${currentX}px, 0, 0)`;
+          }
+        }
+        const target = adjacentAppView(pathname(), direction);
+        if (target) {
+          void router.preloadRoute(viewRouteOptions(target)).catch(() => {});
+        }
+      },
+      onMove: (offset, _dx, width) => {
+        const el = contentEl();
+        if (!el) {
+          return;
+        }
+        const progress = Math.min(Math.abs(offset) / Math.max(width, 1), 1);
+        el.style.transform = `translate3d(${offset}px, 0, 0)`;
+        el.style.opacity = String(1 - progress * 0.35);
+      },
+      onEnd: (commit, _velocity, width) => {
+        const el = contentEl();
+        if (!el) {
+          return;
+        }
+        if (commit === 0) {
+          snapContentBack(el);
+          return;
+        }
+        const from = normalizePathname(pathname());
+        const target = adjacentAppView(from, commit);
+        if (!target) {
+          snapContentBack(el);
+          return;
+        }
+        pendingSwipe = { from, target, direction: commit };
+        const startX = readTranslateX(el);
+        const startOpacity = window.getComputedStyle(el).opacity || '1';
+        cancelAnimation(el);
+        if (!prefersReducedMotion()) {
+          const nudgeX = commit * Math.min(width * 0.14, 56);
+          el.style.willChange = 'transform, opacity';
+          el.style.transform = `translate3d(${nudgeX}px, 0, 0)`;
+          el.style.opacity = '0.68';
+          activeAnimation = animateElement(
+            el,
+            [
+              { transform: `translate3d(${startX}px, 0, 0)`, opacity: startOpacity },
+              { transform: `translate3d(${nudgeX}px, 0, 0)`, opacity: '0.68' },
+            ],
+            { duration: 150, easing: SWIPE_EASING, fill: 'forwards' },
+          );
+        }
+        void navigate(viewRouteOptions(target)).catch(() => {
+          pendingSwipe = null;
+          snapContentBack(el);
+        });
+      },
+      onCancel: () => {
+        const el = contentEl();
+        if (el) {
+          snapContentBack(el);
+        }
+      },
+    });
+  });
+
+  createEffect(
+    () => [normalizePathname(pathname()), isLoading()] as const,
+    ([currentPath, loading]) => {
+      const pending = pendingSwipe;
+      const el = contentEl();
+      if (!pending || !el) {
+        return;
+      }
+      if (currentPath !== pending.from) {
+        const { direction, target } = pending;
+        pendingSwipe = null;
+        cancelAnimation(el);
+        if (currentPath !== target || prefersReducedMotion()) {
+          return;
+        }
+        el.style.willChange = 'transform, opacity';
+        activeAnimation = animateElement(
+          el,
+          [
+            { transform: `translate3d(${-direction * 40}px, 0, 0)`, opacity: '0.55' },
+            { transform: 'translate3d(0, 0, 0)', opacity: '1' },
+          ],
+          { duration: 240, easing: SWIPE_EASING },
+          () => {
+            activeAnimation = null;
+            clearSwipeStyles(el);
+          },
+        );
+        return;
+      }
+      if (!loading) {
+        // Navigation settled without changing path (aborted or rejected).
+        pendingSwipe = null;
+        snapContentBack(el);
+      }
+    },
+  );
 
   return (
     <PrivacyProvider>
@@ -209,11 +400,12 @@ function AppLayout() {
           <TopBar />
 
           <main
+            ref={setMainEl}
             id="main-content"
             tabindex={-1}
             class="w-full min-w-0 flex-1 overflow-x-clip ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pt-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:px-6 md:pt-6 lg:px-8"
           >
-            <div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4">
+            <div ref={setContentEl} class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4">
               <Outlet />
             </div>
           </main>
