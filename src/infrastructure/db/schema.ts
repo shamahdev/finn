@@ -362,6 +362,29 @@ export const transaction = sqliteTable(
   ],
 );
 
+// An Expense or Income that a User records again by choosing its dates.
+export const template = sqliteTable(
+  'template',
+  {
+    id: uuidPrimaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    kind: text({ enum: categoryKinds }).notNull(),
+    accountId: text()
+      .notNull()
+      .references(() => account.id, { onDelete: 'cascade' }),
+    categoryId: text()
+      .notNull()
+      .references(() => category.id),
+    amount: integer().notNull(),
+    note: text().notNull().default(''),
+    ...timestamps,
+  },
+  (table) => [index('template_user_id_idx').on(table.userId)],
+);
+
 // Which Transaction holds each imported Statement row (ADR 0009). A Transfer can
 // hold one row from each of its two Accounts.
 export const statementRow = sqliteTable(
@@ -449,6 +472,7 @@ export const schema = {
   account,
   exchangeRate,
   transaction,
+  template,
   statementRow,
   subscription,
   salary,

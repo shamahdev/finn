@@ -4,6 +4,7 @@ import { Effect, Option } from 'effect';
 import { listAccounts } from '../../application/account/manage-accounts';
 import { listCategories } from '../../application/category/manage-categories';
 import { latestExchangeRate } from '../../application/exchange-rate/exchange-rates';
+import { listTemplates } from '../../application/template/manage-templates';
 import { getUserSettings } from '../../application/user-settings/manage-user-settings';
 import { todayIn } from '../../domain/period/period';
 import { requireUserId } from '../server/current-user';
@@ -19,6 +20,7 @@ export const getActionSheetContext = createServerFn({ method: 'GET' }).handler(a
       {
         accounts: listAccounts(userId),
         categories: listCategories(userId),
+        templates: listTemplates(userId),
         settings: getUserSettings(userId),
         rate: latestExchangeRate(),
       },
@@ -28,6 +30,7 @@ export const getActionSheetContext = createServerFn({ method: 'GET' }).handler(a
   return {
     accounts: data.accounts,
     categories: data.categories,
+    templates: data.templates,
     defaultCurrency: data.settings.currency,
     rate: Option.getOrNull(data.rate),
     today,

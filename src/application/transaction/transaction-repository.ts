@@ -14,6 +14,8 @@ export class TransactionRepository extends Context.Service<
   TransactionRepository,
   {
     readonly add: (transaction: NewTransaction) => Effect.Effect<Transaction>;
+    // Adds every Transaction, or none.
+    readonly addAll: (transactions: ReadonlyArray<NewTransaction>) => Effect.Effect<void>;
     // Adds a scheduled Transaction unless its schedule already posted that due
     // date. Returns whether it added one.
     readonly addPosting: (transaction: NewTransaction) => Effect.Effect<boolean>;

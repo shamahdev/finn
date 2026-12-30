@@ -38,6 +38,14 @@ describe('Agent discovery', () => {
     expect(body).toContain('reset_data');
   });
 
+  it('lists the Template tools in /llms.txt', async () => {
+    const response = serveAgentDiscovery(new Request('https://finn.shamah.dev/llms.txt'));
+
+    const body = await response?.text();
+    expect(body).toContain('list_templates');
+    expect(body).toContain('record_template');
+  });
+
   it('ignores non-discovery paths and POST requests', () => {
     expect(serveAgentDiscovery(new Request('https://finn.shamah.dev/'))).toBeNull();
     expect(

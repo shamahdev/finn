@@ -99,110 +99,112 @@ export function SalariesTab(props: { page: Accessor<SalariesPageData>; vm: Salar
         }
       />
 
-      <Show when={props.page().salaries.length > 0}>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">
-              Estimated monthly take-home
-            </span>
-            <span class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
-              {privacy.mask(summary().totalText)}
-            </span>
+      <div class={props.page().salaries.length > 0 ? 'finn-split' : undefined}>
+        <Show when={props.page().salaries.length > 0}>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">
+                Estimated monthly take-home
+              </span>
+              <span class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
+                {privacy.mask(summary().totalText)}
+              </span>
+            </div>
+            <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">Next Payday</span>
+              <span class="text-base font-semibold sm:text-lg">
+                {summary().nextDate ? longDate(summary().nextDate ?? '') : 'None scheduled'}
+              </span>
+            </div>
           </div>
-          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">Next Payday</span>
-            <span class="text-base font-semibold sm:text-lg">
-              {summary().nextDate ? longDate(summary().nextDate ?? '') : 'None scheduled'}
-            </span>
-          </div>
-        </div>
-      </Show>
+        </Show>
 
-      <Show
-        when={props.page().salaries.length > 0}
-        fallback={
-          <EmptyState
-            icon={<BanknoteIcon class="size-5" />}
-            title="No Salaries yet"
-            description="Add your payday schedule to record income automatically on each Payday."
-            action={
-              <Button
-                data-variant="solid"
-                class="h-9 rounded-full px-4"
-                onClick={() => props.vm.openNew()}
-              >
-                <PlusIcon class="size-4" />
-                Add salary
-              </Button>
-            }
-          />
-        }
-      >
-        <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
-          <For each={props.page().salaries}>
-            {(salary) => {
-              const account = () => props.vm.accountNamed(salary.accountId);
-              return (
-                <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4 sm:py-3.5">
-                  <AccountBadge
-                    preset={account()?.preset}
-                    icon={account()?.icon ?? 'wallet'}
-                    color={account()?.color ?? '#475569'}
-                  />
-                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span class="truncate text-sm font-semibold">{salary.name}</span>
-                    <span class="break-words text-xs text-(--ui-muted-foreground)">
-                      {describeFrequency(salary.frequency)} · {account()?.name ?? 'Deleted account'}{' '}
-                      ·{' '}
-                      {salary.nextPayday
-                        ? `next payday ${longDate(salary.nextPayday.date)}`
-                        : 'ended'}
+        <Show
+          when={props.page().salaries.length > 0}
+          fallback={
+            <EmptyState
+              icon={<BanknoteIcon class="size-5" />}
+              title="No Salaries yet"
+              description="Add your payday schedule to record income automatically on each Payday."
+              action={
+                <Button
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
+                  onClick={() => props.vm.openNew()}
+                >
+                  <PlusIcon class="size-4" />
+                  Add salary
+                </Button>
+              }
+            />
+          }
+        >
+          <ul class="finn-split-main finn-card flex min-w-0 flex-col divide-y divide-(--ui-border) overflow-hidden">
+            <For each={props.page().salaries}>
+              {(salary) => {
+                const account = () => props.vm.accountNamed(salary.accountId);
+                return (
+                  <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4 sm:py-3.5">
+                    <AccountBadge
+                      preset={account()?.preset}
+                      icon={account()?.icon ?? 'wallet'}
+                      color={account()?.color ?? '#475569'}
+                    />
+                    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span class="truncate text-sm font-semibold">{salary.name}</span>
+                      <span class="break-words text-xs text-(--ui-muted-foreground)">
+                        {describeFrequency(salary.frequency)} ·{' '}
+                        {account()?.name ?? 'Deleted account'} ·{' '}
+                        {salary.nextPayday
+                          ? `next payday ${longDate(salary.nextPayday.date)}`
+                          : 'ended'}
+                      </span>
+                    </div>
+                    <span class="money shrink-0 text-sm text-(--finn-positive)">
+                      {privacy.mask(`+${formatMoney(salary.amount, salary.currency)}`)}
                     </span>
-                  </div>
-                  <span class="money shrink-0 text-sm text-(--finn-positive)">
-                    {privacy.mask(`+${formatMoney(salary.amount, salary.currency)}`)}
-                  </span>
-                  <Menu>
-                    <MenuTrigger
-                      aria-label={`Actions for ${salary.name}`}
-                      disabled={props.vm.pending()}
-                      class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                    >
-                      <MoreHorizontalIcon class="size-4" />
-                    </MenuTrigger>
-                    <MenuContent align="end">
-                      <Show when={salary.nextPayday}>
-                        <MenuItem onSelect={() => props.vm.openPayEarly(salary)}>
-                          <MenuItemIcon>
-                            <BanknoteIcon />
-                          </MenuItemIcon>
-                          Pay early
-                        </MenuItem>
-                      </Show>
-                      <MenuItem onSelect={() => props.vm.openEdit(salary)}>
-                        <MenuItemIcon>
-                          <PencilIcon />
-                        </MenuItemIcon>
-                        Edit
-                      </MenuItem>
-                      <MenuSeparator />
-                      <MenuItem
-                        class="text-(--finn-danger)"
-                        onSelect={() => props.vm.openDelete(salary)}
+                    <Menu>
+                      <MenuTrigger
+                        aria-label={`Actions for ${salary.name}`}
+                        disabled={props.vm.pending()}
+                        class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                       >
-                        <MenuItemIcon>
-                          <TrashIcon />
-                        </MenuItemIcon>
-                        Delete
-                      </MenuItem>
-                    </MenuContent>
-                  </Menu>
-                </li>
-              );
-            }}
-          </For>
-        </ul>
-      </Show>
+                        <MoreHorizontalIcon class="size-4" />
+                      </MenuTrigger>
+                      <MenuContent align="end">
+                        <Show when={salary.nextPayday}>
+                          <MenuItem onSelect={() => props.vm.openPayEarly(salary)}>
+                            <MenuItemIcon>
+                              <BanknoteIcon />
+                            </MenuItemIcon>
+                            Pay early
+                          </MenuItem>
+                        </Show>
+                        <MenuItem onSelect={() => props.vm.openEdit(salary)}>
+                          <MenuItemIcon>
+                            <PencilIcon />
+                          </MenuItemIcon>
+                          Edit
+                        </MenuItem>
+                        <MenuSeparator />
+                        <MenuItem
+                          class="text-(--finn-danger)"
+                          onSelect={() => props.vm.openDelete(salary)}
+                        >
+                          <MenuItemIcon>
+                            <TrashIcon />
+                          </MenuItemIcon>
+                          Delete
+                        </MenuItem>
+                      </MenuContent>
+                    </Menu>
+                  </li>
+                );
+              }}
+            </For>
+          </ul>
+        </Show>
+      </div>
 
       <SalarySheet vm={props.vm} today={props.page().today} />
 

@@ -10,16 +10,25 @@ import { periodLabel, periodOf, shiftPeriod } from '../../domain/period/period';
 import { createFormAction } from '../components/create-form-action';
 import { invalidateAppData } from '../components/invalidate-data';
 import { readMinorUnits } from '../components/money-input';
-import { createTransaction, removeTransaction, updateTransaction } from './transactions.functions';
+import {
+  createTransaction,
+  createTransactionOnDates,
+  removeTransaction,
+  updateTransaction,
+} from './transactions.functions';
 import type { getTransactionsPage } from './transactions.functions';
 
 type Page = Awaited<ReturnType<typeof getTransactionsPage>>;
 export type TransactionView = Page['view']['transactions'][number];
+type TemplateView = Page['templates'][number];
 export type RecordKind = 'expense' | 'income' | 'transfer';
 type AccountView = Page['accounts'][number];
 type CategoryView = Page['categories'][number];
 
-export type TransactionFormContext = Pick<Page, 'accounts' | 'categories' | 'rate'> & {
+export type TransactionFormContext = Pick<
+  Page,
+  'accounts' | 'categories' | 'templates' | 'rate'
+> & {
   defaultCurrency?: Currency;
   feeOf?: (transfer: TransactionView) => number;
 };
@@ -38,6 +47,13 @@ export function createTransactionFormViewModel(
   const [accountId, setAccountId] = createSignal<string | null>(null);
   const [toAccountId, setToAccountId] = createSignal<string | null>(null);
   const [amount, setAmount] = createSignal<number | null>(null);
+  // The Template that fills in a new form. Each choice is a new object, so the
+  // fields it fills in render again even when the same Template is chosen twice.
+  const [prefill, setPrefill] = createSignal<{ template: TemplateView | null }>({
+    template: null,
+  });
+  // The days to record on, when the form was opened from the calendar.
+  const [days, setDays] = createSignal<ReadonlyArray<string> | null>(null);
   let accountTouched = false;
 
   const accountsById = createMemo(
@@ -110,7 +126,31 @@ export function createTransactionFormViewModel(
     setAccountId(preferred);
     setToAccountId(firstUsable(data().accounts, preferred ?? undefined));
     setAmount(null);
+    setPrefill({ template: null });
+    setDays(null);
     setEditing('new');
+  };
+
+  const openForDays = (picked: ReadonlyArray<string>, preferredAccountId?: string) => {
+    openNew('expense', preferredAccountId);
+    setDays(picked);
+  };
+
+  const templateChoices = () =>
+    data().templates.filter((t) => accountNamed(t.accountId)?.archived === false);
+
+  const applyTemplate = (template: TemplateView) => {
+    action.clear();
+    accountTouched = true;
+    setKind(template.kind);
+    setAccountId(template.accountId);
+    setAmount(template.amount);
+    setPrefill({ template });
+  };
+
+  const openTemplate = (template: TemplateView) => {
+    openNew(template.kind);
+    applyTemplate(template);
   };
 
   const selectKind = (next: RecordKind) => {
@@ -137,6 +177,8 @@ export function createTransactionFormViewModel(
     setAccountId(transaction.accountId);
     setToAccountId(transaction.kind === 'transfer' ? transaction.toAccountId : null);
     setAmount(transaction.amount);
+    setPrefill({ template: null });
+    setDays(null);
     setEditing(transaction);
   };
 
@@ -182,6 +224,25 @@ export function createTransactionFormViewModel(
     }
 
     const currentKind = kind();
+    const dates = days();
+    if (dates && currentKind !== 'transfer') {
+      return action.run(
+        () =>
+          createTransactionOnDates({
+            data: {
+              dates: [...dates],
+              input: {
+                kind: currentKind,
+                accountId: from,
+                categoryId: String(formData.get('categoryId')),
+                amount: amountIn(currencyOf(from)),
+                note: common.note,
+              },
+            },
+          }),
+        refresh(`Recorded on ${dates.length === 1 ? '1 day' : `${dates.length} days`}`),
+      );
+    }
     const input =
       currentKind === 'transfer'
         ? {
@@ -232,7 +293,13 @@ export function createTransactionFormViewModel(
     setToAccountId,
     amount,
     setAmount,
+    days,
+    prefill,
+    templateChoices,
+    applyTemplate,
     openNew,
+    openForDays,
+    openTemplate,
     openEdit,
     closeEdit,
     save,
@@ -251,13 +318,19 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     page().view.transactions.find((t) => t.kind === 'expense' && t.transferId === transfer.id)
       ?.amount ?? 0;
 
-  const form = createTransactionFormViewModel(() => ({
-    accounts: page().accounts,
-    categories: page().categories,
-    rate: page().rate,
-    defaultCurrency: page().view.defaultCurrency,
-    feeOf,
-  }));
+  const [pickedDays, setPickedDays] = createSignal<ReadonlyArray<string>>([]);
+
+  const form = createTransactionFormViewModel(
+    () => ({
+      accounts: page().accounts,
+      categories: page().categories,
+      templates: page().templates,
+      rate: page().rate,
+      defaultCurrency: page().view.defaultCurrency,
+      feeOf,
+    }),
+    { onSaved: () => setPickedDays([]) },
+  );
 
   const categoriesById = createMemo(
     () => new Map<string, CategoryView>(page().categories.map((c) => [c.id, c])),
@@ -316,6 +389,8 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     goToPeriod,
     goToCurrentPeriod,
     totals,
+    pickedDays,
+    setPickedDays,
     categoryNamed,
     deleting,
     openDelete,

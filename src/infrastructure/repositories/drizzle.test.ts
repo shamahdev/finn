@@ -18,6 +18,11 @@ import {
 import { importStatement, reviewStatement } from '../../application/statement/import-statement';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { resetUserData } from '../../application/user/reset-user-data';
+import {
+  addTemplate,
+  listTemplates,
+  recordTemplate,
+} from '../../application/template/manage-templates';
 import { setUpNewUser } from '../../application/user/set-up-new-user';
 import { UserDataRepository } from '../../application/user/user-data-repository';
 import {
@@ -25,6 +30,7 @@ import {
   systemCategoriesFor,
   systemCategoryId,
 } from '../../domain/category/category';
+import { addDays } from '../../domain/schedule/recurrence';
 import { UserId } from '../../domain/user/user';
 import { createDb } from '../db/database';
 import { user } from '../db/schema';
@@ -229,6 +235,41 @@ describe('Drizzle repositories on D1', () => {
     expect((await review()).rows.filter((row) => !row.imported)).toHaveLength(1);
   });
 
+  it('records a Template on a year of days, and hides it from other Users', async () => {
+    const userId = await signUp('commuter');
+    const otherId = await signUp('onlooker');
+    const [cash] = await run(listAccounts(userId));
+    const train = await run(
+      addTemplate(userId, {
+        name: 'Train',
+        kind: 'expense',
+        accountId: cash.id,
+        categoryId: systemCategoryId(userId, 'expense', 'Transport'),
+        amount: 5000,
+        note: 'To "work"',
+      }),
+    );
+    const dates = Array.from({ length: 366 }, (_, day) => addDays('2027-01-01', day));
+
+    expect(await run(recordTemplate(userId, train.id, dates))).toEqual({ recorded: 366 });
+
+    const saved = await run(
+      Effect.flatMap(TransactionRepository, (t) => t.listBetween(userId, dates[0], dates[365])),
+    );
+    expect(new Set(saved.map((t) => t.date))).toEqual(new Set(dates));
+    expect(saved[0]).toMatchObject({
+      kind: 'expense',
+      amount: 5000,
+      note: 'To "work"',
+      generated: false,
+    });
+    expect((await run(listAccounts(userId)))[0].balance).toBe(-1_830_000);
+    expect(await run(listTemplates(otherId))).toEqual([]);
+    await expect(run(recordTemplate(otherId, train.id, dates))).rejects.toThrow(
+      'That Template no longer exists.',
+    );
+  });
+
   it('clears one User and leaves another untouched', async () => {
     const fill = async (id: string) => {
       const userId = await signUp(id);
@@ -248,6 +289,16 @@ describe('Drizzle repositories on D1', () => {
           note: '',
         }),
       );
+      await run(
+        addTemplate(userId, {
+          name: 'Checkup',
+          kind: 'expense',
+          accountId: cash.id,
+          categoryId: vet.id,
+          amount: 50_000,
+          note: '',
+        }),
+      );
       await run(addDebt(userId, debt(24)));
       return userId;
     };
@@ -260,6 +311,7 @@ describe('Drizzle repositories on D1', () => {
       subscriptions: 0,
       salaries: 0,
       debts: 1,
+      templates: 1,
       customCategories: 3,
     };
     const userId = await fill('resetting');
@@ -272,6 +324,7 @@ describe('Drizzle repositories on D1', () => {
       ...filled,
       transactions: 0,
       debts: 0,
+      templates: 0,
       customCategories: 1,
     });
     expect((await run(listCategories(userId))).some((c) => c.hidden)).toBe(false);

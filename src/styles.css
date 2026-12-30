@@ -131,6 +131,29 @@ body {
   background: var(--ui-background);
 }
 
+/*
+ * Desktop split shared by the app pages, with the same columns as Home. Children
+ * stack in source order below lg. From lg up they fill the narrow column, except
+ * the one marked finn-split-main, which takes the wide column beside them.
+ */
+@utility finn-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  @variant lg {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    & > * {
+      grid-column: 1;
+    }
+    & > .finn-split-main {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+}
+
 /* Scrollable strip without browser scrollbar chrome. */
 @utility scrollbar-none {
   scrollbar-width: none;
@@ -254,6 +277,11 @@ button:not(:disabled) {
 
   [data-slot='date-picker'] {
     width: 100%;
+  }
+
+  /* ui-sdk pulls the trigger 1.75rem into the input, so a narrower one lets the input overflow. */
+  [data-slot='date-picker-trigger'] {
+    width: 1.75rem;
   }
 
   [data-slot='tabs-list'] {
@@ -468,6 +496,29 @@ button,
 
 [data-slot='toast-region'] {
   z-index: 60;
+}
+
+/* Finger-sized days in the date picker. Seven columns still fit a 320px phone. */
+@media (pointer: coarse) {
+  [data-slot='date-picker-content'] {
+    & :is([data-slot='calendar-weekday'], [data-slot='calendar-day']) {
+      width: min(2.75rem, calc((100vw - 4rem) / 7));
+      font-size: 1rem;
+    }
+
+    & [data-slot='calendar-day'] {
+      height: 2.75rem;
+    }
+
+    & [data-slot='calendar-heading'] {
+      font-size: 1rem;
+    }
+
+    & :is([data-slot='calendar-previous'], [data-slot='calendar-next']) {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
 }
 
 @media (pointer: coarse) {

@@ -4,11 +4,13 @@ import { Effect, Option, Schema } from 'effect';
 import { listAccounts } from '../../application/account/manage-accounts';
 import { listCategories } from '../../application/category/manage-categories';
 import { latestExchangeRate } from '../../application/exchange-rate/exchange-rates';
+import { listTemplates } from '../../application/template/manage-templates';
 import {
   adjustBalance,
   deleteTransaction,
   editTransaction,
   periodView,
+  recordOnDates,
   recordTransaction,
 } from '../../application/transaction/manage-transactions';
 import { AccountId } from '../../domain/account/account';
@@ -46,6 +48,11 @@ const Adjustment = Schema.Struct({
 });
 
 const RecordInput = Schema.Union([Categorized, Transfer]);
+const { date: _, ...undated } = Categorized.fields;
+const RecordOnDatesInput = Schema.Struct({
+  input: Schema.Struct(undated),
+  dates: Schema.Array(IsoDate),
+});
 const EditInput = Schema.Struct({
   id: TransactionId,
   input: Schema.Union([Categorized, Transfer, Adjustment]),
@@ -67,6 +74,7 @@ export const getTransactionsPage = createServerFn({ method: 'GET' })
           view: periodView(userId, data.period, today),
           accounts: listAccounts(userId),
           categories: listCategories(userId),
+          templates: listTemplates(userId),
           rate: latestExchangeRate(),
         },
         { concurrency: 'unbounded' },
@@ -80,6 +88,15 @@ export const createTransaction = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     return runUseCase(recordTransaction(userId, data).pipe(Effect.as(undefined)));
+  });
+
+export const createTransactionOnDates = createServerFn({ method: 'POST' })
+  .validator((input: typeof RecordOnDatesInput.Encoded) =>
+    Schema.decodeUnknownSync(RecordOnDatesInput)(input),
+  )
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return runUseCase(recordOnDates(userId, data.input, data.dates));
   });
 
 export const updateTransaction = createServerFn({ method: 'POST' })

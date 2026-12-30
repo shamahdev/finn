@@ -12,6 +12,7 @@ import {
 import type { CategoryId, CategoryKind } from '../../domain/category/category';
 import type { UserId } from '../../domain/user/user';
 import { SubscriptionRepository } from '../subscription/subscription-repository';
+import { TemplateRepository } from '../template/template-repository';
 import { TransactionRepository } from '../transaction/transaction-repository';
 import { CategoryRepository } from './category-repository';
 
@@ -147,6 +148,7 @@ export const deleteCategory = Effect.fn('deleteCategory')(function* (
   const categories = yield* CategoryRepository;
   const transactions = yield* TransactionRepository;
   const subscriptions = yield* SubscriptionRepository;
+  const templates = yield* TemplateRepository;
   const category = yield* findCustom(userId, id);
   const childCount = yield* categories.countChildren(category.id);
   if (childCount > 0) {
@@ -154,7 +156,8 @@ export const deleteCategory = Effect.fn('deleteCategory')(function* (
   }
   const transactionCount =
     (yield* transactions.countInCategory(category.id)) +
-    (yield* subscriptions.countInCategory(category.id));
+    (yield* subscriptions.countInCategory(category.id)) +
+    (yield* templates.countInCategory(category.id));
 
   if (transactionCount > 0) {
     if (Option.isNone(replacementId)) {
@@ -168,6 +171,7 @@ export const deleteCategory = Effect.fn('deleteCategory')(function* (
     }
     yield* transactions.moveToCategory(category.id, replacement.id);
     yield* subscriptions.moveToCategory(category.id, replacement.id);
+    yield* templates.moveToCategory(category.id, replacement.id);
   }
 
   yield* categories.remove(category);

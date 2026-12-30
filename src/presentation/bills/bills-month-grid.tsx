@@ -36,7 +36,7 @@ const dotClass = (status: BillStatus) => {
 
 const dayClass = (state: { selected: boolean; today: boolean; outside: boolean }) => {
   const base =
-    'h-13 rounded-lg border p-1 text-start align-top no-underline transition-colors sm:h-18 sm:rounded-xl sm:p-2';
+    'h-14 rounded-lg border p-1 text-start align-top no-underline transition-colors sm:h-18 sm:rounded-xl sm:p-2';
   if (state.selected) {
     return `${base} border-(--ui-foreground) bg-(--ui-muted)/70 text-(--ui-foreground)`;
   }
@@ -89,10 +89,11 @@ export function BillsMonthGrid(props: {
   };
 
   return (
-    <section aria-label="Bills calendar" class="finn-card p-3.5 sm:p-5">
+    <section aria-label="Bills calendar" class="finn-card p-2 pt-3 sm:p-5">
       <Calendar
         locale="en-GB"
         weekStartsOn={1}
+        fixedWeeks
         today={props.today}
         month={month()}
         onMonthChange={(next, details) => {
@@ -104,7 +105,7 @@ export function BillsMonthGrid(props: {
         onValueChange={(next) => props.onSelectDate(typeof next === 'string' ? next : null)}
         class="flex flex-col items-stretch gap-3 rounded-none border-0 bg-transparent p-0"
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1 sm:px-0">
           <CalendarHeading class="text-start text-base font-semibold" />
           <div class="flex flex-wrap items-center gap-3 text-xs text-(--ui-muted-foreground)">
             <For each={legend}>
@@ -133,9 +134,9 @@ export function BillsMonthGrid(props: {
                     return (
                       <div class="flex h-full flex-col items-start justify-between">
                         <span
-                          class={`text-xs tabular-nums ${
+                          class={`flex h-6 min-w-6 items-center text-sm tabular-nums ${
                             state.today
-                              ? 'inline-flex size-5 items-center justify-center rounded-full bg-(--ui-primary) font-semibold text-(--ui-primary-foreground)'
+                              ? 'justify-center rounded-full bg-(--ui-primary) font-semibold text-(--ui-primary-foreground)'
                               : 'font-medium'
                           }`}
                         >
@@ -147,7 +148,7 @@ export function BillsMonthGrid(props: {
                               {(bill) => (
                                 <span
                                   title={`${bill.title}: ${privacy.money(bill.amount, bill.currency)}`}
-                                  class={`size-1.5 rounded-full sm:size-2 ${dotClass(bill.status)}`}
+                                  class={`size-2 rounded-full ${dotClass(bill.status)}`}
                                 />
                               )}
                             </For>

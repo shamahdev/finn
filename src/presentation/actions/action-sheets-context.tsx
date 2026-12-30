@@ -35,6 +35,7 @@ const ActionSheetsContext = createContext<ActionSheetsApi>();
 const emptyContext: ActionSheetContextData = {
   accounts: [],
   categories: [],
+  templates: [],
   defaultCurrency: 'IDR',
   rate: null,
   today: new Date().toISOString().slice(0, 10),
@@ -93,6 +94,7 @@ export function ActionSheetsProvider(props: ParentProps) {
     () => ({
       accounts: data().accounts,
       categories: data().categories,
+      templates: data().templates,
       rate: data().rate,
       defaultCurrency: data().defaultCurrency,
     }),

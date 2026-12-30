@@ -8,6 +8,7 @@ import { ExchangeRateRepository } from '../../application/exchange-rate/exchange
 import { SalaryRepository } from '../../application/salary/salary-repository';
 import { StatementRepository } from '../../application/statement/statement-repository';
 import { SubscriptionRepository } from '../../application/subscription/subscription-repository';
+import { TemplateRepository } from '../../application/template/template-repository';
 import { TransactionRepository } from '../../application/transaction/transaction-repository';
 import { UserDataRepository } from '../../application/user/user-data-repository';
 import { UserSettingsRepository } from '../../application/user-settings/user-settings-repository';
@@ -24,6 +25,8 @@ import { SalaryId } from '../../domain/salary/salary';
 import type { Salary } from '../../domain/salary/salary';
 import { SubscriptionId } from '../../domain/subscription/subscription';
 import type { Subscription } from '../../domain/subscription/subscription';
+import { TemplateId } from '../../domain/template/template';
+import type { Template } from '../../domain/template/template';
 import { TransactionId, totalsByAccount } from '../../domain/transaction/transaction';
 import type { NewTransaction, Transaction } from '../../domain/transaction/transaction';
 import type { UserId } from '../../domain/user/user';
@@ -72,6 +75,7 @@ export const makeInMemoryRepositories = () => {
   const subscriptions: Array<Subscription> = [];
   const salaries: Array<Salary> = [];
   const debts: Array<DebtWithInstallments> = [];
+  const templates: Array<Template> = [];
   const statementRows: Array<{ accountId: AccountId; key: string; transactionId: TransactionId }> =
     [];
   let nextId = 1;
@@ -202,6 +206,7 @@ export const makeInMemoryRepositories = () => {
     }),
     Layer.succeed(TransactionRepository, {
       add: (added) => Effect.sync(() => insertTransaction(added)),
+      addAll: (added) => Effect.sync(() => void added.forEach(insertTransaction)),
       addPosting: (added) =>
         Effect.sync(() => {
           const posting = 'posting' in added ? added.posting : null;
@@ -436,6 +441,31 @@ export const makeInMemoryRepositories = () => {
           });
         }),
     }),
+    Layer.succeed(TemplateRepository, {
+      add: (added) =>
+        Effect.sync(() => {
+          const created = { ...added, id: TemplateId.make(`template-${nextId++}`) };
+          templates.push(created);
+          return created;
+        }),
+      update: (updated) => Effect.sync(() => replace(templates, updated)),
+      remove: (removed) => Effect.sync(() => removeFrom(templates, removed)),
+      find: (userId, id) =>
+        Effect.sync(() =>
+          Option.fromNullishOr(templates.find((t) => t.userId === userId && t.id === id)),
+        ),
+      listFor: (userId) => Effect.sync(() => templates.filter((t) => t.userId === userId)),
+      countInCategory: (categoryId) =>
+        Effect.sync(() => templates.filter((t) => t.categoryId === categoryId).length),
+      moveToCategory: (from, to) =>
+        Effect.sync(() => {
+          templates.forEach((t, index) => {
+            if (t.categoryId === from) {
+              templates[index] = { ...t, categoryId: to };
+            }
+          });
+        }),
+    }),
     Layer.succeed(UserDataRepository, {
       counts: (userId) =>
         Effect.sync(() => {
@@ -446,6 +476,7 @@ export const makeInMemoryRepositories = () => {
             subscriptions: countOwnedBy(subscriptions, userId),
             salaries: countOwnedBy(salaries, userId),
             debts: countOwnedBy(debts, userId),
+            templates: countOwnedBy(templates, userId),
             customCategories: countOwnedBy(
               categories.filter((c) => !c.system),
               userId,
@@ -455,6 +486,7 @@ export const makeInMemoryRepositories = () => {
       clear: (userId) =>
         Effect.sync(() => {
           removeOwnedBy(debts, userId);
+          removeOwnedBy(templates, userId);
           removeOwnedBy(transactions, userId);
           removeOwnedBy(subscriptions, userId);
           removeOwnedBy(salaries, userId);
@@ -500,6 +532,7 @@ export const makeInMemoryRepositories = () => {
     subscriptions,
     salaries,
     debts,
+    templates,
     reads,
     resetReads,
     insertTransaction,

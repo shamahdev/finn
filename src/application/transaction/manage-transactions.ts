@@ -34,6 +34,13 @@ export type TransactionInput =
     })
   | (Common & { readonly kind: 'adjustment'; readonly amount: number });
 
+export type CategorizedInput = Omit<
+  Extract<TransactionInput, { readonly kind: 'expense' | 'income' }>,
+  'date'
+>;
+
+const maxDates = 366;
+
 const invalid = (reason: string) => Effect.fail(new InvalidTransaction({ reason }));
 
 const findOwnedTransaction = Effect.fn('findOwnedTransaction')(function* (
@@ -77,6 +84,16 @@ const usableCategory = Effect.fn('usableCategory')(function* (
 
 const positive = (amount: number) =>
   amount > 0 ? Effect.void : invalid('Enter an amount above zero.');
+
+// Fails unless a new Expense or Income with these details could be recorded.
+export const checkCategorized = Effect.fn('checkCategorized')(function* (
+  userId: UserId,
+  input: Omit<CategorizedInput, 'note'>,
+) {
+  yield* positive(input.amount);
+  yield* usableAccount(userId, input.accountId, []);
+  yield* usableCategory(userId, input.categoryId, input.kind);
+});
 
 const accountsOf = (transaction: Transaction | undefined): ReadonlyArray<AccountId> =>
   transaction === undefined
@@ -180,6 +197,24 @@ export const recordTransaction = Effect.fn('recordTransaction')(function* (
   const saved = yield* transactions.add(prepared.transaction);
   yield* syncFee(saved, prepared.fee);
   return saved;
+});
+
+// Records the same Expense or Income once on each date.
+export const recordOnDates = Effect.fn('recordOnDates')(function* (
+  userId: UserId,
+  input: CategorizedInput,
+  dates: ReadonlyArray<string>,
+) {
+  const transactions = yield* TransactionRepository;
+  const days = [...new Set(dates)];
+  if (days.length === 0 || days.length > maxDates) {
+    return yield* invalid(`Choose between 1 and ${maxDates} days.`);
+  }
+  yield* checkCategorized(userId, input);
+  yield* transactions.addAll(
+    days.map((date) => ({ ...input, userId, date, transferId: null, generated: false })),
+  );
+  return { recorded: days.length };
 });
 
 // Records the Adjustment that brings the Account's Balance to `balance`.
