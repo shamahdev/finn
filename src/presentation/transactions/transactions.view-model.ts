@@ -20,7 +20,7 @@ import type { getTransactionsPage } from './transactions.functions';
 
 type Page = Awaited<ReturnType<typeof getTransactionsPage>>;
 export type TransactionView = Page['view']['transactions'][number];
-type TemplateView = Page['templates'][number];
+export type TemplateView = Page['templates'][number];
 export type RecordKind = 'expense' | 'income' | 'transfer';
 type AccountView = Page['accounts'][number];
 type CategoryView = Page['categories'][number];
@@ -52,7 +52,9 @@ export function createTransactionFormViewModel(
   const [prefill, setPrefill] = createSignal<{ template: TemplateView | null }>({
     template: null,
   });
-  // The days to record on, when the form was opened from the calendar.
+  // The date to record on. Undefined stands for today, and null for a cleared field.
+  const [date, setDate] = createSignal<string | null | undefined>(undefined);
+  // The days to record on, while the date picker is set to several days.
   const [days, setDays] = createSignal<ReadonlyArray<string> | null>(null);
   let accountTouched = false;
 
@@ -127,13 +129,19 @@ export function createTransactionFormViewModel(
     setToAccountId(firstUsable(data().accounts, preferred ?? undefined));
     setAmount(null);
     setPrefill({ template: null });
+    setDate(undefined);
     setDays(null);
     setEditing('new');
   };
 
-  const openForDays = (picked: ReadonlyArray<string>, preferredAccountId?: string) => {
-    openNew('expense', preferredAccountId);
-    setDays(picked);
+  // Several days start from the date chosen so far, and go back to the first one.
+  const pickSeveralDays = (several: boolean, current: string | null) => {
+    if (several) {
+      setDays(current === null ? [] : [current]);
+      return;
+    }
+    setDate(days()?.[0] ?? current);
+    setDays(null);
   };
 
   const templateChoices = () =>
@@ -155,6 +163,14 @@ export function createTransactionFormViewModel(
 
   const selectKind = (next: RecordKind) => {
     setKind(next);
+    // A Transfer is recorded on one date.
+    const firstDay = days()?.[0];
+    if (next === 'transfer' && days()) {
+      if (firstDay) {
+        setDate(firstDay);
+      }
+      setDays(null);
+    }
     if (!editedTransaction() && !accountTouched) {
       const nextAccount = defaultAccountForKind(data().accounts, next);
       setAccountId(nextAccount);
@@ -178,6 +194,7 @@ export function createTransactionFormViewModel(
     setToAccountId(transaction.kind === 'transfer' ? transaction.toAccountId : null);
     setAmount(transaction.amount);
     setPrefill({ template: null });
+    setDate(transaction.date);
     setDays(null);
     setEditing(transaction);
   };
@@ -204,8 +221,6 @@ export function createTransactionFormViewModel(
       date: String(formData.get('date')),
       note: String(formData.get('note') ?? '').trim(),
     };
-    const amountIn = (currency: Currency) => readMinorUnits(formData, 'amount', currency);
-
     if (edited?.kind === 'adjustment') {
       return action.run(
         () =>
@@ -215,7 +230,7 @@ export function createTransactionFormViewModel(
               input: {
                 ...common,
                 kind: 'adjustment',
-                amount: amountIn(currencyOf(edited.accountId)),
+                amount: readMinorUnits(formData, 'amount', currencyOf(edited.accountId)),
               },
             },
           }),
@@ -224,6 +239,7 @@ export function createTransactionFormViewModel(
     }
 
     const currentKind = kind();
+    const entered = amount() ?? 0;
     const dates = days();
     if (dates && currentKind !== 'transfer') {
       return action.run(
@@ -235,7 +251,7 @@ export function createTransactionFormViewModel(
                 kind: currentKind,
                 accountId: from,
                 categoryId: String(formData.get('categoryId')),
-                amount: amountIn(currencyOf(from)),
+                amount: entered,
                 note: common.note,
               },
             },
@@ -250,7 +266,7 @@ export function createTransactionFormViewModel(
             kind: currentKind,
             accountId: from,
             toAccountId: toAccountId() ?? '',
-            amount: amountIn(currencyOf(from)),
+            amount: entered,
             toAmount: crossCurrency()
               ? readMinorUnits(formData, 'toAmount', currencyOf(toAccountId()))
               : undefined,
@@ -261,7 +277,7 @@ export function createTransactionFormViewModel(
             kind: currentKind,
             accountId: from,
             categoryId: String(formData.get('categoryId')),
-            amount: amountIn(currencyOf(from)),
+            amount: entered,
           };
     return action.run(
       () =>
@@ -293,12 +309,15 @@ export function createTransactionFormViewModel(
     setToAccountId,
     amount,
     setAmount,
+    date,
+    setDate,
     days,
+    setDays,
+    pickSeveralDays,
     prefill,
     templateChoices,
     applyTemplate,
     openNew,
-    openForDays,
     openTemplate,
     openEdit,
     closeEdit,
@@ -318,19 +337,14 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     page().view.transactions.find((t) => t.kind === 'expense' && t.transferId === transfer.id)
       ?.amount ?? 0;
 
-  const [pickedDays, setPickedDays] = createSignal<ReadonlyArray<string>>([]);
-
-  const form = createTransactionFormViewModel(
-    () => ({
-      accounts: page().accounts,
-      categories: page().categories,
-      templates: page().templates,
-      rate: page().rate,
-      defaultCurrency: page().view.defaultCurrency,
-      feeOf,
-    }),
-    { onSaved: () => setPickedDays([]) },
-  );
+  const form = createTransactionFormViewModel(() => ({
+    accounts: page().accounts,
+    categories: page().categories,
+    templates: page().templates,
+    rate: page().rate,
+    defaultCurrency: page().view.defaultCurrency,
+    feeOf,
+  }));
 
   const categoriesById = createMemo(
     () => new Map<string, CategoryView>(page().categories.map((c) => [c.id, c])),
@@ -389,8 +403,6 @@ export function createTransactionsViewModel(page: Accessor<Page>) {
     goToPeriod,
     goToCurrentPeriod,
     totals,
-    pickedDays,
-    setPickedDays,
     categoryNamed,
     deleting,
     openDelete,

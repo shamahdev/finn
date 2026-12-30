@@ -1,5 +1,5 @@
-// Plain day-picking helpers for the Transactions calendar, with no Effect
-// import (ADR 0004).
+// Plain day-picking helpers for the date picker, with no Effect import (ADR
+// 0004).
 
 import { addDays } from '../schedule/recurrence';
 

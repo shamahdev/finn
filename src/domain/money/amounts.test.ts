@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatMoney, formatMoneyTyping, splitMoneyParts } from './amounts';
+import { formatMoney, formatMoneyTyping, parseMoneyText, splitMoneyParts } from './amounts';
 
 describe('splitMoneyParts', () => {
   it('separates currency prefix and integer digits for IDR', () => {
@@ -57,5 +57,22 @@ describe('formatMoneyTyping', () => {
   it('keeps a minus sign', () => {
     expect(type('-|', 'IDR')).toBe('-|');
     expect(type('-5000|', 'IDR')).toBe('-Rp 5.000|');
+  });
+});
+
+describe('parseMoneyText', () => {
+  it('reads formatted text back into minor units', () => {
+    expect(parseMoneyText(formatMoney(12_500_000, 'IDR'), 'IDR')).toBe(12_500_000);
+    expect(parseMoneyText(formatMoney(125_050, 'USD'), 'USD')).toBe(125_050);
+  });
+
+  it('reads cents that are still being typed', () => {
+    expect(parseMoneyText('$1,234.', 'USD')).toBe(123_400);
+    expect(parseMoneyText('$1,234.5', 'USD')).toBe(123_450);
+  });
+
+  it('has no amount without a digit', () => {
+    expect(parseMoneyText('', 'IDR')).toBe(null);
+    expect(parseMoneyText('$', 'USD')).toBe(null);
   });
 });

@@ -57,7 +57,6 @@ import { EmptyState, PageHeader, StatusPill } from '../../presentation/component
 import { TemplateSheet } from '../../presentation/transactions/template-sheet';
 import { TemplatesCard } from '../../presentation/transactions/templates-card';
 import { createTemplatesViewModel } from '../../presentation/transactions/templates.view-model';
-import { TransactionsCalendar } from '../../presentation/transactions/transactions-calendar';
 import { TransactionSheet } from '../../presentation/transactions/transaction-sheet';
 import { getTransactionsPage } from '../../presentation/transactions/transactions.functions';
 import { createTransactionsViewModel } from '../../presentation/transactions/transactions.view-model';
@@ -165,7 +164,6 @@ function Transactions() {
   const templatesVm = createTemplatesViewModel(page);
 
   const [query, setQuery] = createSignal('');
-  const [layout, setLayout] = createSignal<'list' | 'calendar'>('list');
   const [dayFilter, setDayFilter] = createSignal<string | null>(null);
   const kindFilter = (): KindFilter => search().kind ?? 'all';
   const setKindFilter = (next: KindFilter) => {
@@ -183,7 +181,6 @@ function Transactions() {
     () => vm.period().key,
     () => {
       setDayFilter(null);
-      vm.setPickedDays([]);
     },
   );
 
@@ -479,15 +476,6 @@ function Transactions() {
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
-                <SegmentedControl
-                  aria-label="Layout"
-                  value={layout()}
-                  onValueChange={(next) => next && setLayout(next)}
-                >
-                  <SegmentedControlIndicator />
-                  <SegmentedControlItem value="list">List</SegmentedControlItem>
-                  <SegmentedControlItem value="calendar">Calendar</SegmentedControlItem>
-                </SegmentedControl>
                 <Show when={dayFilter()}>
                   {(picked) => (
                     <button
@@ -513,199 +501,187 @@ function Transactions() {
             </div>
           </div>
 
-          <Show when={layout() === 'calendar'}>
-            <TransactionsCalendar
-              days={heatmap().days}
-              transactions={filteredTransactions()}
-              today={page().today}
-              picked={vm.pickedDays()}
-              onPick={vm.setPickedDays}
-              onRecord={() => vm.openForDays(vm.pickedDays(), search().account)}
-            />
-          </Show>
-          <Show when={layout() === 'list'}>
-            <Show
-              when={groupedByDate().length > 0}
-              fallback={
-                <Show
-                  when={hasFilters()}
-                  fallback={
-                    <EmptyState
-                      icon={<ArrowLeftRightIcon class="size-5" />}
-                      title="No Transactions this Period"
-                      description="Record an expense, income, or transfer to start tracking your cashflow."
-                      action={
-                        <Button
-                          data-variant="solid"
-                          class="h-9 rounded-full px-4"
-                          onClick={() => vm.openNew('expense', search().account)}
-                        >
-                          <PlusIcon class="size-4" />
-                          Record transaction
-                        </Button>
-                      }
-                    />
-                  }
-                >
+          <Show
+            when={groupedByDate().length > 0}
+            fallback={
+              <Show
+                when={hasFilters()}
+                fallback={
                   <EmptyState
-                    icon={<SearchIcon class="size-5" />}
-                    title="No matching Transactions"
-                    description="Try clearing your search or changing the account and type filters."
+                    icon={<ArrowLeftRightIcon class="size-5" />}
+                    title="No Transactions this Period"
+                    description="Record an expense, income, or transfer to start tracking your cashflow."
                     action={
-                      <Button class="h-9 rounded-full px-4" onClick={clearFilters}>
-                        Clear filters
+                      <Button
+                        data-variant="solid"
+                        class="h-9 rounded-full px-4"
+                        onClick={() => vm.openNew('expense', search().account)}
+                      >
+                        <PlusIcon class="size-4" />
+                        Record transaction
                       </Button>
                     }
                   />
-                </Show>
-              }
-            >
-              <div class="flex flex-col gap-5">
-                <For each={groupedByDate()}>
-                  {(group) => (
-                    <div class="flex flex-col gap-2">
-                      <h3 class="px-1 text-xs font-medium text-(--ui-muted-foreground)">
-                        {groupDateLabel(group.date, page().today)}
-                      </h3>
-                      <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
-                        <For each={group.items}>
-                          {(transaction) => {
-                            const account = () => vm.accountNamed(transaction.accountId);
-                            const isFee = () =>
-                              transaction.kind === 'expense' && transaction.transferId !== null;
-                            const isPositive = () =>
-                              transaction.kind === 'income' ||
-                              (transaction.kind === 'adjustment' && transaction.amount > 0);
-                            return (
-                              <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4">
-                                <div class="relative shrink-0">
-                                  <AccountBadge
-                                    preset={account()?.preset}
-                                    icon={account()?.icon ?? 'wallet'}
-                                    color={account()?.color ?? '#475569'}
-                                  />
-                                  <span
-                                    aria-hidden="true"
-                                    class={`absolute -end-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full border-2 border-(--ui-surface) ${
-                                      transaction.kind === 'income'
-                                        ? 'bg-(--finn-positive-bg) text-(--finn-positive)'
-                                        : transaction.kind === 'transfer'
-                                          ? 'bg-(--ui-muted) text-(--ui-foreground)'
-                                          : 'bg-(--ui-foreground) text-white'
-                                    }`}
-                                  >
-                                    <Show
-                                      when={transaction.kind === 'income'}
-                                      fallback={
-                                        <Show
-                                          when={transaction.kind === 'transfer'}
-                                          fallback={<ArrowUpRightIcon class="size-2.5" />}
-                                        >
-                                          <ArrowLeftRightIcon class="size-2.5" />
-                                        </Show>
-                                      }
-                                    >
-                                      <ArrowDownLeftIcon class="size-2.5" />
-                                    </Show>
-                                  </span>
-                                </div>
-
-                                <div class="flex min-w-0 flex-1 flex-col">
-                                  <div class="flex items-center gap-2">
-                                    <span class="truncate text-sm font-semibold">
-                                      {describe(transaction)}
-                                    </span>
-                                    <Show when={isFee()}>
-                                      <StatusPill>Transfer fee</StatusPill>
-                                    </Show>
-                                  </div>
-                                  <span class="truncate text-xs text-(--ui-muted-foreground)">
-                                    {account()?.name ?? 'Deleted Account'}
-                                    <TransactionNote transaction={transaction} />
-                                  </span>
-                                </div>
-
-                                <div class="money flex shrink-0 flex-col items-end">
-                                  <span
-                                    class={`text-sm ${
-                                      isPositive()
-                                        ? 'text-(--finn-positive)'
-                                        : 'text-(--ui-foreground)'
-                                    }`}
-                                  >
-                                    {signedAmount(transaction)}
-                                  </span>
+                }
+              >
+                <EmptyState
+                  icon={<SearchIcon class="size-5" />}
+                  title="No matching Transactions"
+                  description="Try clearing your search or changing the account and type filters."
+                  action={
+                    <Button class="h-9 rounded-full px-4" onClick={clearFilters}>
+                      Clear filters
+                    </Button>
+                  }
+                />
+              </Show>
+            }
+          >
+            <div class="flex flex-col gap-5">
+              <For each={groupedByDate()}>
+                {(group) => (
+                  <div class="flex flex-col gap-2">
+                    <h3 class="px-1 text-xs font-medium text-(--ui-muted-foreground)">
+                      {groupDateLabel(group.date, page().today)}
+                    </h3>
+                    <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
+                      <For each={group.items}>
+                        {(transaction) => {
+                          const account = () => vm.accountNamed(transaction.accountId);
+                          const isFee = () =>
+                            transaction.kind === 'expense' && transaction.transferId !== null;
+                          const isPositive = () =>
+                            transaction.kind === 'income' ||
+                            (transaction.kind === 'adjustment' && transaction.amount > 0);
+                          return (
+                            <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4">
+                              <div class="relative shrink-0">
+                                <AccountBadge
+                                  preset={account()?.preset}
+                                  icon={account()?.icon ?? 'wallet'}
+                                  color={account()?.color ?? '#475569'}
+                                />
+                                <span
+                                  aria-hidden="true"
+                                  class={`absolute -end-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full border-2 border-(--ui-surface) ${
+                                    transaction.kind === 'income'
+                                      ? 'bg-(--finn-positive-bg) text-(--finn-positive)'
+                                      : transaction.kind === 'transfer'
+                                        ? 'bg-(--ui-muted) text-(--ui-foreground)'
+                                        : 'bg-(--ui-foreground) text-white'
+                                  }`}
+                                >
                                   <Show
-                                    when={transaction.kind === 'transfer' ? transaction : undefined}
+                                    when={transaction.kind === 'income'}
+                                    fallback={
+                                      <Show
+                                        when={transaction.kind === 'transfer'}
+                                        fallback={<ArrowUpRightIcon class="size-2.5" />}
+                                      >
+                                        <ArrowLeftRightIcon class="size-2.5" />
+                                      </Show>
+                                    }
                                   >
-                                    {(transfer) => (
-                                      <span class="text-xs text-(--ui-muted-foreground)">
-                                        {privacy.mask(
-                                          `+${formatMoney(
-                                            transfer().toAmount,
-                                            vm.currencyOf(transfer().toAccountId),
-                                          )}`,
-                                        )}
-                                      </span>
-                                    )}
+                                    <ArrowDownLeftIcon class="size-2.5" />
+                                  </Show>
+                                </span>
+                              </div>
+
+                              <div class="flex min-w-0 flex-1 flex-col">
+                                <div class="flex items-center gap-2">
+                                  <span class="truncate text-sm font-semibold">
+                                    {describe(transaction)}
+                                  </span>
+                                  <Show when={isFee()}>
+                                    <StatusPill>Transfer fee</StatusPill>
                                   </Show>
                                 </div>
+                                <span class="truncate text-xs text-(--ui-muted-foreground)">
+                                  {account()?.name ?? 'Deleted Account'}
+                                  <TransactionNote transaction={transaction} />
+                                </span>
+                              </div>
 
-                                <Show
-                                  when={!isFee()}
-                                  fallback={<span aria-hidden="true" class="size-8 shrink-0" />}
+                              <div class="money flex shrink-0 flex-col items-end">
+                                <span
+                                  class={`text-sm ${
+                                    isPositive()
+                                      ? 'text-(--finn-positive)'
+                                      : 'text-(--ui-foreground)'
+                                  }`}
                                 >
-                                  <Menu>
-                                    <MenuTrigger
-                                      aria-label={`Actions for ${describe(transaction)}`}
-                                      disabled={vm.pending()}
-                                      class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                                    >
-                                      <MoreHorizontalIcon class="size-4" />
-                                    </MenuTrigger>
-                                    <MenuContent align="end">
-                                      <MenuItem onSelect={() => vm.openEdit(transaction)}>
-                                        <MenuItemIcon>
-                                          <PencilIcon />
-                                        </MenuItemIcon>
-                                        Edit
-                                      </MenuItem>
-                                      <Show
-                                        when={
-                                          transaction.kind === 'expense' ||
-                                          transaction.kind === 'income'
-                                        }
-                                      >
-                                        <MenuItem onSelect={() => saveAsTemplate(transaction)}>
-                                          <MenuItemIcon>
-                                            <CopyIcon />
-                                          </MenuItemIcon>
-                                          Save as template
-                                        </MenuItem>
-                                      </Show>
-                                      <MenuSeparator />
-                                      <MenuItem
-                                        class="text-(--finn-danger)"
-                                        onSelect={() => vm.openDelete(transaction)}
-                                      >
-                                        <MenuItemIcon>
-                                          <TrashIcon />
-                                        </MenuItemIcon>
-                                        Delete
-                                      </MenuItem>
-                                    </MenuContent>
-                                  </Menu>
+                                  {signedAmount(transaction)}
+                                </span>
+                                <Show
+                                  when={transaction.kind === 'transfer' ? transaction : undefined}
+                                >
+                                  {(transfer) => (
+                                    <span class="text-xs text-(--ui-muted-foreground)">
+                                      {privacy.mask(
+                                        `+${formatMoney(
+                                          transfer().toAmount,
+                                          vm.currencyOf(transfer().toAccountId),
+                                        )}`,
+                                      )}
+                                    </span>
+                                  )}
                                 </Show>
-                              </li>
-                            );
-                          }}
-                        </For>
-                      </ul>
-                    </div>
-                  )}
-                </For>
-              </div>
-            </Show>
+                              </div>
+
+                              <Show
+                                when={!isFee()}
+                                fallback={<span aria-hidden="true" class="size-8 shrink-0" />}
+                              >
+                                <Menu>
+                                  <MenuTrigger
+                                    aria-label={`Actions for ${describe(transaction)}`}
+                                    disabled={vm.pending()}
+                                    class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                                  >
+                                    <MoreHorizontalIcon class="size-4" />
+                                  </MenuTrigger>
+                                  <MenuContent align="end">
+                                    <MenuItem onSelect={() => vm.openEdit(transaction)}>
+                                      <MenuItemIcon>
+                                        <PencilIcon />
+                                      </MenuItemIcon>
+                                      Edit
+                                    </MenuItem>
+                                    <Show
+                                      when={
+                                        transaction.kind === 'expense' ||
+                                        transaction.kind === 'income'
+                                      }
+                                    >
+                                      <MenuItem onSelect={() => saveAsTemplate(transaction)}>
+                                        <MenuItemIcon>
+                                          <CopyIcon />
+                                        </MenuItemIcon>
+                                        Save as template
+                                      </MenuItem>
+                                    </Show>
+                                    <MenuSeparator />
+                                    <MenuItem
+                                      class="text-(--finn-danger)"
+                                      onSelect={() => vm.openDelete(transaction)}
+                                    >
+                                      <MenuItemIcon>
+                                        <TrashIcon />
+                                      </MenuItemIcon>
+                                      Delete
+                                    </MenuItem>
+                                  </MenuContent>
+                                </Menu>
+                              </Show>
+                            </li>
+                          );
+                        }}
+                      </For>
+                    </ul>
+                  </div>
+                )}
+              </For>
+            </div>
           </Show>
         </section>
 

@@ -116,6 +116,13 @@ export const formatMoneyTyping = (
   return { text: formatted, caret: position };
 };
 
+// Reads an amount written by `formatMoneyTyping`. Text without a digit has none.
+export const parseMoneyText = (text: string, currency: Currency): number | null => {
+  const [whole = '', fraction = ''] = currency === 'IDR' ? [text] : text.split('.');
+  const digits = onlyDigits(whole);
+  return digits === '' ? null : toMinorUnits(Number(`${digits}.${onlyDigits(fraction)}`), currency);
+};
+
 // Converts an amount in minor units, rounding to the target's minor unit (ADR 0005).
 export const convertAmount = (
   minor: number,

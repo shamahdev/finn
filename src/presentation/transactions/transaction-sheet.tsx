@@ -2,7 +2,7 @@ import { Button } from '@ui-sdk/solid/button';
 import { Field, FieldError, FieldLabel } from '@ui-sdk/solid/field';
 import { Input } from '@ui-sdk/solid/input';
 import { Tabs, TabsList, TabsPanel, TabsTab, TabsTabIcon } from '@ui-sdk/solid/tabs';
-import { For, Show, createMemo } from 'solid-js';
+import { Show } from 'solid-js';
 
 import type { Category } from '../../domain/category/category';
 import { formatMoney } from '../../domain/money/amounts';
@@ -19,19 +19,11 @@ import {
   PlusIcon,
 } from '../components/icons';
 import { MoneyInput } from '../components/money-input';
-import { usePrivacy } from '../components/privacy-context';
+import { AmountField } from './amount-field';
 import type { RecordKind, TransactionFormViewModel } from './transactions.view-model';
 
 const parseNewKind = (value: unknown): RecordKind | undefined =>
   value === 'expense' || value === 'income' || value === 'transfer' ? value : undefined;
-
-const shortDate = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  });
 
 export function TransactionSheet(props: {
   vm: TransactionFormViewModel;
@@ -41,16 +33,13 @@ export function TransactionSheet(props: {
   onAddAccount: () => void;
 }) {
   const vm = () => props.vm;
-  const privacy = usePrivacy();
+  const date = () => {
+    const chosen = vm().date();
+    return chosen === undefined ? props.today : chosen;
+  };
   const canTransfer = () => vm().activeAccountCount() >= 2;
   const showTransferEmpty = () =>
     vm().kind() === 'transfer' && !canTransfer() && !vm().editedTransaction();
-
-  // Renders the amount again for a new currency or a newly chosen Template.
-  const amountKey = createMemo(() => ({
-    currency: vm().currencyOf(vm().accountId()),
-    prefill: vm().prefill(),
-  }));
 
   const renderAccountSelect = (
     label: string,
@@ -66,25 +55,6 @@ export function TransactionSheet(props: {
         onValueChange={onChange}
       />
       <FieldError match="valueMissing">Choose an Account.</FieldError>
-    </Field>
-  );
-
-  const renderAmountField = (label: string) => (
-    <Field>
-      <FieldLabel>{label}</FieldLabel>
-      <Show when={amountKey()} keyed>
-        {({ currency }) => (
-          <MoneyInput
-            name="amount"
-            required
-            min={0}
-            currency={currency}
-            defaultMinorUnits={vm().amount() ?? vm().editedTransaction()?.amount}
-            onMinorUnitsChange={vm().setAmount}
-          />
-        )}
-      </Show>
-      <FieldError match="valueMissing">Enter an amount.</FieldError>
     </Field>
   );
 
@@ -124,37 +94,15 @@ export function TransactionSheet(props: {
         class="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
+          if (showTransferEmpty()) {
+            return;
+          }
           void vm().save(event.currentTarget);
         }}
       >
         <ActionSheetTitle>
           {vm().editedTransaction() ? 'Edit transaction' : 'Record transaction'}
         </ActionSheetTitle>
-
-        <Show when={!vm().editedTransaction() && vm().templateChoices().length > 0}>
-          <div role="group" aria-label="Fill in from a Template" class="flex flex-col gap-1.5">
-            <span aria-hidden="true" class="text-xs font-medium text-(--ui-muted-foreground)">
-              Templates
-            </span>
-            <div class="scrollbar-none -m-1 flex gap-1.5 overflow-x-auto p-1">
-              <For each={vm().templateChoices()}>
-                {(template) => (
-                  <Button
-                    type="button"
-                    aria-pressed={vm().prefill().template?.id === template.id ? 'true' : 'false'}
-                    class="h-9 shrink-0 rounded-full px-3.5 text-xs aria-pressed:border-(--ui-foreground) aria-pressed:bg-(--ui-muted)"
-                    onClick={() => vm().applyTemplate(template)}
-                  >
-                    <span class="max-w-40 truncate">{template.name}</span>
-                    <span class="money text-(--ui-muted-foreground)">
-                      {privacy.money(template.amount, vm().currencyOf(template.accountId))}
-                    </span>
-                  </Button>
-                )}
-              </For>
-            </div>
-          </div>
-        </Show>
 
         <Show
           when={vm().editedTransaction()?.kind !== 'adjustment'}
@@ -173,6 +121,7 @@ export function TransactionSheet(props: {
             </Field>
           }
         >
+          <AmountField vm={vm()} label={vm().kind() === 'transfer' ? 'Amount sent' : 'Amount'} />
           <Tabs
             value={vm().kind()}
             onValueChange={(next) => {
@@ -205,10 +154,7 @@ export function TransactionSheet(props: {
               </TabsTab>
               <TabsTab
                 value="transfer"
-                disabled={
-                  vm().days() !== null ||
-                  (vm().editedTransaction() !== null && vm().kind() !== 'transfer')
-                }
+                disabled={vm().editedTransaction() !== null && vm().kind() !== 'transfer'}
                 class="justify-center"
               >
                 <TabsTabIcon>
@@ -219,15 +165,13 @@ export function TransactionSheet(props: {
             </TabsList>
 
             <TabsPanel value="expense" class="flex flex-col gap-4 pt-4">
-              {renderAccountSelect('Account', vm().accountId, vm().setAccountId)}
               {renderCategoryField('expense')}
-              {renderAmountField('Amount')}
+              {renderAccountSelect('Account', vm().accountId, vm().setAccountId)}
             </TabsPanel>
 
             <TabsPanel value="income" class="flex flex-col gap-4 pt-4">
-              {renderAccountSelect('Account', vm().accountId, vm().setAccountId)}
               {renderCategoryField('income')}
-              {renderAmountField('Amount')}
+              {renderAccountSelect('Account', vm().accountId, vm().setAccountId)}
             </TabsPanel>
 
             <TabsPanel value="transfer" class="flex flex-col gap-4 pt-4">
@@ -261,7 +205,6 @@ export function TransactionSheet(props: {
               >
                 {renderAccountSelect('From', vm().accountId, vm().setAccountId)}
                 {renderAccountSelect('To', vm().toAccountId, vm().setToAccountId)}
-                {renderAmountField('Amount sent')}
 
                 <Show when={vm().crossCurrency()}>
                   <div class="flex flex-col gap-3 rounded-2xl border border-(--ui-border) bg-(--ui-background) p-3.5">
@@ -322,28 +265,20 @@ export function TransactionSheet(props: {
           </Tabs>
 
           <Show when={!showTransferEmpty()}>
-            <Show
-              when={vm().days()}
-              fallback={
-                <DateField
-                  name="date"
-                  label="Date"
-                  required
-                  defaultValue={vm().editedTransaction()?.date ?? props.today}
-                />
+            <DateField
+              name="date"
+              label="Date"
+              required
+              value={date()}
+              onValueChange={vm().setDate}
+              days={vm().days()}
+              onDaysChange={vm().setDays}
+              onSeveralChange={
+                vm().editing() === 'new' && vm().kind() !== 'transfer'
+                  ? (several) => vm().pickSeveralDays(several, date())
+                  : undefined
               }
-            >
-              {(days) => (
-                <div class="finn-inset flex flex-col gap-0.5 px-3.5 py-2.5 text-sm">
-                  <span class="font-medium">
-                    {days().length === 1 ? 'Once, on' : `Once on each of ${days().length} days`}
-                  </span>
-                  <span class="text-xs text-(--ui-muted-foreground)">
-                    {days().map(shortDate).join(', ')}
-                  </span>
-                </div>
-              )}
-            </Show>
+            />
             <Field name="note">
               <FieldLabel>Note</FieldLabel>
               <Show when={vm().prefill()} keyed>
@@ -364,9 +299,9 @@ export function TransactionSheet(props: {
                 type="submit"
                 data-variant="solid"
                 class="h-9 rounded-full px-4"
-                disabled={vm().pending()}
+                disabled={vm().pending() || vm().days()?.length === 0}
               >
-                Save
+                {(vm().days()?.length ?? 0) > 1 ? `Save on ${vm().days()?.length} days` : 'Save'}
               </Button>
             </div>
           </Show>
