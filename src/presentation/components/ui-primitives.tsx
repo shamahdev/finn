@@ -43,7 +43,9 @@ export function PageHeader(props: {
         <Show when={props.heading}>
           <p class="truncate text-lg font-semibold tracking-tight">{props.heading}</p>
         </Show>
-        <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <div
+          class={`flex min-w-0 flex-wrap items-center gap-2 ${props.detail ? 'max-sm:basis-full' : ''}`}
+        >
           <Show when={props.detail}>
             <p class="text-sm text-(--ui-muted-foreground)">{props.detail}</p>
           </Show>

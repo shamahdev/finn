@@ -117,7 +117,15 @@ export function SpendingHeatmap(props: {
         </For>
       </div>
 
-      <Show when={activeDay()}>
+      {/* Always here, so picking a day does not push the page down. */}
+      <Show
+        when={activeDay()}
+        fallback={
+          <p class="finn-inset px-3.5 py-2 text-xs text-(--ui-muted-foreground)">
+            Pick a day to see its spending.
+          </p>
+        }
+      >
         {(day) => (
           <div class="finn-inset flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs">
             <span class="font-semibold">{shortDate(day().date)}</span>

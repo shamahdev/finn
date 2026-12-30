@@ -206,16 +206,13 @@ function BillsPage() {
               >
                 <ChevronLeftIcon class="size-4" />
               </ToolbarButton>
-              <Show when={calendar().monthKey !== currentMonthKey()}>
-                <ToolbarButton
-                  class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
-                  onClick={() =>
-                    void navigate({ search: (prev) => ({ ...prev, month: undefined }) })
-                  }
-                >
-                  Today
-                </ToolbarButton>
-              </Show>
+              <ToolbarButton
+                disabled={calendar().monthKey === currentMonthKey()}
+                class="h-8 rounded-full border-0 px-2.5 text-xs font-medium"
+                onClick={() => void navigate({ search: (prev) => ({ ...prev, month: undefined }) })}
+              >
+                Today
+              </ToolbarButton>
               <ToolbarButton
                 aria-label="Next month"
                 class="size-8 rounded-full border-0 p-0"
