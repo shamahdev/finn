@@ -3,7 +3,7 @@
 import { debtTitle } from '../debt/debt-terms';
 import type { Currency } from '../money/amounts';
 import { isoDate } from '../period/period';
-import { occurrencesBetween } from '../schedule/recurrence';
+import { addDays, occurrencesBetween } from '../schedule/recurrence';
 import type { Frequency } from '../schedule/recurrence';
 
 export type BillKind = 'subscription' | 'installment';
@@ -78,27 +78,18 @@ const sumCurrencies = (items: ReadonlyArray<BillItem>): ReadonlyArray<CurrencyTo
   return [...totals.entries()];
 };
 
-export const buildBillsCalendar = (input: {
-  readonly monthKey: string;
+type BillSources = {
   readonly today: string;
   readonly subscriptions: ReadonlyArray<SubscriptionForCalendar>;
   readonly debts: ReadonlyArray<DebtForCalendar>;
-}): BillsMonthView => {
-  const { year, month } = parseMonthKey(input.monthKey);
-  const monthStart = isoDate(year, month, 1);
-  const monthEnd = isoDate(year, month, lastDayOf(year, month));
-  const prevMonthKey = isoDate(year, month - 1, 1).slice(0, 7);
-  const nextMonthKey = isoDate(year, month + 1, 1).slice(0, 7);
-  const label = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('en-GB', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+};
 
+// Bills due from `from` to `to`, both inclusive, earliest first.
+const billsBetween = (input: BillSources, from: string, to: string): ReadonlyArray<BillItem> => {
   const bills: Array<BillItem> = [];
 
   for (const sub of input.subscriptions) {
-    for (const due of occurrencesBetween(sub, monthStart, monthEnd)) {
+    for (const due of occurrencesBetween(sub, from, to)) {
       let status: BillStatus;
       if (due <= sub.postedThrough) {
         status = 'paid';
@@ -122,7 +113,7 @@ export const buildBillsCalendar = (input: {
 
   for (const debt of input.debts) {
     for (const inst of debt.installments) {
-      if (inst.dueDate < monthStart || inst.dueDate > monthEnd) {
+      if (inst.dueDate < from || inst.dueDate > to) {
         continue;
       }
       const status: BillStatus =
@@ -140,8 +131,34 @@ export const buildBillsCalendar = (input: {
     }
   }
 
-  bills.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  return bills.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+};
 
+const upcomingDays = 30;
+
+// Bills still to pay: every overdue one, and those due in the next 30 days.
+export const upcomingBills = (input: BillSources): ReadonlyArray<BillItem> =>
+  billsBetween(input, '0000-01-01', addDays(input.today, upcomingDays)).filter(
+    (bill) => bill.status === 'overdue' || bill.status === 'upcoming',
+  );
+
+export const buildBillsCalendar = (
+  input: BillSources & { readonly monthKey: string },
+): BillsMonthView => {
+  const { year, month } = parseMonthKey(input.monthKey);
+  const prevMonthKey = isoDate(year, month - 1, 1).slice(0, 7);
+  const nextMonthKey = isoDate(year, month + 1, 1).slice(0, 7);
+  const label = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  const bills = billsBetween(
+    input,
+    isoDate(year, month, 1),
+    isoDate(year, month, lastDayOf(year, month)),
+  );
   const activeBills = bills.filter((b) => b.status !== 'paused');
   const paidBills = activeBills.filter((b) => b.status === 'paid');
   const remainingBills = activeBills.filter((b) => b.status !== 'paid');

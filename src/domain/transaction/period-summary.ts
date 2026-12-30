@@ -82,6 +82,21 @@ export const computeSpendingComparison = (input: {
   };
 };
 
+// Income minus expenses per currency, without Transfers and Adjustments.
+export const netByCurrency = (
+  transactions: Iterable<Transaction>,
+  currencyOf: (accountId: AccountId) => Currency,
+): ReadonlyArray<readonly [Currency, number]> => {
+  const totals = new Map<Currency, number>();
+  for (const { kind, accountId, amount } of transactions) {
+    if (kind === 'expense' || kind === 'income') {
+      const currency = currencyOf(accountId);
+      totals.set(currency, (totals.get(currency) ?? 0) + (kind === 'income' ? amount : -amount));
+    }
+  }
+  return [...totals];
+};
+
 // Income and expense totals per Category and currency. Transfers and
 // Adjustments move money without earning or spending it, so they are left out.
 export const summarizePeriod = (

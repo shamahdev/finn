@@ -30,6 +30,7 @@ import { categoryDisplayName, categoryMap } from '../../domain/category/category
 import { formatMoney } from '../../domain/money/amounts';
 import type { Currency } from '../../domain/money/amounts';
 import { addDays } from '../../domain/schedule/recurrence';
+import { netByCurrency } from '../../domain/transaction/period-summary';
 import { buildSpendingHeatmap } from '../../domain/transaction/spending-heatmap';
 import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { AccountBadge } from '../../presentation/components/account-badge';
@@ -247,6 +248,12 @@ function Transactions() {
         : '';
     return privacy.mask(`${prefix}${formatMoney(sign * transaction.amount, currency)}`);
   };
+
+  // What the day added or took, or nothing for a day with only Transfers.
+  const dayTotal = (transactions: ReadonlyArray<TransactionView>) =>
+    netByCurrency(transactions, vm.currencyOf)
+      .map(([currency, net]) => privacy.mask(`${net > 0 ? '+' : ''}${formatMoney(net, currency)}`))
+      .join(' · ');
 
   const filteredTransactions = createMemo(() => {
     const q = query().trim().toLowerCase();
@@ -541,9 +548,10 @@ function Transactions() {
               <For each={groupedByDate()}>
                 {(group) => (
                   <div class="flex flex-col gap-2">
-                    <h3 class="px-1 text-xs font-medium text-(--ui-muted-foreground)">
-                      {groupDateLabel(group.date, page().today)}
-                    </h3>
+                    <div class="flex items-baseline justify-between gap-3 px-1 text-xs text-(--ui-muted-foreground)">
+                      <h3 class="font-medium">{groupDateLabel(group.date, page().today)}</h3>
+                      <span class="money text-end">{dayTotal(group.items)}</span>
+                    </div>
                     <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
                       <For each={group.items}>
                         {(transaction) => {
@@ -554,7 +562,7 @@ function Transactions() {
                             transaction.kind === 'income' ||
                             (transaction.kind === 'adjustment' && transaction.amount > 0);
                           return (
-                            <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4">
+                            <li class="relative flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4">
                               <div class="relative shrink-0">
                                 <AccountBadge
                                   preset={account()?.preset}
@@ -589,11 +597,29 @@ function Transactions() {
 
                               <div class="flex min-w-0 flex-1 flex-col">
                                 <div class="flex items-center gap-2">
-                                  <span class="truncate text-sm font-semibold">
-                                    {describe(transaction)}
-                                  </span>
-                                  <Show when={isFee()}>
-                                    <StatusPill>Transfer fee</StatusPill>
+                                  <Show
+                                    when={!isFee()}
+                                    fallback={
+                                      <>
+                                        <span class="truncate text-sm font-semibold">
+                                          {describe(transaction)}
+                                        </span>
+                                        <StatusPill>Transfer fee</StatusPill>
+                                      </>
+                                    }
+                                  >
+                                    {/* The pseudo-element makes the whole row open the editor. */}
+                                    <button
+                                      type="button"
+                                      aria-label={`Edit ${describe(transaction)}`}
+                                      disabled={vm.pending()}
+                                      class="flex min-w-0 text-start after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-(--ui-ring-border)"
+                                      onClick={() => vm.openEdit(transaction)}
+                                    >
+                                      <span class="truncate text-sm font-semibold">
+                                        {describe(transaction)}
+                                      </span>
+                                    </button>
                                   </Show>
                                 </div>
                                 <span class="truncate text-xs text-(--ui-muted-foreground)">
@@ -636,7 +662,7 @@ function Transactions() {
                                   <MenuTrigger
                                     aria-label={`Actions for ${describe(transaction)}`}
                                     disabled={vm.pending()}
-                                    class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                                    class="relative -me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                                   >
                                     <MoreHorizontalIcon class="size-4" />
                                   </MenuTrigger>

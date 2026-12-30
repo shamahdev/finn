@@ -13,6 +13,7 @@ import { toast } from '@ui-sdk/solid/toast';
 import { Toggle } from '@ui-sdk/solid/toggle';
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 
+import type { BillItem } from '../../domain/bills/bills-calendar';
 import { categoryDisplayName, categoryMap } from '../../domain/category/category-tree';
 import { formatMoney, splitMoneyParts } from '../../domain/money/amounts';
 import { statementImporterFor } from '../../domain/statement/statement-importers';
@@ -405,6 +406,11 @@ function Home() {
   const pickedBills = createMemo(() =>
     calendar().bills.filter((bill) => bill.date === pickedDate()),
   );
+  const manageBill = (bill: BillItem) =>
+    void navigate({
+      to: '/bills',
+      search: { tab: bill.kind === 'installment' ? 'debts' : 'subscriptions' },
+    });
   // Browsing months is not worth a history entry on Home.
   const goToMonth = (month: string | undefined) =>
     void navigate({ search: month ? { month } : {}, replace: true, resetScroll: false });
@@ -731,6 +737,16 @@ function Home() {
             </Show>
           </SectionCard>
 
+          <Show when={home().upcomingBills.length > 0}>
+            <SectionCard title="Upcoming bills" to="/bills" id="home-upcoming">
+              <ul class="-my-3 flex flex-col divide-y divide-(--ui-border) [&>li]:px-0 [&>li]:hover:bg-transparent">
+                <For each={home().upcomingBills.slice(0, 4)}>
+                  {(bill) => <BillRow bill={bill} onManage={() => manageBill(bill)} />}
+                </For>
+              </ul>
+            </SectionCard>
+          </Show>
+
           <section aria-labelledby="home-calendar" class="flex min-w-0 flex-col gap-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 id="home-calendar" class="text-base font-semibold">
@@ -787,19 +803,7 @@ function Home() {
                     class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden"
                   >
                     <For each={pickedBills()}>
-                      {(bill) => (
-                        <BillRow
-                          bill={bill}
-                          onManage={() =>
-                            void navigate({
-                              to: '/bills',
-                              search: {
-                                tab: bill.kind === 'installment' ? 'debts' : 'subscriptions',
-                              },
-                            })
-                          }
-                        />
-                      )}
+                      {(bill) => <BillRow bill={bill} onManage={() => manageBill(bill)} />}
                     </For>
                   </ul>
                 </Show>

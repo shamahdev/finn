@@ -1,7 +1,7 @@
 import { Effect, Option } from 'effect';
 
 import type { AccountId } from '../../domain/account/account';
-import { buildBillsCalendar } from '../../domain/bills/bills-calendar';
+import { buildBillsCalendar, upcomingBills } from '../../domain/bills/bills-calendar';
 import { computeBudgetPeriodView } from '../../domain/budget/budget-summary';
 import type { ExchangeRateValue } from '../../domain/budget/budget-summary';
 import { remainingDebt } from '../../domain/debt/debt';
@@ -196,12 +196,8 @@ export const homeView = Effect.fn('homeView')(function* (
       .slice(0, 6)
       .map(enrichTransaction);
   }
-  const calendar = buildBillsCalendar({
-    monthKey,
-    today,
-    subscriptions: allSubscriptions,
-    debts: allDebts,
-  });
+  const billSources = { today, subscriptions: allSubscriptions, debts: allDebts };
+  const calendar = buildBillsCalendar({ ...billSources, monthKey });
 
   return {
     period,
@@ -227,5 +223,6 @@ export const homeView = Effect.fn('homeView')(function* (
     netWorth: currentNetWorth,
     netWorthHistory,
     calendar,
+    upcomingBills: upcomingBills(billSources),
   };
 });

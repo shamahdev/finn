@@ -5,7 +5,7 @@ import { Toggle } from '@ui-sdk/solid/toggle';
 import { Toolbar, ToolbarButton } from '@ui-sdk/solid/toolbar';
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal } from 'solid-js';
 
-import type { BillItem, CurrencyTotal } from '../../domain/bills/bills-calendar';
+import type { BillItem, BillStatus, CurrencyTotal } from '../../domain/bills/bills-calendar';
 import { formatMoney } from '../../domain/money/amounts';
 import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { getBillsPage } from '../../presentation/bills/bills.functions';
@@ -94,6 +94,12 @@ const tabHelp: Partial<Record<BillsTab, { label: string; text: string }>> = {
   },
 };
 
+const billGroups: ReadonlyArray<{ title: string; statuses: ReadonlyArray<BillStatus> }> = [
+  { title: 'Left to pay', statuses: ['overdue', 'upcoming'] },
+  { title: 'Paid', statuses: ['paid'] },
+  { title: 'Paused', statuses: ['paused'] },
+];
+
 function BillsPage() {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
@@ -156,6 +162,13 @@ function BillsPage() {
     }
     return list;
   });
+
+  const visibleGroups = createMemo(() =>
+    billGroups.flatMap(({ title, statuses }) => {
+      const bills = visibleBills().filter((bill) => statuses.includes(bill.status));
+      return bills.length > 0 ? [{ title, bills }] : [];
+    }),
+  );
 
   const listHeading = () => {
     if (overdueOnly()) {
@@ -433,11 +446,22 @@ function BillsPage() {
                   />
                 }
               >
-                <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
-                  <For each={visibleBills()}>
-                    {(bill) => <BillRow bill={bill} onManage={() => manageFromCalendar(bill)} />}
-                  </For>
-                </ul>
+                <For each={visibleGroups()}>
+                  {(group) => (
+                    <div class="flex flex-col gap-2">
+                      <h3 class="px-1 text-xs font-medium text-(--ui-muted-foreground)">
+                        {group.title}
+                      </h3>
+                      <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
+                        <For each={group.bills}>
+                          {(bill) => (
+                            <BillRow bill={bill} onManage={() => manageFromCalendar(bill)} />
+                          )}
+                        </For>
+                      </ul>
+                    </div>
+                  )}
+                </For>
               </Show>
             </section>
           </div>
