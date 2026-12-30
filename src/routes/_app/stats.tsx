@@ -9,6 +9,7 @@ import { CategoryBreakdown } from '../../presentation/components/category-breakd
 import { NetWorthChart } from '../../presentation/components/net-worth-chart';
 import { usePrivacy } from '../../presentation/components/privacy-context';
 import { SectionCard } from '../../presentation/components/section-card';
+import { SpendingPaceChart } from '../../presentation/components/spending-pace-chart';
 import { PageHeader } from '../../presentation/components/ui-primitives';
 import { getHome } from '../../presentation/home/home.functions';
 
@@ -119,7 +120,12 @@ function Stats() {
           </Link>
         </div>
 
-        <div class="finn-split-main min-w-0">
+        <div class="finn-split-main flex min-w-0 flex-col gap-4">
+          <SpendingPaceChart
+            spending={data().spendingByDay}
+            period={data().period}
+            currency={data().defaultCurrency}
+          />
           <NetWorthChart history={data().netWorthHistory} />
         </div>
 

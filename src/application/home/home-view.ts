@@ -13,6 +13,7 @@ import { periodOf, shiftPeriod } from '../../domain/period/period';
 import { addDays } from '../../domain/schedule/recurrence';
 import {
   computeSpendingComparison,
+  cumulativeSpending,
   summarizePeriod,
 } from '../../domain/transaction/period-summary';
 import type { UserId } from '../../domain/user/user';
@@ -86,6 +87,22 @@ export const homeView = Effect.fn('homeView')(function* (
     targetCurrency: settings.currency,
     rate: latestRateValue,
   });
+  const spendingRate = { currencyOf, targetCurrency: settings.currency, rate: latestRateValue };
+  const spendingByDay = {
+    // Stops today, so the days to come are not drawn as days without spending.
+    current: cumulativeSpending({
+      ...spendingRate,
+      transactions: inPeriod,
+      start: period.start,
+      end: today,
+    }),
+    previous: cumulativeSpending({
+      ...spendingRate,
+      transactions: inPreviousPeriod,
+      start: previousPeriod.start,
+      end: previousPeriod.end,
+    }),
+  };
   const expenses = inPeriod.flatMap((t) => {
     if (t.kind !== 'expense') {
       return [];
@@ -218,6 +235,7 @@ export const homeView = Effect.fn('homeView')(function* (
     recentTransactions,
     recentTransactionsByAccount,
     spendingComparison,
+    spendingByDay,
     exchangeRate: latestRateValue,
     totalBalance,
     netWorth: currentNetWorth,

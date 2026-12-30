@@ -96,6 +96,19 @@ const meterIndicatorClass = (status: BudgetStatus | null) => {
   }
 };
 
+const remainingClass = (status: BudgetStatus | null) => {
+  switch (status) {
+    case 'over_budget':
+      return 'text-(--finn-danger)';
+    case 'near_limit':
+      return 'text-(--finn-warning)';
+    case 'on_track':
+      return 'text-(--finn-positive)';
+    default:
+      return 'text-(--ui-muted-foreground)';
+  }
+};
+
 const paceMeta = (pace: BudgetPaceStatus | null) => {
   switch (pace) {
     case 'fast_pace':
@@ -121,24 +134,27 @@ function BudgetRow(props: {
       ? 'Unavailable'
       : `${privacy.money(props.item.spent, props.item.currency)} / ${privacy.money(props.item.limit, props.item.currency)}`;
 
-  const remaining = () => props.item.remaining ?? 0;
-
-  const status = () => statusMeta(props.item.status);
-  const pace = () => paceMeta(props.item.paceStatus);
+  // The amount already says when a Budget is over, so only one label is shown.
+  const notice = () =>
+    props.item.status === 'near_limit'
+      ? statusMeta(props.item.status)
+      : props.item.status === 'on_track'
+        ? paceMeta(props.item.paceStatus)
+        : null;
 
   return (
     <div class={props.indented ? 'flex flex-col gap-2 ps-4 sm:ps-6' : 'flex flex-col gap-2'}>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex min-w-0 items-center gap-1.5">
-          <Show when={props.indented}>
-            <CornerDownRightIcon class="size-3.5 shrink-0 text-(--ui-muted-foreground)" />
-          </Show>
-          <span
-            class={
-              props.indented ? 'truncate text-sm font-semibold' : 'truncate text-base font-semibold'
-            }
-          >
-            {props.item.name}
+      <div class="flex flex-wrap items-start justify-between gap-x-2">
+        <div class="flex min-h-8 max-w-full min-w-min flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span class="flex min-w-0 items-center gap-1.5">
+            <Show when={props.indented}>
+              <CornerDownRightIcon class="size-3.5 shrink-0 text-(--ui-muted-foreground)" />
+            </Show>
+            <span
+              class={`min-w-0 font-semibold wrap-break-word ${props.indented ? 'text-sm' : 'text-base'}`}
+            >
+              {props.item.name}
+            </span>
           </span>
           <Show when={props.item.categoryName !== props.item.name}>
             <span class="truncate text-xs text-(--ui-muted-foreground)">
@@ -148,27 +164,25 @@ function BudgetRow(props: {
           <Show when={props.item.hidden}>
             <StatusPill>Hidden</StatusPill>
           </Show>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <Show when={pace()}>
+          <Show when={notice()}>
             {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
           </Show>
-          <Show
-            when={props.item.status !== 'on_track'}
-            fallback={
-              <Show when={props.item.percent !== null}>
-                <span class="money text-xs text-(--ui-muted-foreground)">
-                  {props.item.percent}%
-                </span>
-              </Show>
-            }
+        </div>
+
+        <div class="ms-auto flex min-h-8 shrink-0 items-center gap-1.5 sm:gap-2">
+          <span
+            class={`text-end ${props.indented ? 'text-sm' : 'text-base'} ${remainingClass(props.item.status)}`}
           >
-            <StatusPill tone={status().tone}>
-              {status().label}
-              <Show when={props.item.percent !== null}> ({props.item.percent}%)</Show>
-            </StatusPill>
-          </Show>
+            <Show
+              when={props.item.remaining !== null}
+              fallback={<span class="text-xs">Exchange rate unavailable</span>}
+            >
+              <span class="money">
+                {privacy.money(Math.abs(props.item.remaining ?? 0), props.item.currency)}
+              </span>{' '}
+              <span class="text-xs">{(props.item.remaining ?? 0) < 0 ? 'over' : 'left'}</span>
+            </Show>
+          </span>
           <Show when={!props.readOnly}>
             <Menu>
               <MenuTrigger
@@ -203,26 +217,24 @@ function BudgetRow(props: {
         min={0}
         max={props.item.limit}
         format={() => spentText()}
-        class="max-sm:grid-cols-1"
       >
-        <MeterLabel class="text-xs text-(--ui-muted-foreground)">
-          <Show when={props.item.remaining !== null} fallback="Exchange rate unavailable">
-            <span class="money">{privacy.money(Math.abs(remaining()), props.item.currency)}</span>{' '}
-            {remaining() < 0 ? 'over' : 'left'}
-            <Show
-              when={
-                remaining() >= 0 && props.isCurrentPeriod && props.item.dailySafeToSpend !== null
-              }
-            >
-              {' · '}
-              <span class="money">
-                {privacy.money(props.item.dailySafeToSpend ?? 0, props.item.currency)}
-              </span>
-              /day
-            </Show>
+        <MeterLabel class="col-span-full flex flex-wrap justify-between gap-x-3 text-xs text-(--ui-muted-foreground)">
+          <span class="money">
+            {spentText()}
+            <Show when={props.item.percent !== null}> ({props.item.percent}%)</Show>
+          </span>
+          <Show
+            when={
+              (props.item.remaining ?? 0) > 0 &&
+              props.isCurrentPeriod &&
+              props.item.dailySafeToSpend !== null
+            }
+          >
+            <span class="money">
+              {privacy.money(props.item.dailySafeToSpend ?? 0, props.item.currency)}/day
+            </span>
           </Show>
         </MeterLabel>
-        <MeterValue class="money text-xs" />
         <MeterTrack class="relative">
           <MeterIndicator class={meterIndicatorClass(props.item.status)} />
           <Show when={props.isCurrentPeriod}>

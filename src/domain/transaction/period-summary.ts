@@ -2,6 +2,8 @@ import type { AccountId } from '../account/account';
 import type { CategoryId } from '../category/category';
 import { convertAmount } from '../money/amounts';
 import type { Currency } from '../money/money';
+import type { IsoDate } from '../period/period';
+import { addDays } from '../schedule/recurrence';
 import type { Transaction } from './transaction';
 
 export type CategoryTotal = {
@@ -80,6 +82,38 @@ export const computeSpendingComparison = (input: {
     deltaPercent,
     currency: input.targetCurrency,
   };
+};
+
+// Expenses added up day by day from `start` to `end`, both inclusive. Null when
+// one needs an Exchange rate and there is none.
+export const cumulativeSpending = (input: {
+  readonly transactions: ReadonlyArray<Transaction>;
+  readonly start: IsoDate;
+  readonly end: IsoDate;
+  readonly currencyOf: (accountId: AccountId) => Currency;
+  readonly targetCurrency: Currency;
+  readonly rate: { readonly idrPerUsd: number } | null;
+}): ReadonlyArray<number> | null => {
+  const byDate = new Map<IsoDate, Array<Transaction>>();
+  for (const transaction of input.transactions) {
+    byDate.set(transaction.date, [...(byDate.get(transaction.date) ?? []), transaction]);
+  }
+  const totals: Array<number> = [];
+  let total = 0;
+  for (let date = input.start; date <= input.end; date = addDays(date, 1)) {
+    const spent = sumExpensesInCurrency(
+      byDate.get(date) ?? [],
+      input.currencyOf,
+      input.targetCurrency,
+      input.rate,
+    );
+    if (spent === null) {
+      return null;
+    }
+    total += spent;
+    totals.push(total);
+  }
+  return totals;
 };
 
 // Income minus expenses per currency, without Transfers and Adjustments.
