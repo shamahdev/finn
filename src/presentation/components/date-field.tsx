@@ -130,7 +130,7 @@ export function DateField(props: {
   const [month, setMonth] = createSignal<string | null>(null);
 
   return (
-    <Field name={props.name} class={props.class}>
+    <Field class={props.class}>
       {props.help ? (
         <FieldLabelWithHelp label={props.label} help={props.help} />
       ) : (
@@ -138,6 +138,9 @@ export function DateField(props: {
       )}
       <div class="relative">
         <DatePicker
+          // On the Field, the name also lands on the visible input, which would
+          // submit its display text.
+          name={props.name}
           locale="en-GB"
           fixedWeeks
           required={props.required}
