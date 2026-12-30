@@ -2,7 +2,11 @@ import { Effect } from 'effect';
 import type { Layer } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { addAccount, listAccounts } from '../../application/account/manage-accounts';
+import {
+  addAccount,
+  listAccounts,
+  reorderAccounts,
+} from '../../application/account/manage-accounts';
 import {
   addCategory,
   listCategories,
@@ -372,5 +376,30 @@ describe('Drizzle repositories on D1', () => {
     expect((await run(listCategories(userId))).some((c) => c.hidden)).toBe(false);
     expect(await counts(otherId)).toEqual(filled);
     expect((await run(debtsView(otherId, '2027-01-20'))).debts).toHaveLength(1);
+  });
+
+  it('appends Accounts in order and persists drag reorders per User', async () => {
+    const userId = await signUp('sorter');
+    const [cash] = await run(listAccounts(userId));
+    const bca = await run(
+      addAccount(userId, { look: { preset: 'bca' }, currency: 'IDR', startingBalance: 0 }),
+    );
+    const jago = await run(
+      addAccount(userId, { look: { preset: 'jago' }, currency: 'IDR', startingBalance: 0 }),
+    );
+
+    expect((await run(listAccounts(userId))).map((a) => [a.id, a.sortOrder])).toEqual([
+      [cash.id, 0],
+      [bca.id, 1],
+      [jago.id, 2],
+    ]);
+
+    await run(reorderAccounts(userId, [jago.id, cash.id, bca.id]));
+
+    expect((await run(listAccounts(userId))).map((a) => [a.id, a.sortOrder])).toEqual([
+      [jago.id, 0],
+      [cash.id, 1],
+      [bca.id, 2],
+    ]);
   });
 });

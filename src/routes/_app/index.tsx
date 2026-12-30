@@ -1,33 +1,20 @@
 import { Link, createFileRoute } from '@tanstack/solid-router';
 import { Button } from '@ui-sdk/solid/button';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/solid/collapsible';
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuItemIcon,
-  MenuSeparator,
-  MenuTrigger,
-} from '@ui-sdk/solid/menu';
-import { toast } from '@ui-sdk/solid/toast';
 import { Toggle } from '@ui-sdk/solid/toggle';
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 
 import type { BillItem } from '../../domain/bills/bills-calendar';
 import { categoryDisplayName, categoryMap } from '../../domain/category/category-tree';
 import { formatMoney, splitMoneyParts } from '../../domain/money/amounts';
-import { statementImporterFor } from '../../domain/statement/statement-importers';
 import { AccountDetailSheet } from '../../presentation/accounts/account-detail-sheet';
 import { AccountDialogs } from '../../presentation/accounts/account-dialogs';
+import { AccountStack } from '../../presentation/accounts/account-stack';
 import { createAccountsViewModel } from '../../presentation/accounts/accounts.view-model';
 import { useActionSheets } from '../../presentation/actions/action-sheets-context';
 import { BillRow } from '../../presentation/bills/bill-row';
 import { BillsMonthGrid } from '../../presentation/bills/bills-month-grid';
 import { AccountBadge } from '../../presentation/components/account-badge';
-import {
-  AccountCardSurface,
-  accountBrandTheme,
-} from '../../presentation/components/account-card-theme';
 import {
   ActionSheet,
   ActionSheetDescription,
@@ -38,19 +25,13 @@ import { HelpTooltip } from '../../presentation/components/help-tooltip';
 import {
   ArrowDownLeftIcon,
   ArrowLeftRightIcon,
-  ArrowRightIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  CopyIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
   PlusIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
-  TrashIcon,
-  UploadIcon,
   EyeIcon,
   EyeOffIcon,
 } from '../../presentation/components/icons';
@@ -92,25 +73,6 @@ const compactDate = (date: string) =>
     timeZone: 'UTC',
   });
 
-const copyAccountNumber = (event: MouseEvent, value: string) => {
-  event.preventDefault();
-  event.stopPropagation();
-  void navigator.clipboard.writeText(value).then(
-    () => toast.success('Account number copied'),
-    () => toast.error('Could not copy account number'),
-  );
-};
-
-type HomeAccount = Awaited<ReturnType<typeof getHome>>['accounts'][number];
-
-const accountCardId = (id: string) => `account-card-${id}`;
-
-const accountPriorityScore = (account: HomeAccount) =>
-  account.isDefaultExpense ? 2 : account.isDefaultIncome ? 1 : 0;
-
-// Cards in a stack share one colour, so a shadow above each marks its edge.
-const stackedCardShadow = 'shadow-[0_-3px_10px_rgb(0_0_0/0.28)]';
-
 function Home() {
   const home = Route.useLoaderData();
   const search = Route.useSearch();
@@ -142,235 +104,6 @@ function Home() {
     const id = detailAccountId();
     return id ? (home().recentTransactionsByAccount[id] ?? []) : [];
   });
-
-  // Default expense sits in front by default; default income sits directly behind it.
-  const [frontAccountId, setFrontAccountId] = createSignal<string | null>(null);
-  const frontAccount = createMemo(() => {
-    const accounts = home().accounts;
-    const picked = frontAccountId();
-    if (picked) {
-      const match = accounts.find((account) => account.id === picked);
-      if (match) {
-        return match;
-      }
-    }
-    return (
-      accounts.find((account) => account.isDefaultExpense) ??
-      accounts.find((account) => account.isDefaultIncome) ??
-      accounts[0]
-    );
-  });
-
-  const stackedBackAccounts = createMemo(() => {
-    const front = frontAccount();
-    const rest = home().accounts.filter((account) => account.id !== front?.id);
-    // Keep default income (or default expense if not in front) closest to the front card.
-    return [...rest].sort((a, b) => accountPriorityScore(a) - accountPriorityScore(b));
-  });
-
-  const bringToFront = (accountId: string) => {
-    setFrontAccountId(accountId);
-    // The pressed strip is gone, so focus moves to the card that replaced it.
-    requestAnimationFrame(() => document.getElementById(accountCardId(accountId))?.focus());
-  };
-
-  const renderStackedStrip = (account: HomeAccount, onSelect: () => void) => {
-    const theme = () => accountBrandTheme(account.preset, account.color);
-    return (
-      <button
-        type="button"
-        aria-label={`Bring ${account.name} to the front`}
-        onClick={onSelect}
-        style={{ 'background-color': theme().background }}
-        class={`-mb-5 flex h-19 w-full items-start justify-between gap-3 rounded-2xl border-0 px-4 pt-2.5 text-start ring-1 ring-inset first:shadow-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current ${stackedCardShadow} ${
-          theme().ink === 'dark' ? 'text-[#191815] ring-black/10' : 'text-white ring-white/15'
-        }`}
-      >
-        <span class="flex min-w-0 items-center gap-2">
-          <AccountBadge
-            preset={account.preset}
-            icon={account.icon}
-            color={account.color}
-            size="md"
-            onCard
-          />
-          <span class="truncate text-sm font-semibold tracking-tight">
-            {account.label ? `${account.name} · ${account.label}` : account.name}
-          </span>
-          <ImportMark account={account} class="opacity-75" />
-        </span>
-        <span class="money flex h-9 shrink-0 items-center text-sm">
-          {privacy.money(account.balance, account.currency)}
-        </span>
-      </button>
-    );
-  };
-
-  const renderAccountCard = (account: HomeAccount, stacked: boolean) => {
-    const protectedCash = () => accountVm.isProtectedCash(account);
-    const theme = () => accountBrandTheme(account.preset, account.color);
-    const isDark = () => theme().ink === 'dark';
-    const pillClass = () => (isDark() ? 'bg-black/10 text-[#191815]' : 'bg-white/18 text-white');
-    const menuTriggerClass = () =>
-      isDark()
-        ? '-me-1.5 flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-[#191815]/75 hover:bg-black/10 hover:text-[#191815]'
-        : '-me-1.5 flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-white/80 hover:bg-white/15 hover:text-white';
-    const mutedTextClass = () => (isDark() ? 'text-[#191815]/75' : 'text-white/80');
-    return (
-      <article class="relative min-w-0">
-        <AccountCardSurface
-          preset={account.preset}
-          color={account.color}
-          class={`p-4 transition-shadow motion-reduce:transition-none ${stacked ? stackedCardShadow : 'hover:shadow-md'}`}
-        >
-          <button
-            type="button"
-            id={accountCardId(account.id)}
-            aria-label={`View ${account.name} details`}
-            onClick={() => setDetailAccountId(account.id)}
-            class="absolute -inset-4 z-0 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
-          />
-          <div class="pointer-events-none relative z-10 flex items-start justify-between gap-2">
-            <div class="flex min-w-0 items-center gap-2.5">
-              <AccountBadge
-                preset={account.preset}
-                icon={account.icon}
-                color={account.color}
-                size="lg"
-                onCard
-              />
-              <div class="flex min-w-0 flex-col">
-                <span class="flex min-w-0 items-center gap-1 text-sm font-semibold tracking-tight">
-                  <span class="truncate">{account.name}</span>
-                  <ImportMark account={account} class={mutedTextClass()} />
-                </span>
-                <span class={`truncate text-[11px] ${mutedTextClass()}`}>
-                  {account.label ?? theme().tagline}
-                </span>
-              </div>
-            </div>
-            <div class="pointer-events-auto flex shrink-0 items-center gap-1">
-              <span class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pillClass()}`}>
-                {account.currency}
-              </span>
-              <Menu>
-                <MenuTrigger
-                  aria-label={`Actions for ${account.name}`}
-                  disabled={accountVm.pending()}
-                  class={menuTriggerClass()}
-                >
-                  <MoreHorizontalIcon class="size-4" />
-                </MenuTrigger>
-                <MenuContent align="end">
-                  <MenuItem onSelect={() => setDetailAccountId(account.id)}>
-                    <MenuItemIcon>
-                      <ArrowRightIcon />
-                    </MenuItemIcon>
-                    Card details
-                  </MenuItem>
-                  <MenuSeparator />
-                  <MenuItem
-                    onSelect={() =>
-                      actions.openTransaction({ kind: 'expense', accountId: account.id })
-                    }
-                  >
-                    <MenuItemIcon>
-                      <PlusIcon />
-                    </MenuItemIcon>
-                    Record transaction
-                  </MenuItem>
-                  <MenuItem onSelect={() => accountVm.openAdjust(account)}>
-                    <MenuItemIcon>
-                      <SlidersHorizontalIcon />
-                    </MenuItemIcon>
-                    Adjust balance
-                  </MenuItem>
-                  <Show when={statementImporterFor(account)}>
-                    <MenuItem onSelect={() => importVm.open(account)}>
-                      <MenuItemIcon>
-                        <UploadIcon />
-                      </MenuItemIcon>
-                      Import history
-                    </MenuItem>
-                  </Show>
-                  <MenuItem onSelect={() => accountVm.openEdit(account)}>
-                    <MenuItemIcon>
-                      <PencilIcon />
-                    </MenuItemIcon>
-                    Edit account
-                  </MenuItem>
-                  <MenuSeparator />
-                  <MenuItem onSelect={() => void accountVm.toggleDefault(account, 'expense')}>
-                    <MenuItemIcon>
-                      <ArrowUpRightIcon />
-                    </MenuItemIcon>
-                    {account.isDefaultExpense ? 'Remove default expense' : 'Set as default expense'}
-                  </MenuItem>
-                  <MenuItem onSelect={() => void accountVm.toggleDefault(account, 'income')}>
-                    <MenuItemIcon>
-                      <ArrowDownLeftIcon />
-                    </MenuItemIcon>
-                    {account.isDefaultIncome ? 'Remove default income' : 'Set as default income'}
-                  </MenuItem>
-                  <Show when={!protectedCash()}>
-                    <MenuSeparator />
-                    <MenuItem
-                      class="text-(--finn-danger)"
-                      onSelect={() => accountVm.openRemove(account)}
-                    >
-                      <MenuItemIcon>
-                        <TrashIcon />
-                      </MenuItemIcon>
-                      Archive or delete
-                    </MenuItem>
-                  </Show>
-                </MenuContent>
-              </Menu>
-            </div>
-          </div>
-          <div class="pointer-events-none relative z-10 flex flex-col gap-1.5">
-            <span class="money truncate text-xl tracking-tight sm:text-2xl">
-              {privacy.money(account.balance, account.currency)}
-            </span>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <Show when={account.accountNumber}>
-                {(num) => (
-                  <button
-                    type="button"
-                    onClick={(event) => copyAccountNumber(event, num())}
-                    aria-label={`Copy ${account.name} account number`}
-                    title="Copy account number"
-                    class={`pointer-events-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] tracking-wider tabular-nums transition-colors ${pillClass()}`}
-                  >
-                    <span>{privacy.accountNumber(num())}</span>
-                    <CopyIcon class="size-3 opacity-80" />
-                  </button>
-                )}
-              </Show>
-              <Show when={account.isDefaultExpense || account.isDefaultIncome}>
-                <div class="flex flex-wrap items-center gap-1">
-                  <Show when={account.isDefaultExpense}>
-                    <span
-                      class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
-                    >
-                      Default expense
-                    </span>
-                  </Show>
-                  <Show when={account.isDefaultIncome}>
-                    <span
-                      class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${pillClass()}`}
-                    >
-                      Default income
-                    </span>
-                  </Show>
-                </div>
-              </Show>
-            </div>
-          </div>
-        </AccountCardSurface>
-      </article>
-    );
-  };
 
   const openHeroAdjust = () => {
     const activeAccounts = home().accounts;
@@ -578,14 +311,21 @@ function Home() {
                 Add account
               </Button>
             </div>
-            <div class="flex min-w-0 flex-col">
-              <For each={stackedBackAccounts()}>
-                {(account) => renderStackedStrip(account, () => bringToFront(account.id))}
-              </For>
-              <Show when={frontAccount()} keyed>
-                {(account) => renderAccountCard(account, home().accounts.length > 1)}
-              </Show>
-            </div>
+            <AccountStack
+              accounts={home().accounts}
+              isProtectedCash={accountVm.isProtectedCash}
+              pending={accountVm.pending()}
+              onSelectDetail={setDetailAccountId}
+              onRecordTransaction={(account) =>
+                actions.openTransaction({ kind: 'expense', accountId: account.id })
+              }
+              onAdjustBalance={accountVm.openAdjust}
+              onImportStatement={importVm.open}
+              onEditAccount={accountVm.openEdit}
+              onToggleDefault={(account, kind) => void accountVm.toggleDefault(account, kind)}
+              onRemoveAccount={accountVm.openRemove}
+              onReorder={accountVm.reorder}
+            />
 
             <Show when={home().archivedAccounts.length > 0}>
               <Collapsible>

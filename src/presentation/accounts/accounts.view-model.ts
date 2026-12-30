@@ -23,6 +23,7 @@ import { readMinorUnits } from '../components/money-input';
 import {
   createAccount,
   deleteAccount,
+  saveAccountOrder,
   unarchiveAccount,
   updateAccount,
 } from './accounts.functions';
@@ -282,6 +283,9 @@ export function createAccountsViewModel(
   const restore = (account: AccountView) =>
     action.run(() => unarchiveAccount({ data: { id: account.id } }), refresh('Account restored'));
 
+  const reorder = (orderedIds: ReadonlyArray<AccountView['id']>) =>
+    saveAccountOrder({ data: { orderedIds: [...orderedIds] } });
+
   return {
     pending: action.pending,
     error: action.error,
@@ -321,6 +325,7 @@ export function createAccountsViewModel(
     closeRemove,
     remove,
     restore,
+    reorder,
     adjusting,
     openAdjust,
     closeAdjust,

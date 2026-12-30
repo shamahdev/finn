@@ -12,6 +12,7 @@ import {
   editAccount,
   listAccounts,
   removeAccount,
+  reorderAccounts,
   restoreAccount,
 } from './manage-accounts';
 
@@ -400,6 +401,40 @@ describe('Accounts', () => {
         accountNumber: null,
         label: null,
       });
+    }).pipe(Effect.provide(repositories.layer));
+  });
+
+  it.effect('appends new Accounts at the end and reorders only owned Accounts', () => {
+    const repositories = makeInMemoryRepositories();
+    return Effect.gen(function* () {
+      const cash = (yield* listAccounts(userId))[0];
+      const bca = yield* addAccount(userId, {
+        look: { preset: 'bca' },
+        currency: 'IDR',
+        startingBalance: 0,
+      });
+      const gopay = yield* addAccount(userId, {
+        look: { preset: 'gopay' },
+        currency: 'IDR',
+        startingBalance: 0,
+      });
+      const other = yield* addAccount(otherUserId, {
+        look: { preset: 'dana' },
+        currency: 'IDR',
+        startingBalance: 0,
+      });
+
+      expect((yield* listAccounts(userId)).map((a) => a.id)).toEqual([cash.id, bca.id, gopay.id]);
+
+      // Unknown or foreign IDs and duplicates are ignored; omitted owned IDs keep their relative order at the end.
+      yield* reorderAccounts(userId, [gopay.id, other.id, gopay.id]);
+
+      expect((yield* listAccounts(userId)).map((a) => [a.id, a.sortOrder])).toEqual([
+        [gopay.id, 0],
+        [cash.id, 1],
+        [bca.id, 2],
+      ]);
+      expect((yield* listAccounts(otherUserId)).find((a) => a.id === other.id)?.sortOrder).toBe(0);
     }).pipe(Effect.provide(repositories.layer));
   });
 });

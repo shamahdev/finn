@@ -221,6 +221,7 @@ const toAccount = (row: typeof account.$inferSelect): Account => ({
   isDefaultIncome: row.isDefaultIncome,
   accountNumber: row.accountNumber ?? null,
   label: row.label ?? null,
+  sortOrder: row.sortOrder,
 });
 
 export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
@@ -228,9 +229,15 @@ export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
     const db = yield* Database;
     return {
       add: (added) =>
-        Effect.promise(() => db.insert(account).values(added).returning()).pipe(
-          Effect.map(([row]) => toAccount(row)),
-        ),
+        Effect.promise(() =>
+          db
+            .insert(account)
+            .values({
+              ...added,
+              sortOrder: sql<number>`(select coalesce(max(${account.sortOrder}), -1) + 1 from ${account} where ${account.userId} = ${added.userId})`,
+            })
+            .returning(),
+        ).pipe(Effect.map(([row]) => toAccount(row))),
       addIfAbsent: (added) =>
         Effect.promise(() => db.insert(account).values(added).onConflictDoNothing()).pipe(
           Effect.asVoid,
@@ -241,7 +248,7 @@ export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
             .select()
             .from(account)
             .where(eq(account.userId, userId))
-            .orderBy(asc(account.createdAt)),
+            .orderBy(asc(account.sortOrder), asc(account.createdAt)),
         ).pipe(Effect.map((rows) => rows.map(toAccount))),
       find: (userId, id) =>
         Effect.promise(() =>
@@ -268,6 +275,17 @@ export const DrizzleAccountRepository = Layer.effect(AccountRepository)(
             })
             .where(eq(account.id, updated.id)),
         ).pipe(Effect.asVoid),
+      reorder: (userId, orderedIds) => {
+        const [first, ...rest] = orderedIds.map((id, sortOrder) =>
+          db
+            .update(account)
+            .set({ sortOrder })
+            .where(and(eq(account.userId, userId), eq(account.id, id))),
+        );
+        return first === undefined
+          ? Effect.void
+          : Effect.promise(() => db.batch([first, ...rest])).pipe(Effect.asVoid);
+      },
       clearDefaults: (userId, defaults) => {
         if (defaults.expense && defaults.income) {
           return Effect.promise(() =>

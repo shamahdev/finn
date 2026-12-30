@@ -562,3 +562,116 @@ button,
     min-width: 2.75rem;
   }
 }
+
+/* Account card stack: tactile hover peek, press feedback, and 1:1 drag reorder. */
+.account-stack-item {
+  position: relative;
+  min-width: 0;
+  touch-action: pan-y;
+}
+
+.account-stack-strip {
+  transition:
+    transform 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+  will-change: transform;
+}
+
+.account-stack-front {
+  transition:
+    transform 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+  will-change: transform;
+}
+
+.account-stack-handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-stack:not([data-stack-dragging='true']) .account-stack-strip:hover {
+    transform: translateY(-6px);
+  }
+
+  .account-stack:not([data-stack-dragging='true']) .account-stack-front:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 -2px 12px rgb(0 0 0 / 0.22),
+      0 10px 24px -8px rgb(25 24 21 / 0.22);
+  }
+
+  .account-stack:not([data-stack-dragging='true']) .account-stack-front-single:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -8px rgb(25 24 21 / 0.16);
+  }
+
+  .account-stack:not([data-stack-dragging='true']) .account-stack-item:hover .account-stack-handle {
+    opacity: 0.85;
+  }
+}
+
+.account-stack:not([data-stack-dragging='true']) .account-stack-strip:active {
+  transform: translateY(-2px) scale(0.985);
+  transition-duration: 120ms;
+}
+
+.account-stack:not([data-stack-dragging='true']) .account-stack-front:active {
+  transform: scale(0.988);
+  transition-duration: 120ms;
+}
+
+.account-stack[data-stack-dragging='true'] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.account-stack[data-stack-dragging='true'] .account-stack-item:not([data-dragging='true']) {
+  transition: transform 180ms var(--ease-out);
+}
+
+.account-stack-item[data-drag-armed='true'] :is(.account-stack-strip, .account-stack-front) {
+  box-shadow: var(--finn-shadow-float);
+  transform: scale(1.02);
+  transition:
+    transform 140ms var(--ease-out),
+    box-shadow 140ms var(--ease-out);
+}
+
+.account-stack-item[data-dragging='true'] {
+  z-index: 30;
+  transition: none;
+}
+
+.account-stack-item[data-dragging='true'] :is(.account-stack-strip, .account-stack-front) {
+  box-shadow: var(--finn-shadow-float);
+  transition: box-shadow 140ms var(--ease-out);
+}
+
+.account-stack-item[data-dragging='true'] .account-stack-handle {
+  cursor: grabbing;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-stack-strip,
+  .account-stack-front {
+    transition: box-shadow 180ms var(--ease-out);
+  }
+
+  .account-stack:not([data-stack-dragging='true']) .account-stack-strip:hover,
+  .account-stack:not([data-stack-dragging='true']) .account-stack-front:hover,
+  .account-stack:not([data-stack-dragging='true']) .account-stack-front-single:hover,
+  .account-stack:not([data-stack-dragging='true']) .account-stack-strip:active,
+  .account-stack:not([data-stack-dragging='true']) .account-stack-front:active {
+    transform: none;
+  }
+
+  .account-stack[data-stack-dragging='true'] .account-stack-item:not([data-dragging='true']) {
+    transition: none;
+  }
+
+  .account-stack-item[data-drag-armed='true'] :is(.account-stack-strip, .account-stack-front) {
+    transform: none;
+  }
+}

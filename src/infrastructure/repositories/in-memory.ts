@@ -168,7 +168,15 @@ export const makeInMemoryRepositories = () => {
     Layer.succeed(AccountRepository, {
       add: (added: NewAccount) =>
         Effect.sync(() => {
-          const account = { ...added, id: AccountId.make(`account-${nextId++}`), archived: false };
+          const maxOrder = accounts
+            .filter((a) => a.userId === added.userId)
+            .reduce((max, a) => Math.max(max, a.sortOrder), -1);
+          const account = {
+            ...added,
+            id: AccountId.make(`account-${nextId++}`),
+            archived: false,
+            sortOrder: maxOrder + 1,
+          };
           accounts.push(account);
           return account;
         }),
@@ -181,13 +189,26 @@ export const makeInMemoryRepositories = () => {
       listFor: (userId) =>
         Effect.sync(() => {
           reads.accounts += 1;
-          return accounts.filter((a) => a.userId === userId);
+          return accounts
+            .filter((a) => a.userId === userId)
+            .sort((a, b) => a.sortOrder - b.sortOrder);
         }),
       find: (userId, id) =>
         Effect.sync(() =>
           Option.fromNullishOr(accounts.find((a) => a.userId === userId && a.id === id)),
         ),
       update: (updated) => Effect.sync(() => replace(accounts, updated)),
+      reorder: (userId, orderedIds) =>
+        Effect.sync(() => {
+          const orderById = new Map(orderedIds.map((id, index) => [id, index]));
+          for (let i = 0; i < accounts.length; i++) {
+            const current = accounts[i];
+            const nextOrder = orderById.get(current.id);
+            if (current.userId === userId && nextOrder !== undefined) {
+              accounts[i] = { ...current, sortOrder: nextOrder };
+            }
+          }
+        }),
       clearDefaults: (userId, defaults) =>
         Effect.sync(() => {
           for (let i = 0; i < accounts.length; i++) {

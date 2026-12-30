@@ -6,6 +6,7 @@ import {
   editAccount,
   listAccounts,
   removeAccount,
+  reorderAccounts,
   restoreAccount,
 } from '../../application/account/manage-accounts';
 import { getUserSettings } from '../../application/user-settings/manage-user-settings';
@@ -46,6 +47,7 @@ const EditInput = Schema.Struct({
 });
 const IdInput = Schema.Struct({ id: AccountId });
 const RemoveInput = Schema.Struct({ id: AccountId, deleteTransactions: Schema.Boolean });
+const ReorderInput = Schema.Struct({ orderedIds: Schema.Array(AccountId) });
 
 export const getAccountsPage = createServerFn({ method: 'GET' }).handler(async () => {
   const userId = await requireUserId('read');
@@ -81,4 +83,11 @@ export const deleteAccount = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     return runUseCase(removeAccount(userId, data.id, data.deleteTransactions));
+  });
+
+export const saveAccountOrder = createServerFn({ method: 'POST' })
+  .validator((input: typeof ReorderInput.Encoded) => Schema.decodeUnknownSync(ReorderInput)(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return runUseCase(reorderAccounts(userId, data.orderedIds));
   });

@@ -161,6 +161,29 @@ export const restoreAccount = Effect.fn('restoreAccount')(function* (
   yield* accounts.update({ ...account, archived: false });
 });
 
+export const reorderAccounts = Effect.fn('reorderAccounts')(function* (
+  userId: UserId,
+  orderedIds: ReadonlyArray<AccountId>,
+) {
+  const accounts = yield* AccountRepository;
+  const all = yield* accounts.listFor(userId);
+  const ownedIds = new Set(all.map((account) => account.id));
+  const seen = new Set<AccountId>();
+  const nextOrder: Array<AccountId> = [];
+  for (const id of orderedIds) {
+    if (ownedIds.has(id) && !seen.has(id)) {
+      seen.add(id);
+      nextOrder.push(id);
+    }
+  }
+  for (const account of all) {
+    if (!seen.has(account.id)) {
+      nextOrder.push(account.id);
+    }
+  }
+  yield* accounts.reorder(userId, nextOrder);
+});
+
 // Without its Transactions deleted, a removed Account becomes an Archived account.
 // With them deleted, each Transfer with another Account stays on that Account
 // as an Expense or Income, so no other Balance changes.

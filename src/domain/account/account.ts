@@ -43,10 +43,11 @@ export const Account = Schema.Struct({
   isDefaultIncome: Schema.Boolean,
   accountNumber: Schema.NullOr(Schema.String),
   label: Schema.NullOr(Schema.String),
+  sortOrder: Schema.Number,
 });
 export type Account = typeof Account.Type;
 
-export type NewAccount = Omit<Account, 'id' | 'archived'>;
+export type NewAccount = Omit<Account, 'id' | 'archived' | 'sortOrder'>;
 
 export type AccountWithBalance = Account & { readonly balance: number };
 
@@ -64,6 +65,7 @@ export const defaultCashAccountFor = (userId: UserId, currency: Currency = 'IDR'
   isDefaultIncome: false,
   accountNumber: null,
   label: null,
+  sortOrder: 0,
 });
 
 export const defaultAccountForKind = <

@@ -173,7 +173,7 @@ export function clearSwipeStyles(element: HTMLElement): void {
   element.style.willChange = '';
 }
 
-const isElementNode = (target: EventTarget | null): target is Element =>
+export const isElementNode = (target: EventTarget | null): target is Element =>
   typeof target === 'object' && target !== null && 'nodeType' in target && target.nodeType === 1;
 
 function hasHorizontalScrollAncestor(target: Element, boundary: HTMLElement): boolean {

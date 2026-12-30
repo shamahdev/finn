@@ -233,6 +233,7 @@ export const account = sqliteTable(
     isDefaultIncome: integer({ mode: 'boolean' }).notNull().default(false),
     accountNumber: text(),
     label: text(),
+    sortOrder: integer().notNull().default(0),
     ...timestamps,
   },
   (table) => [index('account_user_id_idx').on(table.userId)],
