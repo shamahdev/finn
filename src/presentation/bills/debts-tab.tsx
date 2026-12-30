@@ -120,242 +120,256 @@ export function DebtsTab(props: {
           />
         }
       >
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 sm:px-4 sm:py-3.5">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">Remaining debt</span>
-            <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
-              {privacy.mask(summary().remainingText)}
-            </span>
+        <div class="finn-split">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+            <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 lg:col-span-2 sm:px-4 sm:py-3.5">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">Remaining debt</span>
+              <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
+                {privacy.mask(summary().remainingText)}
+              </span>
+            </div>
+            <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">Active debts</span>
+              <span class="money text-base sm:text-lg">{summary().activeCount}</span>
+            </div>
+            <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">
+                Overdue installments
+              </span>
+              <span
+                class={`money text-base sm:text-lg ${summary().overdueCount > 0 ? 'text-(--finn-danger)' : ''}`}
+              >
+                {summary().overdueCount}
+              </span>
+            </div>
           </div>
-          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">Active debts</span>
-            <span class="money text-base sm:text-lg">{summary().activeCount}</span>
-          </div>
-          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">
-              Overdue installments
-            </span>
-            <span
-              class={`money text-base sm:text-lg ${summary().overdueCount > 0 ? 'text-(--finn-danger)' : ''}`}
-            >
-              {summary().overdueCount}
-            </span>
-          </div>
-        </div>
 
-        <section class="flex flex-col gap-3" aria-labelledby="debts-heading">
-          <h2 id="debts-heading" class="text-base font-semibold">
-            All debts
-          </h2>
-          <div class="grid items-start gap-3 md:grid-cols-2">
-            <For each={view().debts} keyed={(debt) => debt.id}>
-              {(debt) => (
-                <article class="finn-card flex min-w-0 flex-col gap-4 p-4 sm:p-5">
-                  <div class="flex items-center gap-3">
-                    <LenderBadge lender={debt().lender} />
-                    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <h3 class="truncate text-sm font-semibold">
-                          {debt().label ?? debt().name}
-                        </h3>
-                        <Show when={debt().overdue > 0}>
-                          <StatusPill tone="danger">{debt().overdue} overdue</StatusPill>
-                        </Show>
-                        <Show when={debt().remaining === 0}>
-                          <StatusPill tone="positive">Paid off</StatusPill>
-                        </Show>
-                      </div>
-                      <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
-                        {debt().label === null ? '' : `${debt().name} · `}
-                        <span class="money">
-                          {privacy.money(debt().remaining, debt().currency)}
-                        </span>{' '}
-                        left of{' '}
-                        <span class="money">{privacy.money(debt().total, debt().currency)}</span>
-                      </span>
-                      <Show when={nextPart(debt())}>
-                        {(next) => (
-                          <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
-                            Due {shortDate(next().dueDate)}
-                            <Show when={next().minimum !== null}>
-                              , minimum{' '}
-                              <span class="money">
-                                {privacy.money(next().minimum ?? 0, debt().currency)}
-                              </span>
-                            </Show>
-                          </span>
-                        )}
-                      </Show>
-                    </div>
-                    <Menu>
-                      <MenuTrigger
-                        aria-label={`Actions for ${debtTitle(debt())}`}
-                        disabled={props.vm.pending()}
-                        class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                      >
-                        <MoreHorizontalIcon class="size-4" />
-                      </MenuTrigger>
-                      <MenuContent align="end">
-                        <MenuItem onSelect={() => props.vm.openEdit(debt())}>
-                          <MenuItemIcon>
-                            <PencilIcon />
-                          </MenuItemIcon>
-                          Edit
-                        </MenuItem>
-                        <MenuItem
-                          class="text-(--finn-danger)"
-                          onSelect={() => props.vm.openDelete(debt())}
-                        >
-                          <MenuItemIcon>
-                            <TrashIcon />
-                          </MenuItemIcon>
-                          Delete
-                        </MenuItem>
-                      </MenuContent>
-                    </Menu>
-                  </div>
-
-                  <Progress value={debt().total - debt().remaining} min={0} max={debt().total || 1}>
-                    <ProgressLabel class="sr-only">
-                      Amount paid on {debtTitle(debt())}
-                    </ProgressLabel>
-                    <ProgressTrack>
-                      <ProgressIndicator />
-                    </ProgressTrack>
-                  </Progress>
-
-                  <Collapsible>
-                    <CollapsibleTrigger class="group flex w-full items-center justify-between gap-2 text-sm font-medium text-(--ui-muted-foreground) hover:text-(--ui-foreground)">
-                      Installments ({paidCount(debt())} of {debt().installments.length} paid)
-                      <ChevronDownIcon class="size-4 shrink-0 transition-transform duration-150 ease-(--ease-out) group-data-open:rotate-180 motion-reduce:transition-none" />
-                    </CollapsibleTrigger>
-                    <CollapsiblePanel>
-                      <ul class="flex flex-col divide-y divide-(--ui-border) text-xs text-(--ui-foreground) sm:text-sm">
-                        <For each={debt().installments} keyed={(installment) => installment.id}>
-                          {(installment) => (
-                            <li class="flex min-h-12 items-center gap-2 py-2 sm:gap-3">
-                              <span class="w-6 shrink-0 text-xs font-medium text-(--ui-muted-foreground) tabular-nums sm:w-7">
-                                #{installment().number}
-                              </span>
-                              <span class="min-w-0 flex-1 truncate">
-                                {shortDate(installment().dueDate)}
-                              </span>
-                              <span class="money shrink-0">
-                                {privacy.money(installment().amount, debt().currency)}
-                              </span>
-                              <Show
-                                when={installment().paidBy === null}
-                                fallback={
-                                  <StatusPill tone="positive" class="w-16 justify-center">
-                                    Paid
-                                  </StatusPill>
-                                }
-                              >
-                                <Button
-                                  aria-label={`Pay ${debtTitle(debt())} installment ${installment().number}`}
-                                  class="h-8 w-16 shrink-0 rounded-full px-0 text-xs"
-                                  disabled={props.vm.pending()}
-                                  onClick={() => props.vm.openPay(debt(), installment())}
-                                >
-                                  Pay
-                                </Button>
-                              </Show>
-                            </li>
-                          )}
-                        </For>
-                      </ul>
-                    </CollapsiblePanel>
-                  </Collapsible>
-                </article>
-              )}
-            </For>
-          </div>
-        </section>
-
-        <Show when={view().groups.length > 0}>
-          <section class="flex flex-col gap-3" aria-labelledby="installment-groups-heading">
-            <h2 id="installment-groups-heading" class="text-base font-semibold">
-              {view().groupedBy === 'payday' ? 'Installments by Payday' : 'Installments by Period'}
+          <section
+            class={`flex min-w-0 flex-col gap-3 ${view().groups.length > 0 ? '' : 'finn-split-main'}`}
+            aria-labelledby="debts-heading"
+          >
+            <h2 id="debts-heading" class="text-base font-semibold">
+              All debts
             </h2>
-            <div class="grid items-start gap-3 md:grid-cols-2">
-              <For each={view().groups}>
-                {(group) => (
-                  <div class="finn-card flex min-w-0 flex-col gap-2.5 p-4 sm:p-5">
-                    <div class="flex items-baseline justify-between gap-2">
-                      <h3 class="text-sm font-semibold">{group.label}</h3>
-                      <div class="flex flex-col items-end">
-                        <span class="money text-sm">{privacy.mask(totalText(group.items))}</span>
-                        <Show when={group.items.some((item) => item.minimum < item.amount)}>
-                          <span class="text-xs text-(--ui-muted-foreground)">
-                            at least{' '}
-                            <span class="money">
-                              {privacy.mask(
-                                totalText(
-                                  group.items.map((item) => ({
-                                    amount: item.minimum,
-                                    currency: item.currency,
-                                  })),
-                                ),
-                              )}
-                            </span>
-                          </span>
-                        </Show>
-                      </div>
-                    </div>
-                    <ul class="flex flex-col gap-2 text-sm">
-                      <For each={group.items}>
-                        {(item) => (
-                          <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                            <span class="flex min-w-0 flex-wrap items-center gap-x-2">
-                              <span class="truncate">{item.debtName}</span>
-                              <span class="text-xs text-(--ui-muted-foreground)">
-                                {shortDate(item.dueDate)}
-                              </span>
-                              <Show when={item.overdue}>
-                                <StatusPill tone="danger">Overdue</StatusPill>
+            <div class="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-1">
+              <For each={view().debts} keyed={(debt) => debt.id}>
+                {(debt) => (
+                  <article class="finn-card flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+                    <div class="flex items-center gap-3">
+                      <LenderBadge lender={debt().lender} />
+                      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h3 class="truncate text-sm font-semibold">
+                            {debt().label ?? debt().name}
+                          </h3>
+                          <Show when={debt().overdue > 0}>
+                            <StatusPill tone="danger">{debt().overdue} overdue</StatusPill>
+                          </Show>
+                          <Show when={debt().remaining === 0}>
+                            <StatusPill tone="positive">Paid off</StatusPill>
+                          </Show>
+                        </div>
+                        <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
+                          {debt().label === null ? '' : `${debt().name} · `}
+                          <span class="money">
+                            {privacy.money(debt().remaining, debt().currency)}
+                          </span>{' '}
+                          left of{' '}
+                          <span class="money">{privacy.money(debt().total, debt().currency)}</span>
+                        </span>
+                        <Show when={nextPart(debt())}>
+                          {(next) => (
+                            <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
+                              Due {shortDate(next().dueDate)}
+                              <Show when={next().minimum !== null}>
+                                , minimum{' '}
+                                <span class="money">
+                                  {privacy.money(next().minimum ?? 0, debt().currency)}
+                                </span>
                               </Show>
                             </span>
-                            <span class="flex shrink-0 items-center gap-3">
-                              <span class="flex flex-col items-end">
-                                <span class="money">
-                                  {privacy.money(item.amount, item.currency)}
+                          )}
+                        </Show>
+                      </div>
+                      <Menu>
+                        <MenuTrigger
+                          aria-label={`Actions for ${debtTitle(debt())}`}
+                          disabled={props.vm.pending()}
+                          class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
+                        >
+                          <MoreHorizontalIcon class="size-4" />
+                        </MenuTrigger>
+                        <MenuContent align="end">
+                          <MenuItem onSelect={() => props.vm.openEdit(debt())}>
+                            <MenuItemIcon>
+                              <PencilIcon />
+                            </MenuItemIcon>
+                            Edit
+                          </MenuItem>
+                          <MenuItem
+                            class="text-(--finn-danger)"
+                            onSelect={() => props.vm.openDelete(debt())}
+                          >
+                            <MenuItemIcon>
+                              <TrashIcon />
+                            </MenuItemIcon>
+                            Delete
+                          </MenuItem>
+                        </MenuContent>
+                      </Menu>
+                    </div>
+
+                    <Progress
+                      value={debt().total - debt().remaining}
+                      min={0}
+                      max={debt().total || 1}
+                    >
+                      <ProgressLabel class="sr-only">
+                        Amount paid on {debtTitle(debt())}
+                      </ProgressLabel>
+                      <ProgressTrack>
+                        <ProgressIndicator />
+                      </ProgressTrack>
+                    </Progress>
+
+                    <Collapsible>
+                      <CollapsibleTrigger class="group flex w-full items-center justify-between gap-2 text-sm font-medium text-(--ui-muted-foreground) hover:text-(--ui-foreground)">
+                        Installments ({paidCount(debt())} of {debt().installments.length} paid)
+                        <ChevronDownIcon class="size-4 shrink-0 transition-transform duration-150 ease-(--ease-out) group-data-open:rotate-180 motion-reduce:transition-none" />
+                      </CollapsibleTrigger>
+                      <CollapsiblePanel>
+                        <ul class="flex flex-col divide-y divide-(--ui-border) text-xs text-(--ui-foreground) sm:text-sm">
+                          <For each={debt().installments} keyed={(installment) => installment.id}>
+                            {(installment) => (
+                              <li class="flex min-h-12 items-center gap-2 py-2 sm:gap-3">
+                                <span class="w-6 shrink-0 text-xs font-medium text-(--ui-muted-foreground) tabular-nums sm:w-7">
+                                  #{installment().number}
                                 </span>
-                                <Show when={item.minimum < item.amount}>
-                                  <span class="text-xs text-(--ui-muted-foreground)">
-                                    min{' '}
-                                    <span class="money">
-                                      {privacy.money(item.minimum, item.currency)}
-                                    </span>
-                                  </span>
-                                </Show>
-                              </span>
-                              <Button
-                                aria-label={`Pay ${item.debtName}, due ${shortDate(item.dueDate)}`}
-                                class="h-8 w-16 shrink-0 rounded-full px-0 text-xs"
-                                disabled={props.vm.pending()}
-                                onClick={() => {
-                                  const debt = view().debts.find((d) => d.id === item.debtId);
-                                  const installment = debt?.installments.find(
-                                    (i) => i.id === item.id,
-                                  );
-                                  if (debt && installment) {
-                                    props.vm.openPay(debt, installment);
+                                <span class="min-w-0 flex-1 truncate">
+                                  {shortDate(installment().dueDate)}
+                                </span>
+                                <span class="money shrink-0">
+                                  {privacy.money(installment().amount, debt().currency)}
+                                </span>
+                                <Show
+                                  when={installment().paidBy === null}
+                                  fallback={
+                                    <StatusPill tone="positive" class="w-16 justify-center">
+                                      Paid
+                                    </StatusPill>
                                   }
-                                }}
-                              >
-                                Pay
-                              </Button>
-                            </span>
-                          </li>
-                        )}
-                      </For>
-                    </ul>
-                  </div>
+                                >
+                                  <Button
+                                    aria-label={`Pay ${debtTitle(debt())} installment ${installment().number}`}
+                                    class="h-8 w-16 shrink-0 rounded-full px-0 text-xs"
+                                    disabled={props.vm.pending()}
+                                    onClick={() => props.vm.openPay(debt(), installment())}
+                                  >
+                                    Pay
+                                  </Button>
+                                </Show>
+                              </li>
+                            )}
+                          </For>
+                        </ul>
+                      </CollapsiblePanel>
+                    </Collapsible>
+                  </article>
                 )}
               </For>
             </div>
           </section>
-        </Show>
+
+          <Show when={view().groups.length > 0}>
+            <section
+              class="finn-split-main flex min-w-0 flex-col gap-3"
+              aria-labelledby="installment-groups-heading"
+            >
+              <h2 id="installment-groups-heading" class="text-base font-semibold">
+                {view().groupedBy === 'payday'
+                  ? 'Installments by Payday'
+                  : 'Installments by Period'}
+              </h2>
+              <div class="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-1">
+                <For each={view().groups}>
+                  {(group) => (
+                    <div class="finn-card flex min-w-0 flex-col gap-2.5 p-4 sm:p-5">
+                      <div class="flex items-baseline justify-between gap-2">
+                        <h3 class="text-sm font-semibold">{group.label}</h3>
+                        <div class="flex flex-col items-end">
+                          <span class="money text-sm">{privacy.mask(totalText(group.items))}</span>
+                          <Show when={group.items.some((item) => item.minimum < item.amount)}>
+                            <span class="text-xs text-(--ui-muted-foreground)">
+                              at least{' '}
+                              <span class="money">
+                                {privacy.mask(
+                                  totalText(
+                                    group.items.map((item) => ({
+                                      amount: item.minimum,
+                                      currency: item.currency,
+                                    })),
+                                  ),
+                                )}
+                              </span>
+                            </span>
+                          </Show>
+                        </div>
+                      </div>
+                      <ul class="flex flex-col gap-2 text-sm">
+                        <For each={group.items}>
+                          {(item) => (
+                            <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                              <span class="flex min-w-0 flex-wrap items-center gap-x-2">
+                                <span class="truncate">{item.debtName}</span>
+                                <span class="text-xs text-(--ui-muted-foreground)">
+                                  {shortDate(item.dueDate)}
+                                </span>
+                                <Show when={item.overdue}>
+                                  <StatusPill tone="danger">Overdue</StatusPill>
+                                </Show>
+                              </span>
+                              <span class="flex shrink-0 items-center gap-3">
+                                <span class="flex flex-col items-end">
+                                  <span class="money">
+                                    {privacy.money(item.amount, item.currency)}
+                                  </span>
+                                  <Show when={item.minimum < item.amount}>
+                                    <span class="text-xs text-(--ui-muted-foreground)">
+                                      min{' '}
+                                      <span class="money">
+                                        {privacy.money(item.minimum, item.currency)}
+                                      </span>
+                                    </span>
+                                  </Show>
+                                </span>
+                                <Button
+                                  aria-label={`Pay ${item.debtName}, due ${shortDate(item.dueDate)}`}
+                                  class="h-8 w-16 shrink-0 rounded-full px-0 text-xs"
+                                  disabled={props.vm.pending()}
+                                  onClick={() => {
+                                    const debt = view().debts.find((d) => d.id === item.debtId);
+                                    const installment = debt?.installments.find(
+                                      (i) => i.id === item.id,
+                                    );
+                                    if (debt && installment) {
+                                      props.vm.openPay(debt, installment);
+                                    }
+                                  }}
+                                >
+                                  Pay
+                                </Button>
+                              </span>
+                            </li>
+                          )}
+                        </For>
+                      </ul>
+                    </div>
+                  )}
+                </For>
+              </div>
+            </section>
+          </Show>
+        </div>
       </Show>
 
       <DebtSheet vm={props.vm} />

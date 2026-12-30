@@ -347,234 +347,248 @@ function BudgetsPage() {
 
       <FormMessage error={vm.editor() || vm.removing() ? '' : vm.error()} />
 
-      <Show when={view().branches.length > 0}>
-        <section
-          aria-labelledby="budget-summary-heading"
-          class="finn-card flex flex-col gap-5 p-4 sm:p-5"
-        >
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="budget-summary-heading" class="text-base font-semibold">
-              Period overview
-            </h2>
-            <Link
-              to="/settings"
-              search={{ tab: 'profile' }}
-              hash="warning-threshold"
-              class="text-xs font-medium text-(--ui-muted-foreground) underline underline-offset-4 hover:text-(--ui-foreground)"
-            >
-              Warning at {view().warningThreshold}%
-            </Link>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-            <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4">
-              <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
-              <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
-                {view().totalBudgeted === null
-                  ? 'Unavailable'
-                  : privacy.money(view().totalBudgeted ?? 0, view().defaultCurrency)}
-              </span>
-            </div>
-            <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4">
-              <span class="text-xs text-(--ui-muted-foreground)">Spent in budgeted</span>
-              <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
-                {view().totalSpent === null
-                  ? 'Unavailable'
-                  : privacy.money(view().totalSpent ?? 0, view().defaultCurrency)}
-              </span>
-            </div>
-            <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4">
-              <span class="text-xs text-(--ui-muted-foreground)">Remaining</span>
-              <span
-                class={`money text-base leading-snug wrap-anywhere sm:text-lg ${
-                  (view().totalRemaining ?? 0) < 0
-                    ? 'text-(--finn-danger)'
-                    : 'text-(--finn-positive)'
-                }`}
+      <div
+        class={
+          view().branches.length > 0 || view().unbudgeted.length > 0 ? 'finn-split' : undefined
+        }
+      >
+        <Show when={view().branches.length > 0}>
+          <section
+            aria-labelledby="budget-summary-heading"
+            class="finn-card flex min-w-0 flex-col gap-5 p-4 sm:p-5"
+          >
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="budget-summary-heading" class="text-base font-semibold">
+                Period overview
+              </h2>
+              <Link
+                to="/settings"
+                search={{ tab: 'profile' }}
+                hash="warning-threshold"
+                class="text-xs font-medium text-(--ui-muted-foreground) underline underline-offset-4 hover:text-(--ui-foreground)"
               >
-                {view().totalRemaining === null
-                  ? 'Unavailable'
-                  : privacy.money(view().totalRemaining ?? 0, view().defaultCurrency)}
-              </span>
+                Warning at {view().warningThreshold}%
+              </Link>
             </div>
-            <div class="flex min-w-0 flex-col gap-0.5 rounded-xl bg-(--ui-muted)/70 px-3.5 py-3 sm:px-4">
-              <span class="truncate text-xs font-medium text-(--ui-muted-foreground)">
-                {view().isCurrentPeriod
-                  ? `Safe to spend (${view().daysRemaining}d left)`
-                  : 'Daily allowance'}
-              </span>
-              <span class="money text-base leading-snug text-(--ui-foreground) wrap-anywhere sm:text-lg">
-                {view().totalDailySafeToSpend === null
-                  ? 'Not active'
-                  : `${privacy.money(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}/day`}
-              </span>
+
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 lg:px-3">
+                <span class="text-xs text-(--ui-muted-foreground)">Total budgeted</span>
+                <span class="money text-base leading-snug wrap-anywhere sm:text-lg lg:text-base">
+                  {view().totalBudgeted === null
+                    ? 'Unavailable'
+                    : privacy.money(view().totalBudgeted ?? 0, view().defaultCurrency)}
+                </span>
+              </div>
+              <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 lg:px-3">
+                <span class="text-xs text-(--ui-muted-foreground)">Spent in budgeted</span>
+                <span class="money text-base leading-snug wrap-anywhere sm:text-lg lg:text-base">
+                  {view().totalSpent === null
+                    ? 'Unavailable'
+                    : privacy.money(view().totalSpent ?? 0, view().defaultCurrency)}
+                </span>
+              </div>
+              <div class="finn-inset flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 lg:px-3">
+                <span class="text-xs text-(--ui-muted-foreground)">Remaining</span>
+                <span
+                  class={`money text-base leading-snug wrap-anywhere sm:text-lg lg:text-base ${
+                    (view().totalRemaining ?? 0) < 0
+                      ? 'text-(--finn-danger)'
+                      : 'text-(--finn-positive)'
+                  }`}
+                >
+                  {view().totalRemaining === null
+                    ? 'Unavailable'
+                    : privacy.money(view().totalRemaining ?? 0, view().defaultCurrency)}
+                </span>
+              </div>
+              <div class="flex min-w-0 flex-col gap-0.5 rounded-xl bg-(--ui-muted)/70 px-3.5 py-3 sm:px-4 lg:px-3">
+                <span class="truncate text-xs font-medium lg:whitespace-normal text-(--ui-muted-foreground)">
+                  {view().isCurrentPeriod
+                    ? `Safe to spend (${view().daysRemaining}d left)`
+                    : 'Daily allowance'}
+                </span>
+                <span class="money text-base leading-snug text-(--ui-foreground) wrap-anywhere sm:text-lg lg:text-base">
+                  <Show when={view().totalDailySafeToSpend !== null} fallback="Not active">
+                    {privacy.money(view().totalDailySafeToSpend ?? 0, view().defaultCurrency)}
+                    <wbr />
+                    /day
+                  </Show>
+                </span>
+              </div>
             </div>
-          </div>
 
-          <Show when={(view().totalBudgeted ?? 0) > 0}>
-            <Meter
-              value={Math.min(view().totalSpent ?? 0, view().totalBudgeted ?? 1)}
-              min={0}
-              max={view().totalBudgeted ?? 1}
-              format={() =>
-                view().totalPercent === null ? 'Unavailable' : `${view().totalPercent}%`
-              }
-            >
-              <MeterLabel class="flex items-center gap-2 text-xs">
-                <StatusPill tone={statusMeta(view().totalStatus).tone}>
-                  {statusMeta(view().totalStatus).label}
-                </StatusPill>
-                <Show when={paceMeta(view().totalPaceStatus)}>
-                  {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
-                </Show>
-              </MeterLabel>
-              <MeterValue class="money text-xs" />
-              <MeterTrack class="relative">
-                <MeterIndicator class={meterIndicatorClass(view().totalStatus)} />
-                <Show when={view().isCurrentPeriod}>
-                  <span
-                    aria-hidden="true"
-                    title={`Day ${view().daysElapsed} of ${view().totalDays} (${view().timeProgressPercent}%)`}
-                    style={{ left: `${view().timeProgressPercent}%` }}
-                    class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/60"
-                  />
-                </Show>
-              </MeterTrack>
-            </Meter>
-          </Show>
-        </section>
-      </Show>
-
-      <section aria-labelledby="budgets-heading" class="flex flex-col gap-3">
-        <h2 id="budgets-heading" class="text-base font-semibold">
-          Your budgets
-        </h2>
-        <Show
-          when={view().branches.length > 0}
-          fallback={
-            <EmptyState
-              icon={<TargetIcon class="size-5" />}
-              title={`No budgets set for ${periodLabel(view().period)}`}
-              description="Set spending limits on categories to track your pace and daily safe-to-spend amount."
-              action={
-                <Show when={!view().isPastPeriod}>
-                  <Button
-                    data-variant="solid"
-                    class="h-9 rounded-full px-4"
-                    onClick={() => vm.openNew(view().defaultCurrency)}
-                  >
-                    <PlusIcon class="size-4" />
-                    Set your first budget
-                  </Button>
-                </Show>
-              }
-            />
-          }
-        >
-          <div class="flex flex-col gap-3">
-            <For each={view().branches}>
-              {(branch) => (
-                <div class="finn-card flex flex-col gap-4 p-4 sm:p-5">
-                  <Show
-                    when={branch.parentBudget}
-                    fallback={
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-sm font-semibold text-(--ui-muted-foreground)">
-                          {branch.name}
-                        </span>
-                        <Show when={!view().isPastPeriod}>
-                          <Button
-                            class="h-8 rounded-full px-3 text-xs"
-                            onClick={() => vm.openNew(view().defaultCurrency, branch)}
-                          >
-                            <PlusIcon class="size-3.5" />
-                            Set parent budget
-                          </Button>
-                        </Show>
-                      </div>
-                    }
-                  >
-                    {(parentBudget) => (
-                      <BudgetRow
-                        item={parentBudget()}
-                        readOnly={view().isPastPeriod}
-                        isCurrentPeriod={view().isCurrentPeriod}
-                        timeProgressPercent={view().timeProgressPercent}
-                        pending={vm.pending()}
-                        onEdit={vm.openEdit}
-                        onRemove={vm.startRemove}
-                      />
-                    )}
+            <Show when={(view().totalBudgeted ?? 0) > 0}>
+              <Meter
+                value={Math.min(view().totalSpent ?? 0, view().totalBudgeted ?? 1)}
+                min={0}
+                max={view().totalBudgeted ?? 1}
+                format={() =>
+                  view().totalPercent === null ? 'Unavailable' : `${view().totalPercent}%`
+                }
+              >
+                <MeterLabel class="flex items-center gap-2 text-xs">
+                  <StatusPill tone={statusMeta(view().totalStatus).tone}>
+                    {statusMeta(view().totalStatus).label}
+                  </StatusPill>
+                  <Show when={paceMeta(view().totalPaceStatus)}>
+                    {(meta) => <StatusPill tone={meta().tone}>{meta().label}</StatusPill>}
                   </Show>
-
-                  <Show when={branch.childrenExceedParent && branch.parentBudget}>
-                    {(parentBudget) => (
-                      <p class="rounded-xl bg-(--finn-warning-bg) px-3.5 py-2 text-xs font-medium text-(--finn-warning)">
-                        Subcategory budgets total{' '}
-                        <span class="money">
-                          {privacy.money(branch.childrenBudgetTotal ?? 0, parentBudget().currency)}
-                        </span>
-                        , which exceeds the {branch.name} limit.
-                      </p>
-                    )}
+                </MeterLabel>
+                <MeterValue class="money text-xs" />
+                <MeterTrack class="relative">
+                  <MeterIndicator class={meterIndicatorClass(view().totalStatus)} />
+                  <Show when={view().isCurrentPeriod}>
+                    <span
+                      aria-hidden="true"
+                      title={`Day ${view().daysElapsed} of ${view().totalDays} (${view().timeProgressPercent}%)`}
+                      style={{ left: `${view().timeProgressPercent}%` }}
+                      class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-(--ui-foreground)/60"
+                    />
                   </Show>
-
-                  <Show when={branch.children.length > 0}>
-                    <Separator />
-                    <div class="flex flex-col gap-4">
-                      <For each={branch.children}>
-                        {(child) => (
-                          <BudgetRow
-                            item={child}
-                            indented
-                            readOnly={view().isPastPeriod}
-                            isCurrentPeriod={view().isCurrentPeriod}
-                            timeProgressPercent={view().timeProgressPercent}
-                            pending={vm.pending()}
-                            onEdit={vm.openEdit}
-                            onRemove={vm.startRemove}
-                          />
-                        )}
-                      </For>
-                    </div>
-                  </Show>
-                </div>
-              )}
-            </For>
-          </div>
+                </MeterTrack>
+              </Meter>
+            </Show>
+          </section>
         </Show>
-      </section>
 
-      <Show when={view().unbudgeted.length > 0}>
-        <section aria-labelledby="unbudgeted-heading" class="flex flex-col gap-3">
-          <h2 id="unbudgeted-heading" class="text-base font-semibold">
-            Unbudgeted spending
+        <section
+          aria-labelledby="budgets-heading"
+          class="finn-split-main flex min-w-0 flex-col gap-3"
+        >
+          <h2 id="budgets-heading" class="text-base font-semibold">
+            Your budgets
           </h2>
-          <ul class="finn-card divide-y divide-(--ui-border) overflow-hidden">
-            <For each={view().unbudgeted}>
-              {(item) => (
-                <li class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-sm sm:gap-3 sm:px-4">
-                  <span class="min-w-0 flex-1 truncate font-medium">
-                    {item.parentName ? `${item.parentName} / ${item.name}` : item.name}
-                  </span>
-                  <div class="flex items-center gap-3">
-                    <span class="money">{privacy.money(item.spent, item.currency)}</span>
-                    <Show when={!view().isPastPeriod}>
-                      <Button
-                        class="h-8 rounded-full px-3 text-xs"
-                        onClick={() => vm.openNew(item.currency, item)}
-                      >
-                        <PlusIcon class="size-3.5" />
-                        Set budget
-                      </Button>
+          <Show
+            when={view().branches.length > 0}
+            fallback={
+              <EmptyState
+                icon={<TargetIcon class="size-5" />}
+                title={`No budgets set for ${periodLabel(view().period)}`}
+                description="Set spending limits on categories to track your pace and daily safe-to-spend amount."
+                action={
+                  <Show when={!view().isPastPeriod}>
+                    <Button
+                      data-variant="solid"
+                      class="h-9 rounded-full px-4"
+                      onClick={() => vm.openNew(view().defaultCurrency)}
+                    >
+                      <PlusIcon class="size-4" />
+                      Set your first budget
+                    </Button>
+                  </Show>
+                }
+              />
+            }
+          >
+            <div class="flex flex-col gap-3">
+              <For each={view().branches}>
+                {(branch) => (
+                  <div class="finn-card flex flex-col gap-4 p-4 sm:p-5">
+                    <Show
+                      when={branch.parentBudget}
+                      fallback={
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-sm font-semibold text-(--ui-muted-foreground)">
+                            {branch.name}
+                          </span>
+                          <Show when={!view().isPastPeriod}>
+                            <Button
+                              class="h-8 rounded-full px-3 text-xs"
+                              onClick={() => vm.openNew(view().defaultCurrency, branch)}
+                            >
+                              <PlusIcon class="size-3.5" />
+                              Set parent budget
+                            </Button>
+                          </Show>
+                        </div>
+                      }
+                    >
+                      {(parentBudget) => (
+                        <BudgetRow
+                          item={parentBudget()}
+                          readOnly={view().isPastPeriod}
+                          isCurrentPeriod={view().isCurrentPeriod}
+                          timeProgressPercent={view().timeProgressPercent}
+                          pending={vm.pending()}
+                          onEdit={vm.openEdit}
+                          onRemove={vm.startRemove}
+                        />
+                      )}
+                    </Show>
+
+                    <Show when={branch.childrenExceedParent && branch.parentBudget}>
+                      {(parentBudget) => (
+                        <p class="rounded-xl bg-(--finn-warning-bg) px-3.5 py-2 text-xs font-medium text-(--finn-warning)">
+                          Subcategory budgets total{' '}
+                          <span class="money">
+                            {privacy.money(
+                              branch.childrenBudgetTotal ?? 0,
+                              parentBudget().currency,
+                            )}
+                          </span>
+                          , which exceeds the {branch.name} limit.
+                        </p>
+                      )}
+                    </Show>
+
+                    <Show when={branch.children.length > 0}>
+                      <Separator />
+                      <div class="flex flex-col gap-4">
+                        <For each={branch.children}>
+                          {(child) => (
+                            <BudgetRow
+                              item={child}
+                              indented
+                              readOnly={view().isPastPeriod}
+                              isCurrentPeriod={view().isCurrentPeriod}
+                              timeProgressPercent={view().timeProgressPercent}
+                              pending={vm.pending()}
+                              onEdit={vm.openEdit}
+                              onRemove={vm.startRemove}
+                            />
+                          )}
+                        </For>
+                      </div>
                     </Show>
                   </div>
-                </li>
-              )}
-            </For>
-          </ul>
+                )}
+              </For>
+            </div>
+          </Show>
         </section>
-      </Show>
+
+        <Show when={view().unbudgeted.length > 0}>
+          <section aria-labelledby="unbudgeted-heading" class="flex min-w-0 flex-col gap-3">
+            <h2 id="unbudgeted-heading" class="text-base font-semibold">
+              Unbudgeted spending
+            </h2>
+            <ul class="finn-card divide-y divide-(--ui-border) overflow-hidden">
+              <For each={view().unbudgeted}>
+                {(item) => (
+                  <li class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-sm sm:gap-3 sm:px-4">
+                    <span class="min-w-0 flex-1 truncate font-medium">
+                      {item.parentName ? `${item.parentName} / ${item.name}` : item.name}
+                    </span>
+                    <div class="flex items-center gap-3">
+                      <span class="money">{privacy.money(item.spent, item.currency)}</span>
+                      <Show when={!view().isPastPeriod}>
+                        <Button
+                          class="h-8 rounded-full px-3 text-xs"
+                          onClick={() => vm.openNew(item.currency, item)}
+                        >
+                          <PlusIcon class="size-3.5" />
+                          Set budget
+                        </Button>
+                      </Show>
+                    </div>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </section>
+        </Show>
+      </div>
 
       <ActionSheet
         open={vm.editor() !== null}

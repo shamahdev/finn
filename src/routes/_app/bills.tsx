@@ -306,8 +306,8 @@ function BillsPage() {
         </TabsList>
 
         <TabsPanel value="calendar" class="pt-5">
-          <div class="flex flex-col gap-6">
-            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="finn-split">
+            <div class="grid grid-cols-2 gap-3">
               <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
                 <span class="text-xs font-medium text-(--ui-muted-foreground)">
                   Total this month
@@ -353,31 +353,33 @@ function BillsPage() {
               </Toggle>
             </div>
 
-            <BillsMonthGrid
-              month={calendar().monthKey}
-              today={data().bills.today}
-              bills={calendar().bills}
-              selectedDate={selectedDate()}
-              onSelectDate={(next) => {
-                setSelectedDate(next);
-                if (next) {
-                  setOverdueOnly(false);
-                  document
-                    .getElementById('bills-list-heading')
-                    ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            <div class="finn-split-main min-w-0">
+              <BillsMonthGrid
+                month={calendar().monthKey}
+                today={data().bills.today}
+                bills={calendar().bills}
+                selectedDate={selectedDate()}
+                onSelectDate={(next) => {
+                  setSelectedDate(next);
+                  if (next) {
+                    setOverdueOnly(false);
+                    document
+                      .getElementById('bills-list-heading')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  }
+                }}
+                onMonthChange={(month, fromKeyboard) =>
+                  void navigate({
+                    search: (prev) => ({ ...prev, month }),
+                    // Keys can cross many months, so they do not each add a history entry.
+                    replace: fromKeyboard,
+                    resetScroll: false,
+                  })
                 }
-              }}
-              onMonthChange={(month, fromKeyboard) =>
-                void navigate({
-                  search: (prev) => ({ ...prev, month }),
-                  // Keys can cross many months, so they do not each add a history entry.
-                  replace: fromKeyboard,
-                  resetScroll: false,
-                })
-              }
-            />
+              />
+            </div>
 
-            <section aria-labelledby="bills-list-heading" class="flex flex-col gap-3">
+            <section aria-labelledby="bills-list-heading" class="flex min-w-0 flex-col gap-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="bills-list-heading" class="text-base font-semibold">
                   {listHeading()}

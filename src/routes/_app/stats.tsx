@@ -68,79 +68,89 @@ function Stats() {
         detail={`${compactDate(data().period.start)} to ${compactDate(data().period.end)}`}
       />
 
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Link to="/transactions" search={{ kind: 'expense' }} class={tileClass}>
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Spent</span>
-          <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
-            {privacy.mask(formatTotals(expenses()))}
-          </span>
-          <Show when={data().spendingComparison.deltaPercent !== null}>
-            <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
-              <span
-                class={
-                  (data().spendingComparison.deltaPercent ?? 0) <= 0
-                    ? 'font-medium text-(--finn-positive)'
-                    : 'font-medium text-(--finn-danger)'
-                }
-              >
-                {privacy.mask(
-                  `${(data().spendingComparison.deltaPercent ?? 0) > 0 ? '+' : ''}${data().spendingComparison.deltaPercent ?? 0}%`,
-                  '••%',
-                )}
-              </span>{' '}
-              vs last period
+      <div class="finn-split">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+          <Link to="/transactions" search={{ kind: 'expense' }} class={tileClass}>
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Spent</span>
+            <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
+              {privacy.mask(formatTotals(expenses()))}
             </span>
-          </Show>
-        </Link>
-        <Link to="/transactions" search={{ kind: 'income' }} class={tileClass}>
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
-          <span class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
-            {privacy.mask(formatTotals(incomes()))}
-          </span>
-        </Link>
-        <Link to="/budgets" search={{}} class={`${tileClass} col-span-2 sm:col-span-1`}>
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">
-            {budgets().totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgets'}
-          </span>
-          <span class="money text-base leading-snug wrap-anywhere sm:text-lg">{budgetValue()}</span>
-          <Show when={budgets().totalDailySafeToSpend !== null}>
-            <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
-              {privacy.mask(`${budgets().totalPercent ?? 0}%`, '••%')} used ·{' '}
-              {budgets().daysRemaining}d left
+            <Show when={data().spendingComparison.deltaPercent !== null}>
+              <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
+                <span
+                  class={
+                    (data().spendingComparison.deltaPercent ?? 0) <= 0
+                      ? 'font-medium text-(--finn-positive)'
+                      : 'font-medium text-(--finn-danger)'
+                  }
+                >
+                  {privacy.mask(
+                    `${(data().spendingComparison.deltaPercent ?? 0) > 0 ? '+' : ''}${data().spendingComparison.deltaPercent ?? 0}%`,
+                    '••%',
+                  )}
+                </span>{' '}
+                vs last period
+              </span>
+            </Show>
+          </Link>
+          <Link to="/transactions" search={{ kind: 'income' }} class={tileClass}>
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Income</span>
+            <span class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
+              {privacy.mask(formatTotals(incomes()))}
             </span>
-          </Show>
-        </Link>
+          </Link>
+          <Link
+            to="/budgets"
+            search={{}}
+            class={`${tileClass} col-span-2 sm:col-span-1 lg:col-span-2`}
+          >
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">
+              {budgets().totalDailySafeToSpend !== null ? 'Safe to spend' : 'Budgets'}
+            </span>
+            <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
+              {budgetValue()}
+            </span>
+            <Show when={budgets().totalDailySafeToSpend !== null}>
+              <span class="text-xs text-(--ui-muted-foreground) tabular-nums">
+                {privacy.mask(`${budgets().totalPercent ?? 0}%`, '••%')} used ·{' '}
+                {budgets().daysRemaining}d left
+              </span>
+            </Show>
+          </Link>
+        </div>
+
+        <div class="finn-split-main min-w-0">
+          <NetWorthChart history={data().netWorthHistory} />
+        </div>
+
+        <SectionCard
+          title="Cashflow"
+          to="/transactions"
+          linkLabel="See transactions"
+          id="stats-cashflow"
+        >
+          <Tabs defaultValue="expense">
+            <TabsList aria-label="Cashflow breakdown">
+              <TabsTab value="expense">Spending</TabsTab>
+              <TabsTab value="income">Income</TabsTab>
+            </TabsList>
+            <TabsPanel value="expense" class="pt-4">
+              <CategoryBreakdown
+                items={expenses()}
+                categories={data().categories}
+                emptyText="No spending this period."
+              />
+            </TabsPanel>
+            <TabsPanel value="income" class="pt-4">
+              <CategoryBreakdown
+                items={incomes()}
+                categories={data().categories}
+                emptyText="No income this period."
+              />
+            </TabsPanel>
+          </Tabs>
+        </SectionCard>
       </div>
-
-      <NetWorthChart history={data().netWorthHistory} />
-
-      <SectionCard
-        title="Cashflow"
-        to="/transactions"
-        linkLabel="See transactions"
-        id="stats-cashflow"
-      >
-        <Tabs defaultValue="expense">
-          <TabsList aria-label="Cashflow breakdown">
-            <TabsTab value="expense">Spending</TabsTab>
-            <TabsTab value="income">Income</TabsTab>
-          </TabsList>
-          <TabsPanel value="expense" class="pt-4">
-            <CategoryBreakdown
-              items={expenses()}
-              categories={data().categories}
-              emptyText="No spending this period."
-            />
-          </TabsPanel>
-          <TabsPanel value="income" class="pt-4">
-            <CategoryBreakdown
-              items={incomes()}
-              categories={data().categories}
-              emptyText="No income this period."
-            />
-          </TabsPanel>
-        </Tabs>
-      </SectionCard>
     </div>
   );
 }

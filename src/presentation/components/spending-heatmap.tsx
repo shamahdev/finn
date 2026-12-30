@@ -95,7 +95,7 @@ export function SpendingHeatmap(props: {
         </div>
       </div>
 
-      <div class="grid grid-cols-7 gap-1.5 sm:grid-cols-10 md:grid-cols-11">
+      <div class="grid grid-cols-7 gap-1.5 sm:grid-cols-10 md:grid-cols-11 lg:grid-cols-7">
         <For each={props.heatmap.days}>
           {(day) => {
             const isPicked = () => activeDay()?.date === day.date;

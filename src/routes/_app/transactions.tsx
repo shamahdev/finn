@@ -373,319 +373,329 @@ function Transactions() {
 
       <FormMessage error={vm.editing() || vm.deleting() ? '' : vm.error()} />
 
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">
-            {hasFilters() ? 'Income (filtered)' : 'Income'}
-          </span>
-          <span class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
-            {privacy.mask(incomeSummary())}
-          </span>
-        </div>
-        <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">
-            {hasFilters() ? 'Spending (filtered)' : 'Spending'}
-          </span>
-          <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
-            {privacy.mask(expenseSummary())}
-          </span>
-        </div>
-        <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 sm:px-4 sm:py-3.5">
-          <span class="text-xs font-medium text-(--ui-muted-foreground)">Transactions</span>
-          <span class="money text-base sm:text-lg">
-            {filteredTransactions().length}
-            <Show when={hasFilters()}>
-              <span class="ms-1.5 text-sm font-normal text-(--ui-muted-foreground)">
-                of {page().view.transactions.length}
-              </span>
-            </Show>
-          </span>
-        </div>
-      </div>
-
-      <section aria-labelledby="transactions-heading" class="flex min-w-0 flex-col gap-4">
-        <h2 id="transactions-heading" class="sr-only">
-          Transactions list
-        </h2>
-        <div class="finn-card flex min-w-0 flex-col gap-3 p-3.5 sm:p-4">
-          <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <InputGroup class="min-h-9 shrink-0 rounded-full ps-3 pe-2 sm:flex-1">
-              <SearchIcon class="pointer-events-none size-4 shrink-0" />
-              <Input
-                aria-label="Search transactions"
-                placeholder="Search category, account, amount, or note..."
-                autocapitalize="none"
-                autocorrect="off"
-                enterkeyhint="search"
-                value={query()}
-                onValueChange={setQuery}
-                class="min-h-0 min-w-0"
-              />
-              <InputClear aria-label="Clear search" class="rounded-full">
-                <XIcon class="size-3.5" />
-              </InputClear>
-            </InputGroup>
-            <div class="w-full sm:w-52">
-              <AccountPicker
-                ariaLabel="Filter by account"
-                accounts={page().accounts}
-                allOption={{ value: allAccountsSentinel, label: 'All accounts' }}
-                value={selectedAccountId()}
-                onValueChange={setSelectedAccount}
-              />
-            </div>
+      <div class="finn-split">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">
+              {hasFilters() ? 'Income (filtered)' : 'Income'}
+            </span>
+            <span class="money text-base leading-snug text-(--finn-positive) wrap-anywhere sm:text-lg">
+              {privacy.mask(incomeSummary())}
+            </span>
           </div>
-
-          <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <div class="scrollbar-none max-w-full min-w-0 overflow-x-auto">
-              <SegmentedControl
-                aria-label="Filter by transaction kind"
-                value={kindFilter()}
-                onValueChange={(next) => next && setKindFilter(next)}
-              >
-                <SegmentedControlIndicator />
-                <SegmentedControlItem value="all">All</SegmentedControlItem>
-                <SegmentedControlItem value="expense">Expenses</SegmentedControlItem>
-                <SegmentedControlItem value="income">Income</SegmentedControlItem>
-                <SegmentedControlItem value="transfer">Transfers</SegmentedControlItem>
-                <SegmentedControlItem value="adjustment">Adjustments</SegmentedControlItem>
-              </SegmentedControl>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <Show when={dayFilter()}>
-                {(picked) => (
-                  <button
-                    type="button"
-                    onClick={() => setDayFilter(null)}
-                    class="inline-flex items-center gap-1 rounded-full bg-(--ui-muted) px-2.5 py-1 text-xs font-medium text-(--ui-foreground)"
-                  >
-                    <span>Day: {shortDate(picked())}</span>
-                    <XIcon class="size-3" />
-                  </button>
-                )}
-              </Show>
+          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">
+              {hasFilters() ? 'Spending (filtered)' : 'Spending'}
+            </span>
+            <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
+              {privacy.mask(expenseSummary())}
+            </span>
+          </div>
+          <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 lg:col-span-2 sm:px-4 sm:py-3.5">
+            <span class="text-xs font-medium text-(--ui-muted-foreground)">Transactions</span>
+            <span class="money text-base sm:text-lg">
+              {filteredTransactions().length}
               <Show when={hasFilters()}>
-                <Button
-                  data-variant="ghost"
-                  class="h-8 rounded-full px-3 text-xs font-semibold"
-                  onClick={clearFilters}
-                >
-                  Clear filters
-                </Button>
+                <span class="ms-1.5 text-sm font-normal text-(--ui-muted-foreground)">
+                  of {page().view.transactions.length}
+                </span>
               </Show>
-            </div>
+            </span>
           </div>
         </div>
 
-        <Show
-          when={groupedByDate().length > 0}
-          fallback={
-            <Show
-              when={hasFilters()}
-              fallback={
-                <EmptyState
-                  icon={<ArrowLeftRightIcon class="size-5" />}
-                  title="No Transactions this Period"
-                  description="Record an expense, income, or transfer to start tracking your cashflow."
-                  action={
-                    <Button
-                      data-variant="solid"
-                      class="h-9 rounded-full px-4"
-                      onClick={() => vm.openNew('expense', search().account)}
+        <section
+          aria-labelledby="transactions-heading"
+          class="finn-split-main flex min-w-0 flex-col gap-4"
+        >
+          <h2 id="transactions-heading" class="sr-only">
+            Transactions list
+          </h2>
+          <div class="finn-card flex min-w-0 flex-col gap-3 p-3.5 sm:p-4">
+            <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <InputGroup class="min-h-9 shrink-0 rounded-full ps-3 pe-2 sm:flex-1">
+                <SearchIcon class="pointer-events-none size-4 shrink-0" />
+                <Input
+                  aria-label="Search transactions"
+                  placeholder="Search category, account, amount, or note..."
+                  autocapitalize="none"
+                  autocorrect="off"
+                  enterkeyhint="search"
+                  value={query()}
+                  onValueChange={setQuery}
+                  class="min-h-0 min-w-0"
+                />
+                <InputClear aria-label="Clear search" class="rounded-full">
+                  <XIcon class="size-3.5" />
+                </InputClear>
+              </InputGroup>
+              <div class="w-full sm:w-52">
+                <AccountPicker
+                  ariaLabel="Filter by account"
+                  accounts={page().accounts}
+                  allOption={{ value: allAccountsSentinel, label: 'All accounts' }}
+                  value={selectedAccountId()}
+                  onValueChange={setSelectedAccount}
+                />
+              </div>
+            </div>
+
+            <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <div class="scrollbar-none max-w-full min-w-0 overflow-x-auto">
+                <SegmentedControl
+                  aria-label="Filter by transaction kind"
+                  value={kindFilter()}
+                  onValueChange={(next) => next && setKindFilter(next)}
+                >
+                  <SegmentedControlIndicator />
+                  <SegmentedControlItem value="all">All</SegmentedControlItem>
+                  <SegmentedControlItem value="expense">Expenses</SegmentedControlItem>
+                  <SegmentedControlItem value="income">Income</SegmentedControlItem>
+                  <SegmentedControlItem value="transfer">Transfers</SegmentedControlItem>
+                  <SegmentedControlItem value="adjustment">Adjustments</SegmentedControlItem>
+                </SegmentedControl>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <Show when={dayFilter()}>
+                  {(picked) => (
+                    <button
+                      type="button"
+                      onClick={() => setDayFilter(null)}
+                      class="inline-flex items-center gap-1 rounded-full bg-(--ui-muted) px-2.5 py-1 text-xs font-medium text-(--ui-foreground)"
                     >
-                      <PlusIcon class="size-4" />
-                      Record transaction
+                      <span>Day: {shortDate(picked())}</span>
+                      <XIcon class="size-3" />
+                    </button>
+                  )}
+                </Show>
+                <Show when={hasFilters()}>
+                  <Button
+                    data-variant="ghost"
+                    class="h-8 rounded-full px-3 text-xs font-semibold"
+                    onClick={clearFilters}
+                  >
+                    Clear filters
+                  </Button>
+                </Show>
+              </div>
+            </div>
+          </div>
+
+          <Show
+            when={groupedByDate().length > 0}
+            fallback={
+              <Show
+                when={hasFilters()}
+                fallback={
+                  <EmptyState
+                    icon={<ArrowLeftRightIcon class="size-5" />}
+                    title="No Transactions this Period"
+                    description="Record an expense, income, or transfer to start tracking your cashflow."
+                    action={
+                      <Button
+                        data-variant="solid"
+                        class="h-9 rounded-full px-4"
+                        onClick={() => vm.openNew('expense', search().account)}
+                      >
+                        <PlusIcon class="size-4" />
+                        Record transaction
+                      </Button>
+                    }
+                  />
+                }
+              >
+                <EmptyState
+                  icon={<SearchIcon class="size-5" />}
+                  title="No matching Transactions"
+                  description="Try clearing your search or changing the account and type filters."
+                  action={
+                    <Button class="h-9 rounded-full px-4" onClick={clearFilters}>
+                      Clear filters
                     </Button>
                   }
                 />
-              }
-            >
-              <EmptyState
-                icon={<SearchIcon class="size-5" />}
-                title="No matching Transactions"
-                description="Try clearing your search or changing the account and type filters."
-                action={
-                  <Button class="h-9 rounded-full px-4" onClick={clearFilters}>
-                    Clear filters
-                  </Button>
-                }
-              />
-            </Show>
-          }
-        >
-          <div class="flex flex-col gap-5">
-            <For each={groupedByDate()}>
-              {(group) => (
-                <div class="flex flex-col gap-2">
-                  <h3 class="px-1 text-xs font-medium text-(--ui-muted-foreground)">
-                    {groupDateLabel(group.date, page().today)}
-                  </h3>
-                  <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
-                    <For each={group.items}>
-                      {(transaction) => {
-                        const account = () => vm.accountNamed(transaction.accountId);
-                        const isFee = () =>
-                          transaction.kind === 'expense' && transaction.transferId !== null;
-                        const isPositive = () =>
-                          transaction.kind === 'income' ||
-                          (transaction.kind === 'adjustment' && transaction.amount > 0);
-                        return (
-                          <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4">
-                            <div class="relative shrink-0">
-                              <AccountBadge
-                                preset={account()?.preset}
-                                icon={account()?.icon ?? 'wallet'}
-                                color={account()?.color ?? '#475569'}
-                              />
-                              <span
-                                aria-hidden="true"
-                                class={`absolute -end-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full border-2 border-(--ui-surface) ${
-                                  transaction.kind === 'income'
-                                    ? 'bg-(--finn-positive-bg) text-(--finn-positive)'
-                                    : transaction.kind === 'transfer'
-                                      ? 'bg-(--ui-muted) text-(--ui-foreground)'
-                                      : 'bg-(--ui-foreground) text-white'
-                                }`}
-                              >
-                                <Show
-                                  when={transaction.kind === 'income'}
-                                  fallback={
-                                    <Show
-                                      when={transaction.kind === 'transfer'}
-                                      fallback={<ArrowUpRightIcon class="size-2.5" />}
-                                    >
-                                      <ArrowLeftRightIcon class="size-2.5" />
-                                    </Show>
-                                  }
+              </Show>
+            }
+          >
+            <div class="flex flex-col gap-5">
+              <For each={groupedByDate()}>
+                {(group) => (
+                  <div class="flex flex-col gap-2">
+                    <h3 class="px-1 text-xs font-medium text-(--ui-muted-foreground)">
+                      {groupDateLabel(group.date, page().today)}
+                    </h3>
+                    <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
+                      <For each={group.items}>
+                        {(transaction) => {
+                          const account = () => vm.accountNamed(transaction.accountId);
+                          const isFee = () =>
+                            transaction.kind === 'expense' && transaction.transferId !== null;
+                          const isPositive = () =>
+                            transaction.kind === 'income' ||
+                            (transaction.kind === 'adjustment' && transaction.amount > 0);
+                          return (
+                            <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4">
+                              <div class="relative shrink-0">
+                                <AccountBadge
+                                  preset={account()?.preset}
+                                  icon={account()?.icon ?? 'wallet'}
+                                  color={account()?.color ?? '#475569'}
+                                />
+                                <span
+                                  aria-hidden="true"
+                                  class={`absolute -end-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full border-2 border-(--ui-surface) ${
+                                    transaction.kind === 'income'
+                                      ? 'bg-(--finn-positive-bg) text-(--finn-positive)'
+                                      : transaction.kind === 'transfer'
+                                        ? 'bg-(--ui-muted) text-(--ui-foreground)'
+                                        : 'bg-(--ui-foreground) text-white'
+                                  }`}
                                 >
-                                  <ArrowDownLeftIcon class="size-2.5" />
-                                </Show>
-                              </span>
-                            </div>
-
-                            <div class="flex min-w-0 flex-1 flex-col">
-                              <div class="flex items-center gap-2">
-                                <span class="truncate text-sm font-semibold">
-                                  {describe(transaction)}
+                                  <Show
+                                    when={transaction.kind === 'income'}
+                                    fallback={
+                                      <Show
+                                        when={transaction.kind === 'transfer'}
+                                        fallback={<ArrowUpRightIcon class="size-2.5" />}
+                                      >
+                                        <ArrowLeftRightIcon class="size-2.5" />
+                                      </Show>
+                                    }
+                                  >
+                                    <ArrowDownLeftIcon class="size-2.5" />
+                                  </Show>
                                 </span>
-                                <Show when={isFee()}>
-                                  <StatusPill>Transfer fee</StatusPill>
+                              </div>
+
+                              <div class="flex min-w-0 flex-1 flex-col">
+                                <div class="flex items-center gap-2">
+                                  <span class="truncate text-sm font-semibold">
+                                    {describe(transaction)}
+                                  </span>
+                                  <Show when={isFee()}>
+                                    <StatusPill>Transfer fee</StatusPill>
+                                  </Show>
+                                </div>
+                                <span class="truncate text-xs text-(--ui-muted-foreground)">
+                                  {account()?.name ?? 'Deleted Account'}
+                                  <TransactionNote transaction={transaction} />
+                                </span>
+                              </div>
+
+                              <div class="money flex shrink-0 flex-col items-end">
+                                <span
+                                  class={`text-sm ${
+                                    isPositive()
+                                      ? 'text-(--finn-positive)'
+                                      : 'text-(--ui-foreground)'
+                                  }`}
+                                >
+                                  {signedAmount(transaction)}
+                                </span>
+                                <Show
+                                  when={transaction.kind === 'transfer' ? transaction : undefined}
+                                >
+                                  {(transfer) => (
+                                    <span class="text-xs text-(--ui-muted-foreground)">
+                                      {privacy.mask(
+                                        `+${formatMoney(
+                                          transfer().toAmount,
+                                          vm.currencyOf(transfer().toAccountId),
+                                        )}`,
+                                      )}
+                                    </span>
+                                  )}
                                 </Show>
                               </div>
-                              <span class="truncate text-xs text-(--ui-muted-foreground)">
-                                {account()?.name ?? 'Deleted Account'}
-                                <TransactionNote transaction={transaction} />
-                              </span>
-                            </div>
 
-                            <div class="money flex shrink-0 flex-col items-end">
-                              <span
-                                class={`text-sm ${
-                                  isPositive() ? 'text-(--finn-positive)' : 'text-(--ui-foreground)'
-                                }`}
-                              >
-                                {signedAmount(transaction)}
-                              </span>
                               <Show
-                                when={transaction.kind === 'transfer' ? transaction : undefined}
+                                when={!isFee()}
+                                fallback={<span aria-hidden="true" class="size-8 shrink-0" />}
                               >
-                                {(transfer) => (
-                                  <span class="text-xs text-(--ui-muted-foreground)">
-                                    {privacy.mask(
-                                      `+${formatMoney(
-                                        transfer().toAmount,
-                                        vm.currencyOf(transfer().toAccountId),
-                                      )}`,
-                                    )}
-                                  </span>
-                                )}
-                              </Show>
-                            </div>
-
-                            <Show
-                              when={!isFee()}
-                              fallback={<span aria-hidden="true" class="size-8 shrink-0" />}
-                            >
-                              <Menu>
-                                <MenuTrigger
-                                  aria-label={`Actions for ${describe(transaction)}`}
-                                  disabled={vm.pending()}
-                                  class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                                >
-                                  <MoreHorizontalIcon class="size-4" />
-                                </MenuTrigger>
-                                <MenuContent align="end">
-                                  <MenuItem onSelect={() => vm.openEdit(transaction)}>
-                                    <MenuItemIcon>
-                                      <PencilIcon />
-                                    </MenuItemIcon>
-                                    Edit
-                                  </MenuItem>
-                                  <MenuSeparator />
-                                  <MenuItem
-                                    class="text-(--finn-danger)"
-                                    onSelect={() => vm.openDelete(transaction)}
+                                <Menu>
+                                  <MenuTrigger
+                                    aria-label={`Actions for ${describe(transaction)}`}
+                                    disabled={vm.pending()}
+                                    class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                                   >
-                                    <MenuItemIcon>
-                                      <TrashIcon />
-                                    </MenuItemIcon>
-                                    Delete
-                                  </MenuItem>
-                                </MenuContent>
-                              </Menu>
-                            </Show>
-                          </li>
-                        );
-                      }}
-                    </For>
-                  </ul>
-                </div>
-              )}
-            </For>
-          </div>
-        </Show>
-      </section>
+                                    <MoreHorizontalIcon class="size-4" />
+                                  </MenuTrigger>
+                                  <MenuContent align="end">
+                                    <MenuItem onSelect={() => vm.openEdit(transaction)}>
+                                      <MenuItemIcon>
+                                        <PencilIcon />
+                                      </MenuItemIcon>
+                                      Edit
+                                    </MenuItem>
+                                    <MenuSeparator />
+                                    <MenuItem
+                                      class="text-(--finn-danger)"
+                                      onSelect={() => vm.openDelete(transaction)}
+                                    >
+                                      <MenuItemIcon>
+                                        <TrashIcon />
+                                      </MenuItemIcon>
+                                      Delete
+                                    </MenuItem>
+                                  </MenuContent>
+                                </Menu>
+                              </Show>
+                            </li>
+                          );
+                        }}
+                      </For>
+                    </ul>
+                  </div>
+                )}
+              </For>
+            </div>
+          </Show>
+        </section>
 
-      <section aria-labelledby="period-insights-heading" class="flex flex-col gap-4 pt-2">
-        <h2 id="period-insights-heading" class="text-base font-semibold">
-          Period insights
-        </h2>
-        <SpendingHeatmap
-          heatmap={heatmap()}
-          selectedDate={dayFilter()}
-          onSelectDate={(date) => {
-            setDayFilter(date);
-            if (date) {
-              document
-                .getElementById('transactions-heading')
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }}
-        />
-        <div class="finn-card p-4 sm:p-5">
-          <Tabs defaultValue="expense">
-            <TabsList aria-label="Category totals">
-              <TabsTab value="expense">Spending by category</TabsTab>
-              <TabsTab value="income">Income by category</TabsTab>
-            </TabsList>
-            <TabsPanel value="expense" class="pt-4">
-              <CategoryBreakdown
-                items={vm.totals('expense')}
-                categories={page().categories}
-                emptyText="No spending this Period."
-              />
-            </TabsPanel>
-            <TabsPanel value="income" class="pt-4">
-              <CategoryBreakdown
-                items={vm.totals('income')}
-                categories={page().categories}
-                emptyText="No income this Period."
-              />
-            </TabsPanel>
-          </Tabs>
-        </div>
-      </section>
+        <section
+          aria-labelledby="period-insights-heading"
+          class="flex min-w-0 flex-col gap-4 max-lg:pt-2"
+        >
+          <h2 id="period-insights-heading" class="text-base font-semibold">
+            Period insights
+          </h2>
+          <SpendingHeatmap
+            heatmap={heatmap()}
+            selectedDate={dayFilter()}
+            onSelectDate={(date) => {
+              setDayFilter(date);
+              if (date) {
+                document
+                  .getElementById('transactions-heading')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+            }}
+          />
+          <div class="finn-card p-4 sm:p-5">
+            <Tabs defaultValue="expense">
+              <TabsList aria-label="Category totals">
+                <TabsTab value="expense">Spending by category</TabsTab>
+                <TabsTab value="income">Income by category</TabsTab>
+              </TabsList>
+              <TabsPanel value="expense" class="pt-4">
+                <CategoryBreakdown
+                  items={vm.totals('expense')}
+                  categories={page().categories}
+                  emptyText="No spending this Period."
+                />
+              </TabsPanel>
+              <TabsPanel value="income" class="pt-4">
+                <CategoryBreakdown
+                  items={vm.totals('income')}
+                  categories={page().categories}
+                  emptyText="No income this Period."
+                />
+              </TabsPanel>
+            </Tabs>
+          </div>
+        </section>
+      </div>
 
       <TransactionSheet
         vm={vm}

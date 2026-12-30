@@ -131,6 +131,29 @@ body {
   background: var(--ui-background);
 }
 
+/*
+ * Desktop split shared by the app pages, with the same columns as Home. Children
+ * stack in source order below lg. From lg up they fill the narrow column, except
+ * the one marked finn-split-main, which takes the wide column beside them.
+ */
+@utility finn-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  @variant lg {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    & > * {
+      grid-column: 1;
+    }
+    & > .finn-split-main {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+}
+
 /* Scrollable strip without browser scrollbar chrome. */
 @utility scrollbar-none {
   scrollbar-width: none;

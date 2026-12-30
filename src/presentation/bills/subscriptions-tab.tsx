@@ -98,176 +98,179 @@ export function SubscriptionsTab(props: {
     <div class="flex flex-col gap-6">
       <FormMessage error={props.vm.editing() || props.vm.deleting() ? '' : props.vm.error()} />
 
-      <Show when={props.page().subscriptions.length > 0}>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 sm:px-4 sm:py-3.5">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">
-              Estimated monthly total
-            </span>
-            <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
-              {privacy.mask(summary().monthlyText)}
-            </span>
+      <div class={props.page().subscriptions.length > 0 ? 'finn-split' : undefined}>
+        <Show when={props.page().subscriptions.length > 0}>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+            <div class="finn-card col-span-2 flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:col-span-1 lg:col-span-2 sm:px-4 sm:py-3.5">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">
+                Estimated monthly total
+              </span>
+              <span class="money text-base leading-snug wrap-anywhere sm:text-lg">
+                {privacy.mask(summary().monthlyText)}
+              </span>
+            </div>
+            <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">Active</span>
+              <span class="money text-base text-(--finn-positive) sm:text-lg">
+                {summary().activeCount}
+              </span>
+            </div>
+            <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
+              <span class="text-xs font-medium text-(--ui-muted-foreground)">Paused</span>
+              <span class="money text-base sm:text-lg">{summary().pausedCount}</span>
+            </div>
           </div>
-          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">Active</span>
-            <span class="money text-base text-(--finn-positive) sm:text-lg">
-              {summary().activeCount}
-            </span>
-          </div>
-          <div class="finn-card flex min-w-0 flex-col gap-0.5 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <span class="text-xs font-medium text-(--ui-muted-foreground)">Paused</span>
-            <span class="money text-base sm:text-lg">{summary().pausedCount}</span>
-          </div>
-        </div>
-      </Show>
+        </Show>
 
-      <Show
-        when={props.page().subscriptions.length > 0}
-        fallback={
-          <EmptyState
-            icon={<RepeatIcon class="size-5" />}
-            title="No Subscriptions yet"
-            description="Track recurring services like Spotify, cloud storage, or memberships with automatic tax and due-date posting."
-            action={
-              <Button
-                data-variant="solid"
-                class="h-9 rounded-full px-4"
-                onClick={() => props.vm.openNew()}
-              >
-                <PlusIcon class="size-4" />
-                Add subscription
-              </Button>
-            }
-          />
-        }
-      >
-        <ul class="finn-card flex flex-col divide-y divide-(--ui-border) overflow-hidden">
-          <For each={props.page().subscriptions}>
-            {(subscription) => {
-              const paused = () => isSubscriptionPaused(subscription, props.page().today);
-              const indefinitelyPaused = () => isIndefinitelyPaused(subscription);
-              const account = () => props.vm.accountNamed(subscription.accountId);
-              return (
-                <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4 sm:py-3.5">
-                  <AccountBadge
-                    preset={account()?.preset}
-                    icon={account()?.icon ?? 'wallet'}
-                    color={account()?.color ?? '#475569'}
-                  />
-                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="truncate text-sm font-semibold">{subscription.name}</span>
-                      <Show when={paused()}>
-                        <StatusPill tone="warning">
-                          {indefinitelyPaused()
-                            ? 'Paused'
-                            : `Paused until ${longDate(subscription.pausedUntil ?? '')}`}
-                        </StatusPill>
-                      </Show>
-                      <Show when={subscription.end !== null}>
-                        <StatusPill>Ends {longDate(subscription.end ?? '')}</StatusPill>
-                      </Show>
+        <Show
+          when={props.page().subscriptions.length > 0}
+          fallback={
+            <EmptyState
+              icon={<RepeatIcon class="size-5" />}
+              title="No Subscriptions yet"
+              description="Track recurring services like Spotify, cloud storage, or memberships with automatic tax and due-date posting."
+              action={
+                <Button
+                  data-variant="solid"
+                  class="h-9 rounded-full px-4"
+                  onClick={() => props.vm.openNew()}
+                >
+                  <PlusIcon class="size-4" />
+                  Add subscription
+                </Button>
+              }
+            />
+          }
+        >
+          <ul class="finn-split-main finn-card flex min-w-0 flex-col divide-y divide-(--ui-border) overflow-hidden">
+            <For each={props.page().subscriptions}>
+              {(subscription) => {
+                const paused = () => isSubscriptionPaused(subscription, props.page().today);
+                const indefinitelyPaused = () => isIndefinitelyPaused(subscription);
+                const account = () => props.vm.accountNamed(subscription.accountId);
+                return (
+                  <li class="flex items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-(--ui-background)/70 sm:gap-3 sm:px-4 sm:py-3.5">
+                    <AccountBadge
+                      preset={account()?.preset}
+                      icon={account()?.icon ?? 'wallet'}
+                      color={account()?.color ?? '#475569'}
+                    />
+                    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="truncate text-sm font-semibold">{subscription.name}</span>
+                        <Show when={paused()}>
+                          <StatusPill tone="warning">
+                            {indefinitelyPaused()
+                              ? 'Paused'
+                              : `Paused until ${longDate(subscription.pausedUntil ?? '')}`}
+                          </StatusPill>
+                        </Show>
+                        <Show when={subscription.end !== null}>
+                          <StatusPill>Ends {longDate(subscription.end ?? '')}</StatusPill>
+                        </Show>
+                      </div>
+                      <span class="break-words text-xs text-(--ui-muted-foreground)">
+                        {describeFrequency(subscription.frequency)} ·{' '}
+                        {account()?.name ?? 'Deleted account'} ·{' '}
+                        {indefinitelyPaused()
+                          ? 'paused until resumed'
+                          : subscription.nextDue
+                            ? `next ${longDate(subscription.nextDue)}`
+                            : 'ended'}
+                      </span>
                     </div>
-                    <span class="break-words text-xs text-(--ui-muted-foreground)">
-                      {describeFrequency(subscription.frequency)} ·{' '}
-                      {account()?.name ?? 'Deleted account'} ·{' '}
-                      {indefinitelyPaused()
-                        ? 'paused until resumed'
-                        : subscription.nextDue
-                          ? `next ${longDate(subscription.nextDue)}`
-                          : 'ended'}
+                    <span class="money shrink-0 text-sm">
+                      {privacy.money(subscription.charge, subscription.currency)}
                     </span>
-                  </div>
-                  <span class="money shrink-0 text-sm">
-                    {privacy.money(subscription.charge, subscription.currency)}
-                  </span>
-                  <Menu>
-                    <MenuTrigger
-                      aria-label={`Actions for ${subscription.name}`}
-                      disabled={props.vm.pending()}
-                      class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
-                    >
-                      <MoreHorizontalIcon class="size-4" />
-                    </MenuTrigger>
-                    <MenuContent align="end">
-                      <MenuItem onSelect={() => props.vm.openEdit(subscription)}>
-                        <MenuItemIcon>
-                          <PencilIcon />
-                        </MenuItemIcon>
-                        Edit
-                      </MenuItem>
-                      <MenuSeparator />
-                      <Show
-                        when={paused()}
-                        fallback={
-                          <>
-                            <MenuItem
-                              onSelect={() =>
-                                void props.vm.setPause(subscription, pauseForMonths(1))
-                              }
-                            >
-                              <MenuItemIcon>
-                                <PauseIcon />
-                              </MenuItemIcon>
-                              Pause for 1 month
-                            </MenuItem>
-                            <MenuItem
-                              onSelect={() =>
-                                void props.vm.setPause(subscription, pauseForMonths(3))
-                              }
-                            >
-                              <MenuItemIcon>
-                                <PauseIcon />
-                              </MenuItemIcon>
-                              Pause for 3 months
-                            </MenuItem>
-                            <MenuItem
-                              onSelect={() =>
-                                void props.vm.setPause(subscription, INDEFINITE_PAUSE_DATE)
-                              }
-                            >
-                              <MenuItemIcon>
-                                <PauseIcon />
-                              </MenuItemIcon>
-                              Pause until resumed
-                            </MenuItem>
-                          </>
-                        }
+                    <Menu>
+                      <MenuTrigger
+                        aria-label={`Actions for ${subscription.name}`}
+                        disabled={props.vm.pending()}
+                        class="-me-1.5 flex size-8 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-(--ui-muted-foreground) hover:bg-(--ui-muted) hover:text-(--ui-foreground)"
                       >
-                        <MenuItem onSelect={() => void props.vm.setPause(subscription, null)}>
+                        <MoreHorizontalIcon class="size-4" />
+                      </MenuTrigger>
+                      <MenuContent align="end">
+                        <MenuItem onSelect={() => props.vm.openEdit(subscription)}>
                           <MenuItemIcon>
-                            <PlayIcon />
+                            <PencilIcon />
                           </MenuItemIcon>
-                          Resume now
+                          Edit
                         </MenuItem>
-                      </Show>
-                      <Show
-                        when={
-                          subscription.nextDue !== null && subscription.end !== subscription.nextDue
-                        }
-                      >
-                        <MenuItem onSelect={() => props.vm.openEndAfterNext(subscription)}>
-                          End after next charge ({longDate(subscription.nextDue ?? '')})
+                        <MenuSeparator />
+                        <Show
+                          when={paused()}
+                          fallback={
+                            <>
+                              <MenuItem
+                                onSelect={() =>
+                                  void props.vm.setPause(subscription, pauseForMonths(1))
+                                }
+                              >
+                                <MenuItemIcon>
+                                  <PauseIcon />
+                                </MenuItemIcon>
+                                Pause for 1 month
+                              </MenuItem>
+                              <MenuItem
+                                onSelect={() =>
+                                  void props.vm.setPause(subscription, pauseForMonths(3))
+                                }
+                              >
+                                <MenuItemIcon>
+                                  <PauseIcon />
+                                </MenuItemIcon>
+                                Pause for 3 months
+                              </MenuItem>
+                              <MenuItem
+                                onSelect={() =>
+                                  void props.vm.setPause(subscription, INDEFINITE_PAUSE_DATE)
+                                }
+                              >
+                                <MenuItemIcon>
+                                  <PauseIcon />
+                                </MenuItemIcon>
+                                Pause until resumed
+                              </MenuItem>
+                            </>
+                          }
+                        >
+                          <MenuItem onSelect={() => void props.vm.setPause(subscription, null)}>
+                            <MenuItemIcon>
+                              <PlayIcon />
+                            </MenuItemIcon>
+                            Resume now
+                          </MenuItem>
+                        </Show>
+                        <Show
+                          when={
+                            subscription.nextDue !== null &&
+                            subscription.end !== subscription.nextDue
+                          }
+                        >
+                          <MenuItem onSelect={() => props.vm.openEndAfterNext(subscription)}>
+                            End after next charge ({longDate(subscription.nextDue ?? '')})
+                          </MenuItem>
+                        </Show>
+                        <MenuSeparator />
+                        <MenuItem
+                          class="text-(--finn-danger)"
+                          onSelect={() => props.vm.openDelete(subscription)}
+                        >
+                          <MenuItemIcon>
+                            <TrashIcon />
+                          </MenuItemIcon>
+                          Delete
                         </MenuItem>
-                      </Show>
-                      <MenuSeparator />
-                      <MenuItem
-                        class="text-(--finn-danger)"
-                        onSelect={() => props.vm.openDelete(subscription)}
-                      >
-                        <MenuItemIcon>
-                          <TrashIcon />
-                        </MenuItemIcon>
-                        Delete
-                      </MenuItem>
-                    </MenuContent>
-                  </Menu>
-                </li>
-              );
-            }}
-          </For>
-        </ul>
-      </Show>
+                      </MenuContent>
+                    </Menu>
+                  </li>
+                );
+              }}
+            </For>
+          </ul>
+        </Show>
+      </div>
 
       <SubscriptionSheet
         vm={props.vm}
