@@ -52,7 +52,6 @@
   --finn-heat-2: #efc98e;
   --finn-heat-3: #b84a14;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* ui-sdk's built-in icons, swapped for Tabler's (see icons.tsx). */
   --ui-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E");
@@ -171,8 +170,7 @@ body {
   h2,
   h3,
   [data-slot='dialog-title'],
-  [data-slot='alert-dialog-title'],
-  [data-slot='drawer-title'] {
+  [data-slot='alert-dialog-title'] {
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
@@ -320,8 +318,6 @@ button,
 [role='tab'],
 [data-slot='tabs-tab'],
 [data-slot='segmented-control-item'],
-[data-slot='drawer-trigger'],
-[data-slot='drawer-close'],
 [data-slot='dialog-close'],
 [data-slot='alert-dialog-close'],
 [data-slot='collapsible-trigger'] {
@@ -334,8 +330,6 @@ button,
   [data-slot='button'],
   [data-slot='dialog-close'],
   [data-slot='alert-dialog-close'],
-  [data-slot='drawer-trigger'],
-  [data-slot='drawer-close'],
   [data-slot='segmented-control-item'],
   [data-slot='tabs-tab'],
   [data-slot='toolbar-button'],
@@ -352,8 +346,6 @@ button,
     [data-slot='button'],
     [data-slot='dialog-close'],
     [data-slot='alert-dialog-close'],
-    [data-slot='drawer-trigger'],
-    [data-slot='drawer-close'],
     [data-slot='segmented-control-item'],
     [data-slot='tabs-tab'],
     [data-slot='toolbar-button'],
@@ -367,8 +359,6 @@ button,
     [data-slot='button'],
     [data-slot='dialog-close'],
     [data-slot='alert-dialog-close'],
-    [data-slot='drawer-trigger'],
-    [data-slot='drawer-close'],
     [data-slot='segmented-control-item'],
     [data-slot='tabs-tab'],
     [data-slot='toolbar-button'],
@@ -384,8 +374,6 @@ button,
       [data-slot='button'],
       [data-slot='dialog-close'],
       [data-slot='alert-dialog-close'],
-      [data-slot='drawer-trigger'],
-      [data-slot='drawer-close'],
       [data-slot='segmented-control-item'],
       [data-slot='tabs-tab'],
       [data-slot='toolbar-button'],
@@ -413,57 +401,39 @@ button,
   overscroll-behavior: contain;
 }
 
-/*
- * A sheet is one form column wide and floats just above the app bar. A wide sheet
- * spans the page container (max-w-5xl inside the page gutter). Clearance = bar offset + bar height + gap.
- */
-[data-slot='drawer-content'].action-sheet-content {
-  --sheet-gutter: 1rem;
-  --sheet-clearance: calc(max(0.875rem, env(safe-area-inset-bottom, 0px)) + 3.625rem + 0.625rem);
-
-  width: calc(100% - 2 * var(--sheet-gutter));
+/* An action sheet is a centered dialog, one form column wide, that stays above the on-screen keyboard. */
+[data-slot='dialog-content'].action-sheet-content {
+  inset-block-end: var(--keyboard-inset, 0px);
   max-width: 32rem;
   max-height: calc(
-    min(100dvh, var(--available-height, 100dvh)) - var(--sheet-clearance) - 1rem -
-      env(safe-area-inset-top, 0px)
+    100dvh - var(--keyboard-inset, 0px) - 3rem - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
   );
-  margin-block-end: var(--sheet-clearance);
-  padding: 0.75rem 1.25rem 1.25rem;
+  width: calc(100% - 3rem);
+  padding: 1.5rem;
   gap: 0.75rem;
   background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
   border-radius: 1.25rem;
-  overscroll-behavior: contain;
-  /* The sheet travels its own height, so it fades out over the gap it leaves above the bar. */
-  opacity: clamp(0, var(--drawer-progress, 1) * 4, 1);
 }
 
-[data-slot='drawer-content'].action-sheet-wide {
+[data-slot='dialog-content'].action-sheet-wide {
   max-width: 64rem;
 }
 
-/* The sheet floats, so it has no edge gap to cover. */
-[data-slot='drawer-content'].action-sheet-content::after {
-  content: none;
-}
-
-/* The app bar is behind the on-screen keyboard, so the sheet sits on the keyboard. */
-[data-slot='drawer-viewport'][data-keyboard] > .action-sheet-content {
-  --sheet-clearance: 0.5rem;
-}
-
-@media (min-width: 640px) {
-  [data-slot='drawer-content'].action-sheet-content {
-    --sheet-gutter: 1.5rem;
-
-    padding: 0.75rem 1.5rem 1.5rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  [data-slot='drawer-content'].action-sheet-content {
-    --sheet-gutter: 2rem;
-  }
+/*
+ * On a phone it is docked to the bottom edge. Its spacing must not depend on the keyboard,
+ * or the sheet jumps when a field takes focus.
+ */
+[data-slot='dialog-content'].action-sheet-content[data-presentation='sheet'] {
+  inset: auto;
+  width: 100%;
+  max-width: 40rem;
+  max-height: calc(
+    min(100dvh, var(--available-height, 100dvh)) - 1rem - env(safe-area-inset-top, 0px)
+  );
+  padding: 0.75rem 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px));
+  border-width: 1px 0 0;
+  border-radius: 1.25rem 1.25rem 0 0;
 }
 
 [data-slot='menu-content'],
@@ -483,10 +453,6 @@ button,
 ) {
   opacity: 0;
   transform: scale(0.96);
-}
-
-[data-slot='drawer-content'].action-sheet-content {
-  transition-timing-function: var(--ease-drawer);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -549,8 +515,6 @@ button,
     [data-slot='button'],
     [data-slot='dialog-close'],
     [data-slot='alert-dialog-close'],
-    [data-slot='drawer-trigger'],
-    [data-slot='drawer-close'],
     [data-slot='tabs-tab'],
     [data-slot='segmented-control-item'],
     [data-slot='toolbar-button'],
@@ -561,8 +525,7 @@ button,
 
   :is(
       [data-slot='button'],
-      [data-slot='drawer-trigger'],
-      [data-slot='drawer-close'],
+      [data-slot='dialog-close'],
       [data-slot='toolbar-button'],
       [data-slot='menu-trigger']
     )[aria-label]:has(> svg:only-child, > [data-slot$='-icon']:only-child) {
