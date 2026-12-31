@@ -3,7 +3,6 @@
 // to the backmost card (top of stack).
 
 export const CARD_PEEK_PX = 64;
-export const CARD_HOVER_LIFT_PX = 8;
 
 export function applyPersistentOrder<T extends { readonly id: string }>(
   accounts: ReadonlyArray<T>,
@@ -85,27 +84,6 @@ export function computeSiblingShift(
   }
   if (targetIndex < fromIndex && index >= targetIndex && index < fromIndex) {
     return step;
-  }
-  return 0;
-}
-
-// When a back card is clicked, it hovers up slightly in its own slot while cards
-// in front of it slide down to uncover its full face. It never jumps to the front.
-export function computePeekOffset(
-  index: number,
-  peekedIndex: number,
-  count: number,
-  expandGap: number,
-  liftPx = CARD_HOVER_LIFT_PX,
-): number {
-  if (peekedIndex < 0 || peekedIndex >= count - 1) {
-    return 0;
-  }
-  if (index === peekedIndex) {
-    return -liftPx;
-  }
-  if (index > peekedIndex) {
-    return expandGap;
   }
   return 0;
 }

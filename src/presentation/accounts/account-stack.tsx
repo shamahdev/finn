@@ -35,11 +35,9 @@ import {
   rubberBand,
 } from '../components/swipe';
 import {
-  CARD_HOVER_LIFT_PX,
   CARD_PEEK_PX,
   applyPersistentOrder,
   clampDragOffset,
-  computePeekOffset,
   computeSiblingShift,
   computeTargetSlot,
   moveItem,
@@ -61,7 +59,6 @@ const FLIP_DURATION_MS = 240;
 const SETTLE_DURATION_MS = 200;
 
 const DRAG_IGNORE_SELECTOR = '[data-drag-ignore], [data-slot="menu-trigger"], [role="menu"]';
-const OUTSIDE_IGNORE_SELECTOR = '[role="menu"], [data-slot="menu-content"], [role="dialog"]';
 
 const copyAccountNumber = (event: MouseEvent, value: string) => {
   event.preventDefault();
@@ -90,10 +87,6 @@ export function AccountStack(props: {
   const privacy = usePrivacy();
   const [containerEl, setContainerEl] = createSignal<HTMLDivElement | undefined>();
 
-  // Clicking a back card hovers it up in its own slot so the full card is visible.
-  // It never moves the card to the front and never changes persistent order.
-  const [peekedAccountId, setPeekedAccountId] = createSignal<string | null>(null);
-  const [peekExpandGap, setPeekExpandGap] = createSignal(0);
   // Holds the dropped order immediately so the stack stays put while the server saves.
   const [optimisticOrder, setOptimisticOrder] = createSignal<ReadonlyArray<string> | null>(null);
 
@@ -102,15 +95,6 @@ export function AccountStack(props: {
   );
   const visualAccounts = createMemo(() => stackDisplayOrder(persistentAccounts()));
   const isStacked = () => visualAccounts().length > 1;
-
-  const peekedIndex = createMemo(() => {
-    const id = peekedAccountId();
-    if (!id) {
-      return -1;
-    }
-    const index = visualAccounts().findIndex((account) => account.id === id);
-    return index >= 0 && index < visualAccounts().length - 1 ? index : -1;
-  });
 
   // Drop optimisticOrder once the loader returns the saved order.
   createEffect(
@@ -123,51 +107,6 @@ export function AccountStack(props: {
       if (pendingOrder.join(',') === serverKey) {
         setOptimisticOrder(null);
       }
-    },
-  );
-
-  // Close peek when the peeked account is removed or becomes the front card.
-  createEffect(peekedIndex, (index) => {
-    if (index === -1 && peekedAccountId() !== null) {
-      setPeekedAccountId(null);
-      setPeekExpandGap(0);
-    }
-  });
-
-  const clearPeek = () => {
-    setPeekedAccountId(null);
-    setPeekExpandGap(0);
-  };
-
-  const onDocumentKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      clearPeek();
-    }
-  };
-
-  // Dismiss the peeked card when tapping outside the stack or pressing Escape.
-  createEffect(
-    () => (peekedIndex() >= 0 ? containerEl() : undefined),
-    (container) => {
-      if (!container) {
-        return;
-      }
-      const onDocumentPointerDown = (event: PointerEvent) => {
-        const target = event.target;
-        if (!isElementNode(target)) {
-          return;
-        }
-        if (container.contains(target) || target.closest(OUTSIDE_IGNORE_SELECTOR)) {
-          return;
-        }
-        clearPeek();
-      };
-      document.addEventListener('pointerdown', onDocumentPointerDown);
-      document.addEventListener('keydown', onDocumentKeyDown);
-      return () => {
-        document.removeEventListener('pointerdown', onDocumentPointerDown);
-        document.removeEventListener('keydown', onDocumentKeyDown);
-      };
     },
   );
 
@@ -223,26 +162,6 @@ export function AccountStack(props: {
     });
   };
 
-  const openPeek = (accountId: string) => {
-    const container = containerEl();
-    const element = container?.querySelector<HTMLElement>(`[data-account-id="${accountId}"]`);
-    const cardHeight = element?.offsetHeight ?? 200;
-    const gap = Math.max(0, Math.round(cardHeight - CARD_PEEK_PX + 8));
-    setPeekExpandGap(gap);
-    setPeekedAccountId(accountId);
-  };
-
-  const handleCardPress = (accountId: AccountView['id'], isFront: boolean, isPeeked: boolean) => {
-    if (isFront || isPeeked) {
-      if (isFront) {
-        clearPeek();
-      }
-      props.onSelectDetail(accountId);
-      return;
-    }
-    openPeek(accountId);
-  };
-
   const commitReorder = (
     nextVisualIds: ReadonlyArray<AccountView['id']>,
     beforeTopsOverride?: ReadonlyMap<string, number>,
@@ -252,7 +171,6 @@ export function AccountStack(props: {
     const beforeTops = beforeTopsOverride ?? captureTops();
     const nextPersistentIds = visualToPersistentOrder(nextVisualIds);
 
-    clearPeek();
     setOptimisticOrder(nextPersistentIds);
     animateFlip(beforeTops, { scaleFromById });
 
@@ -355,7 +273,6 @@ export function AccountStack(props: {
       fromHold = pickedUpByHold;
       hasMovedAfterPickup = !pickedUpByHold;
       clearHoldTimer();
-      clearPeek();
       container.dataset.stackDragging = 'true';
       draggedElement.dataset.dragging = 'true';
       const scale = prefersReducedMotion() ? 1 : 1.02;
@@ -665,15 +582,12 @@ export function AccountStack(props: {
       ref={setContainerEl}
       data-swipe-ignore
       onKeyDown={handleStackKeyDown}
-      style={{ 'padding-bottom': peekedIndex() >= 0 ? `${peekExpandGap()}px` : undefined }}
       class="account-stack min-w-0"
     >
       <For each={visualAccounts()}>
         {(account, index) => {
           const isFront = () => index() === visualAccounts().length - 1;
           const isFirst = () => index() === 0;
-          const isPeeked = () => peekedIndex() === index();
-          const isFullyVisible = () => isFront() || isPeeked();
           const theme = () => accountBrandTheme(account.preset, account.color);
           const isDark = () => theme().ink === 'dark';
           const pillClass = () =>
@@ -685,30 +599,13 @@ export function AccountStack(props: {
               : '-me-1.5 flex size-9 items-center justify-center rounded-full border-0 bg-transparent p-0 text-white/80 hover:bg-white/15 hover:text-white';
           const protectedCash = () => props.isProtectedCash(account);
 
-          const itemTransform = () => {
-            const offset = computePeekOffset(
-              index(),
-              peekedIndex(),
-              visualAccounts().length,
-              peekExpandGap(),
-              CARD_HOVER_LIFT_PX,
-            );
-            if (isPeeked()) {
-              const scale = prefersReducedMotion() ? 1 : 1.015;
-              return `translate3d(0, ${offset}px, 0) scale(${scale})`;
-            }
-            return offset === 0 ? undefined : `translate3d(0, ${offset}px, 0)`;
-          };
-
           return (
             <div
               data-account-id={account.id}
               data-front={isFront() ? 'true' : 'false'}
-              data-peeked={isPeeked() ? 'true' : 'false'}
               data-single={isStacked() ? undefined : 'true'}
               style={{
                 'margin-top': `${index() * CARD_PEEK_PX}px`,
-                transform: itemTransform(),
               }}
               class="account-stack-item"
             >
@@ -721,13 +618,8 @@ export function AccountStack(props: {
                   <button
                     type="button"
                     id={accountCardId(account.id)}
-                    aria-label={
-                      isFullyVisible()
-                        ? `View ${account.name} details`
-                        : `Peek ${account.name} card`
-                    }
-                    aria-expanded={isFront() ? undefined : isPeeked() ? 'true' : 'false'}
-                    onClick={() => handleCardPress(account.id, isFront(), isPeeked())}
+                    aria-label={`View ${account.name} details`}
+                    onClick={() => props.onSelectDetail(account.id)}
                     class="absolute -inset-4 z-0 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
                   />
                   <div class="pointer-events-none relative z-10 flex items-start justify-between gap-2">
@@ -752,7 +644,7 @@ export function AccountStack(props: {
                     <div class="relative flex h-10 shrink-0 items-center justify-end">
                       <div
                         class={`account-stack-peek-balance flex items-center gap-1.5 ${
-                          isFullyVisible()
+                          isFront()
                             ? 'pointer-events-none absolute end-0 top-1/2 -translate-y-1/2 opacity-0'
                             : 'opacity-100'
                         }`}
@@ -766,7 +658,7 @@ export function AccountStack(props: {
                             aria-hidden="true"
                             title="Drag to reorder"
                             class={`account-stack-handle -me-2 inline-flex size-8 items-center justify-center rounded-full opacity-45 transition-opacity ${
-                              isFullyVisible() ? 'pointer-events-none' : 'pointer-events-auto'
+                              isFront() ? 'pointer-events-none' : 'pointer-events-auto'
                             } ${isDark() ? 'text-[#191815]' : 'text-white'}`}
                           >
                             <GripVerticalIcon class="size-3.5" />
@@ -775,7 +667,7 @@ export function AccountStack(props: {
                       </div>
                       <div
                         class={`account-stack-full-controls flex items-center gap-1.5 ${
-                          isFullyVisible()
+                          isFront()
                             ? 'pointer-events-auto opacity-100'
                             : 'pointer-events-none absolute end-0 top-1/2 -translate-y-1/2 opacity-0'
                         }`}
@@ -800,8 +692,8 @@ export function AccountStack(props: {
                         <Menu>
                           <MenuTrigger
                             aria-label={`Actions for ${account.name}`}
-                            disabled={props.pending || !isFullyVisible()}
-                            tabindex={isFullyVisible() ? undefined : -1}
+                            disabled={props.pending || !isFront()}
+                            tabindex={isFront() ? undefined : -1}
                             class={`relative z-10 ${menuTriggerClass()}`}
                           >
                             <MoreHorizontalIcon class="size-4" />
@@ -876,7 +768,7 @@ export function AccountStack(props: {
                   </div>
                   <div
                     class={`account-stack-body pointer-events-none relative z-10 flex flex-col gap-1.5 ${
-                      isFullyVisible() ? 'opacity-100' : 'opacity-0'
+                      isFront() ? 'opacity-100' : 'opacity-0'
                     }`}
                   >
                     <span class="money truncate text-xl tracking-tight sm:text-2xl">
@@ -888,12 +780,12 @@ export function AccountStack(props: {
                           <button
                             type="button"
                             data-drag-ignore
-                            tabindex={isFullyVisible() ? undefined : -1}
+                            tabindex={isFront() ? undefined : -1}
                             onClick={(event) => copyAccountNumber(event, num())}
                             aria-label={`Copy ${account.name} account number`}
                             title="Copy account number"
                             class={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] tracking-wider tabular-nums transition-colors ${
-                              isFullyVisible() ? 'pointer-events-auto' : 'pointer-events-none'
+                              isFront() ? 'pointer-events-auto' : 'pointer-events-none'
                             } ${pillClass()}`}
                           >
                             <span>{privacy.accountNumber(num())}</span>

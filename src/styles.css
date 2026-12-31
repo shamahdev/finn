@@ -563,11 +563,10 @@ button,
   }
 }
 
-/* Account wallet stack: equal-height full cards, hover-up peek, and 1:1 drag reorder. */
+/* Account wallet stack: equal-height full cards and 1:1 drag reorder. */
 .account-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  transition: padding-bottom 240ms var(--ease-out);
 }
 
 .account-stack-item {
@@ -588,10 +587,6 @@ button,
   transition:
     transform 180ms var(--ease-out),
     box-shadow 180ms var(--ease-out);
-}
-
-.account-stack-item[data-peeked='true'] .account-stack-card {
-  box-shadow: var(--finn-shadow-float);
 }
 
 .account-stack-handle {
@@ -618,7 +613,7 @@ button,
 
 @media (hover: hover) and (pointer: fine) {
   .account-stack:not([data-stack-dragging='true'])
-    .account-stack-item[data-front='false'][data-peeked='false']
+    .account-stack-item[data-front='false']
     .account-stack-card:hover {
     transform: translateY(-8px);
   }
@@ -655,7 +650,6 @@ button,
 .account-stack[data-stack-dragging='true'] {
   user-select: none;
   -webkit-user-select: none;
-  transition: none;
 }
 
 .account-stack[data-stack-dragging='true'] .account-stack-item:not([data-dragging='true']) {
@@ -688,10 +682,6 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .account-stack {
-    transition: none;
-  }
-
   .account-stack-item {
     transition: none;
   }

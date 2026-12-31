@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   applyPersistentOrder,
   clampDragOffset,
-  computePeekOffset,
   computeSiblingShift,
   computeTargetSlot,
   moveItem,
@@ -17,13 +16,6 @@ const elastic = (over: number) => over * 0.25;
 describe('account stack order', () => {
   it('renders persistent order with sortOrder 0 at the bottom front slot', () => {
     expect(stackDisplayOrder(accounts).map((a) => a.id)).toEqual(['cash', 'gopay', 'jago', 'bca']);
-  });
-
-  it('hovers a clicked back card up in place and slides front cards down without reordering', () => {
-    expect([0, 1, 2, 3].map((i) => computePeekOffset(i, 1, 4, 156, 8))).toEqual([0, -8, 156, 156]);
-    // Front card or no peek applies no offset.
-    expect([0, 1, 2, 3].map((i) => computePeekOffset(i, 3, 4, 156, 8))).toEqual([0, 0, 0, 0]);
-    expect([0, 1, 2, 3].map((i) => computePeekOffset(i, -1, 4, 156, 8))).toEqual([0, 0, 0, 0]);
   });
 
   it('reorders items and converts visual order back to persistent sortOrder', () => {
